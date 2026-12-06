@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Ingredient" format=3]
+
+[ext_resource type="Script" uid="uid://bja0da4fhu872" path="res://scripts/alchemy/ingredient.gd" id="1_bile"]
+[ext_resource type="Texture2D" path="res://assets/icons/ingredients/bile_de_vitriol.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_bile")
+icon = ExtResource("2_icon")
+nom = "Bile de Vitriol"
+description = "Bile corrosive distillée par un alchimiste corrompu, ronge la chair longtemps après le contact."
+type_alchimie = 2
+degats_base = 8.0
+duree_base = 6.0
+zone_base = 1.0
+metadata/_custom_type_script = "uid://bja0da4fhu872"

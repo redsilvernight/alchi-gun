@@ -145,17 +145,24 @@ const HIT_BLINK_ALPHA: float = 0.25
 const HIT_BLINK_STEP_DURATION: float = 0.06
 const HIT_BLINK_COUNT: int = 3
 
+var _hit_blink_tween: Tween = null
+var _hit_blink_base_alpha: float = 1.0
+
 func _on_health_changed_blink(_max_lifepoint: float, p_lifepoint: float) -> void:
 	if p_lifepoint <= 0:
 		return
 	var sprite: CanvasItem = get_node_or_null("Sprite2D")
 	if sprite == null:
 		return
-	var base_alpha: float = sprite.modulate.a
-	var tween: Tween = create_tween()
-	tween.set_loops(HIT_BLINK_COUNT)
-	tween.tween_property(sprite, "modulate:a", HIT_BLINK_ALPHA, HIT_BLINK_STEP_DURATION)
-	tween.tween_property(sprite, "modulate:a", base_alpha, HIT_BLINK_STEP_DURATION)
+	if _hit_blink_tween != null and _hit_blink_tween.is_valid():
+		_hit_blink_tween.kill()
+	else:
+		_hit_blink_base_alpha = sprite.modulate.a
+	sprite.modulate.a = _hit_blink_base_alpha
+	_hit_blink_tween = create_tween()
+	_hit_blink_tween.set_loops(HIT_BLINK_COUNT)
+	_hit_blink_tween.tween_property(sprite, "modulate:a", HIT_BLINK_ALPHA, HIT_BLINK_STEP_DURATION)
+	_hit_blink_tween.tween_property(sprite, "modulate:a", _hit_blink_base_alpha, HIT_BLINK_STEP_DURATION)
 
 func _on_death() -> void:
 	var game: Node = get_tree().get_first_node_in_group("Game")

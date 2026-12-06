@@ -18,6 +18,7 @@ const UNLOCKABLES: Array[Dictionary] = [
 	{"item_path": "res://resources/Ingredients/bille_rebondissante.tres", "display_name": "Bille Rebondissante", "cost": 130},
 	{"item_path": "res://resources/Ingredients/noyau_gravitationnel.tres", "display_name": "Noyau Gravitationnel", "cost": 140},
 	{"item_path": "res://resources/GunParts/mixture_barrel_ricochet.tres", "display_name": "Canon à Mixture Ricochet", "cost": 130},
+	{"item_path": "res://resources/Ingredients/bile_de_vitriol.tres", "display_name": "Bile de Vitriol", "cost": 130},
 ]
 const SHOP_POOL_SIZE: int = 3
 

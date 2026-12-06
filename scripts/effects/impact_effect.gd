@@ -16,6 +16,7 @@ static func from_dict(data: Dictionary) -> ImpactEffect:
 			var e := ImpactDamage.new()
 			e.damage = data.get("damage", 0.0)
 			e.duration = data.get("duration", 0.0)
+			e.type_alchimie = data.get("type_alchimie", Ingredient.TypeAlchimie.FEU)
 			return e
 		"area":
 			var e := ImpactArea.new()
@@ -45,6 +46,10 @@ static func from_dict(data: Dictionary) -> ImpactEffect:
 			return null
 
 const DOT_TICK_INTERVAL: float = 0.5
+
+func _react_hazard(target: Node, type_alchimie: Ingredient.TypeAlchimie) -> void:
+	if target.has_method("react_to_alchimie"):
+		target.react_to_alchimie(type_alchimie)
 
 func _apply_damage_over_time(target: Node, total_damage: float, duration: float) -> void:
 	if not target.has_method("take_damage"):

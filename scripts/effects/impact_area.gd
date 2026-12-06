@@ -12,6 +12,7 @@ const SLOW_MULTIPLIER: float = 0.5
 const SLOW_LINGER: float = DOT_TICK_INTERVAL + 0.2
 
 func apply(target: Node, source_position: Vector2, _shooter_id: int = 0) -> void:
+	_react_hazard(target, type_alchimie)
 	var tree := target.get_tree()
 	if tree == null:
 		return

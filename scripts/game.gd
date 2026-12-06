@@ -29,7 +29,11 @@ const SPECIAL_ROOM_TEMPLATE_PATHS: Array[String] = [
 ]
 const BOSS_ROOM_TEMPLATE_PATH: String = "res://scenes/rooms/boss_room.tscn"
 const TREASURE_ROOM_TEMPLATE_PATH: String = "res://scenes/rooms/room_treasure.tscn"
-const BOSS_SCENE_PATH: String = "res://scenes/enemies/boss_01.tscn"
+const BOSS_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/bosses.tres"
+const BOSS_SCENE_PATHS: Array[String] = [
+	"res://scenes/enemies/boss_01.tscn",
+	"res://scenes/enemies/boss_02.tscn",
+]
 const BOSS_HEALTHBAR_SCENE_PATH: String = "res://scenes/ui/boss_healthbar.tscn"
 const RUN_SUMMARY_PANEL_SCENE_PATH: String = "res://scenes/ui/run_summary_panel.tscn"
 const BOSS_DEFEAT_TO_HUB_DELAY: float = 2.5
@@ -191,12 +195,13 @@ func _generate_dungeon() -> void:
 	for i in mini(ingredient_paths.size(), max_carriers):
 		floor_enemies[i].carries_ingredient_path = ingredient_paths[i]
 
+	var boss_table: SpawnTable = load(BOSS_SPAWN_TABLE_PATH) as SpawnTable
 	for room_data in dungeon_layout:
 		if not room_data["is_boss"]:
 			continue
 		var boss_room: Room = room_nodes[room_data["grid_position"]]
 		var boss: Node = enemy_spawner.spawn({
-			"scene_path": BOSS_SCENE_PATH,
+			"scene_path": boss_table.pick_one(floor_level),
 			"position": _room_world_rect(room_data).get_center(),
 		})
 		boss_room.register_enemy(boss)
@@ -419,7 +424,7 @@ func _spawn_bullet(data: Dictionary) -> Node:
 func _spawn_enemy(data: Dictionary) -> Node:
 	var enemy: Node = _load_scene(data["scene_path"]).instantiate()
 	enemy.position = data["position"]
-	if data["scene_path"] == BOSS_SCENE_PATH:
+	if data["scene_path"] in BOSS_SCENE_PATHS:
 		var healthbar: Node = _load_scene(BOSS_HEALTHBAR_SCENE_PATH).instantiate()
 		HUD.add_child(healthbar)
 		healthbar.bind_boss(enemy)

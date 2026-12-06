@@ -51,4 +51,5 @@ static func _creer_impact(type: Ingredient.TypeAlchimie, effet_par_type: Mixture
 	var impact_damage := ImpactDamage.new()
 	impact_damage.damage = effet_par_type.degats
 	impact_damage.duration = effet_par_type.duree
+	impact_damage.type_alchimie = type
 	return impact_damage

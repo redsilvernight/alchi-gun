@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/hazard_puddle.gd" id="1_hazard"]
+[ext_resource type="Texture2D" path="res://assets/tiles/props/flaque_eau_souterraine.png" id="2_whole"]
+[ext_resource type="Texture2D" path="res://assets/tiles/props/vapeur_residuelle.png" id="3_triggered"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hazard"]
+radius = 44.0
+
+[node name="HazardPuddle" type="Node2D"]
+script = ExtResource("1_hazard")
+
+[node name="WholeSprite" type="Sprite2D" parent="."]
+texture = ExtResource("2_whole")
+
+[node name="TriggeredSprite" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("3_triggered")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_hazard")
