@@ -9,7 +9,7 @@
   "tassement": [2, 1, -1, -1, 2, 1, -1, -1],
   "directions": {
     "south": {
-      "avant": [0, 6],
+      "avant": [0, 4.6],
       "levee": 5,
       "axe": 46,
       "demi_largeur": 24,
@@ -24,7 +24,7 @@
       ]
     },
     "south-east": {
-      "avant": [7, 3.6],
+      "avant": [5.4, 2.8],
       "levee": 3,
       "flexion": 1,
       "axe": 46,
@@ -40,7 +40,7 @@
       ]
     },
     "east": {
-      "avant": [10, 0],
+      "avant": [7.6, 0],
       "levee": 5,
       "flexion": 2,
       "roulis": -1.4,
@@ -58,7 +58,7 @@
       ]
     },
     "north-east": {
-      "avant": [7, -3.6],
+      "avant": [5.4, -2.8],
       "levee": 3,
       "flexion": 1,
       "roulis": -1,
@@ -75,7 +75,7 @@
       ]
     },
     "north": {
-      "avant": [0, -6],
+      "avant": [0, -4.6],
       "levee": 5,
       "axe": 46,
       "demi_largeur": 24,

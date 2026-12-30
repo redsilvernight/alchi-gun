@@ -108,11 +108,11 @@
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/west/4.png" id="atk_west_4"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/west/5.png" id="atk_west_5"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/0.png" id="atk_south_west_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/1.png" id="atk_south_west_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/2.png" id="atk_south_west_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/3.png" id="atk_south_west_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/4.png" id="atk_south_west_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack/south-west/5.png" id="atk_south_west_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack_v3/south-west/1.png" id="atk_south_west_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack_v3/south-west/2.png" id="atk_south_west_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack_v3/south-west/3.png" id="atk_south_west_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack_v3/south-west/4.png" id="atk_south_west_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/attack_v3/south-west/5.png" id="atk_south_west_5"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/hit/south/0.png" id="hit_south_0"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/hit/south/1.png" id="hit_south_1"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_swift_v2/hit/south/2.png" id="hit_south_2"]
@@ -254,7 +254,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-south",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -284,7 +284,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-south-east",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -314,7 +314,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-east",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -344,7 +344,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-north-east",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -374,7 +374,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-north",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -404,7 +404,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-north-west",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -434,7 +434,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-west",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
@@ -464,7 +464,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"walk-south-west",
-"speed": 13.0
+"speed": 17.1
 },
 {
 "frames": [{
