@@ -1,0 +1,148 @@
+extends Node
+
+# Usage : bash tools/tests/mixture_net_test.sh  (un hote et un client ENet dans scenes/game.tscn, sans interface)
+
+const PORT: int = 47823
+const TIMEOUT: float = 45.0
+const SHOTS_PER_MIXTURE: int = 4
+const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"]]
+const ENEMY: Dictionary = {"scene_path": "res://scenes/enemies/enemy_melee.tscn", "position": Vector2(930, 480)}
+
+var _game: Node
+var _enemy: EnemyBase
+var _last_status: MixtureSignature
+var _seen: Dictionary[String, int] = {}
+var _failures: PackedStringArray = []
+var _announced_health: float = 0.0
+var _announced_events: Dictionary = {}
+
+func _ready() -> void:
+	var is_host: bool = OS.get_cmdline_user_args().has("host")
+	_game = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	var peer := ENetMultiplayerPeer.new()
+	if is_host:
+		peer.create_server(PORT)
+	else:
+		peer.create_client("127.0.0.1", PORT)
+	multiplayer.multiplayer_peer = peer
+	await (multiplayer.peer_connected if is_host else multiplayer.connected_to_server)
+	if not is_host:
+		await get_tree().create_timer(0.5).timeout
+	get_tree().root.add_child.call_deferred(_game)
+	await _game.ready
+	get_tree().current_scene = _game
+	_game.child_entered_tree.connect(_on_effect_added.bind(is_host))
+	if is_host:
+		await _host()
+	else:
+		await _client()
+	get_tree().quit(mini(_failures.size(), 1))
+
+func _effect(names: Array) -> ImpactEffect:
+	var ingredients: Array[Ingredient] = []
+	for ingredient_name in names:
+		ingredients.append(load(Ingredient.DIR + ingredient_name + ".tres"))
+	return MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients))
+
+func _host() -> void:
+	while not _game.players.has_node("1"):
+		await get_tree().process_frame
+	_enemy = _game.enemy_spawner.spawn(ENEMY)
+	_enemy.max_lifepoint = 1000.0
+	_enemy.lifepoint = 1000.0
+	_enemy._rpc_reveal.rpc()
+	await get_tree().create_timer(3.0).timeout
+	var damage_of: Dictionary[String, float] = {}
+	var weapon: Weapon = _game.players.get_node("1").weapon
+	for names in MIXTURES:
+		for i in SHOTS_PER_MIXTURE:
+			var effect: ImpactEffect = _effect(names)
+			weapon._fire_bullet(1.0, 420.0, weapon.global_position.direction_to(_enemy.global_position), Bullet.TrajectoryType.LINEAR, effect, Weapon.MIXTURE_BULLET_SCENE)
+			damage_of[names[0]] = effect.effets.reduce(func(sum: float, sub: ImpactEffect) -> float: return sum + sub.damage, 1.0)
+			await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(8.0).timeout
+	# Un tir touche deux fois un ennemi (CollisionArea et Hurtbox), comme sur main : on compte les impacts.
+	var expected: float = 1000.0
+	for id in damage_of:
+		expected -= damage_of[id] * _seen.get("impact " + id, 0)
+	print("HOTE vie de l'ennemi %.2f, attendue %.2f" % [_enemy.lifepoint, expected])
+	if not is_equal_approx(_enemy.lifepoint, expected):
+		_failures.append("degats de l'hote")
+	_announce_result.rpc(_enemy.lifepoint, _seen)
+	await get_tree().create_timer(1.0).timeout
+
+@rpc("authority", "reliable")
+func _announce_result(p_lifepoint: float, events: Dictionary) -> void:
+	_announced_events = events
+	_announced_health = p_lifepoint
+
+func _client() -> void:
+	var start: int = Time.get_ticks_msec()
+	var known_health: Array[float] = [0.0]
+	while _announced_health == 0.0 and Time.get_ticks_msec() - start < TIMEOUT * 1000.0:
+		await get_tree().process_frame
+		if _enemy == null:
+			for enemy in _game.ennemis.get_children():
+				if enemy.global_position.distance_to(ENEMY["position"]) < 5.0:
+					_enemy = enemy
+					known_health[0] = _enemy.lifepoint
+					_enemy.health_changed.connect(func(_max: float, current: float) -> void: known_health[0] = current)
+			continue
+		if _enemy.lifepoint != known_health[0]:
+			_failures.append("vie changee sans message de l'hote")
+		var status: MixtureStatusVfx = _enemy.get_node_or_null("MixtureStatus0")
+		if status != null:
+			_seen_status(status.signature)
+	for names in MIXTURES:
+		var id: String = names[0]
+		_expect("tir " + id, SHOTS_PER_MIXTURE)
+		_expect("projectile " + id, SHOTS_PER_MIXTURE)
+		_expect("statut " + id, 1)
+		if id != "braise":
+			_expect("zone " + id, SHOTS_PER_MIXTURE)
+		_expect("impact " + id, SHOTS_PER_MIXTURE)
+	_expect("anneau de glace", SHOTS_PER_MIXTURE)
+	for event in _announced_events:
+		if _announced_events[event] != _seen.get(event, 0):
+			_failures.append("%s : %d chez l'hote, %d chez le client" % [event, _announced_events[event], _seen.get(event, 0)])
+	if _enemy == null or not is_equal_approx(_enemy.lifepoint, _announced_health):
+		_failures.append("vie differente de l'hote")
+	print("CLIENT voit : %s" % _seen)
+	print("CLIENT %s %s" % ["OK" if _failures.is_empty() else "ECHEC", _failures])
+
+func _expect(event: String, minimum: int) -> void:
+	if _seen.get(event, 0) < minimum:
+		_failures.append("%s : %d vus, %d au moins attendus" % [event, _seen.get(event, 0), minimum])
+
+func _on_effect_added(node: Node, is_host: bool) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(node):
+		return
+	if node is Timer:
+		if not is_host:
+			_failures.append("minuterie de degats chez le client")
+	elif node is MixtureProjectileVfx:
+		_mark("projectile", node.signature)
+	elif node is MixtureZoneVfx:
+		_mark("zone", node._signature)
+	elif node is MixtureImpactVfx and node._is_muzzle:
+		_mark("tir", node.signature)
+	elif node is MixtureImpactVfx and node._burst_visible:
+		_mark("impact", node.signature)
+	elif node is MixtureAccentRingVfx and node.signature.type == Ingredient.TypeAlchimie.GLACE:
+		_count("anneau de glace")
+
+func _seen_status(signature: MixtureSignature) -> void:
+	if signature != _last_status:
+		_last_status = signature
+		_mark("statut", signature)
+
+func _mark(part: String, signature: MixtureSignature) -> void:
+	for names in MIXTURES:
+		if signature == MixtureSignature.of(Ingredient.TypeAlchimie.FEU, PackedStringArray([names[0]])):
+			_count("%s %s" % [part, names[0]])
+			return
+	_failures.append("%s : signature inconnue (type %d)" % [part, signature.type])
+
+func _count(event: String) -> void:
+	_seen[event] = _seen.get(event, 0) + 1

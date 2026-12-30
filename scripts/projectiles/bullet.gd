@@ -53,6 +53,8 @@ func set_homing_target(target: Node2D, turn_speed: float = 5.0) -> void:
 	_homing_turn_speed = turn_speed
 
 func launch(from_position: Vector2, aim_direction: Vector2) -> void:
+	if not is_inside_tree():
+		return
 	global_position = from_position
 	_arc_start_position = from_position
 	_arc_direction = aim_direction.normalized()
@@ -152,17 +154,23 @@ func _resolve_hit(target: Node) -> void:
 	queue_free()
 
 func _trigger_impact_effect(target: Node) -> void:
-	AudioManager.play_sfx_at(impact_sfx_key, global_position, 0.0, impact_sfx_pitch)
-	if impact_effect != null:
-		impact_effect.spawn_visual(get_tree(), global_position, target)
-	if target.has_method("take_damage"):
-		_notify_local_shooter_hit(target)
 	if not multiplayer.is_server():
 		return
+	_rpc_show_impact.rpc(global_position, target.get_path())
 	if target.has_method("take_damage"):
 		target.take_damage(damage)
 	if impact_effect != null:
 		impact_effect.apply(target, global_position, shooter_id)
+
+# Joue par le serveur : la disparition de la balle peut arriver au client avant sa propre collision.
+@rpc("authority", "call_local", "reliable")
+func _rpc_show_impact(at: Vector2, target_path: NodePath) -> void:
+	var target: Node = get_node_or_null(target_path)
+	AudioManager.play_sfx_at(impact_sfx_key, at, 0.0, impact_sfx_pitch)
+	if impact_effect != null:
+		impact_effect.spawn_visual(get_tree(), at, target)
+	if target != null and target.has_method("take_damage"):
+		_notify_local_shooter_hit(target)
 
 func _notify_local_shooter_hit(target: Node) -> void:
 	if shooter_id <= 0:
