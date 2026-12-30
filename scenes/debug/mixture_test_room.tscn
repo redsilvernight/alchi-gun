@@ -106,8 +106,10 @@ position = Vector2(672, 480)
 y_sort_enabled = true
 
 [node name="Enemies" type="Node2D" parent="." unique_id=1260919947]
+y_sort_enabled = true
 
 [node name="Projectiles" type="Node2D" parent="." unique_id=1872259492]
+y_sort_enabled = true
 
 [node name="HUD" type="Node2D" parent="." unique_id=1140188282]
 

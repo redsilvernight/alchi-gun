@@ -14,5 +14,8 @@ func apply(target: Node, _source_position: Vector2, shooter_id: int = 0) -> void
 			player.heal(amount)
 			return
 
+func get_type_alchimie() -> int:
+	return Ingredient.TypeAlchimie.SOIN
+
 func to_dict() -> Dictionary:
-	return {"type": "heal", "amount": amount}
+	return _with_ingredients({"type": "heal", "amount": amount})

@@ -8,12 +8,10 @@ const TEXTURE_SIZE: float = 128.0
 const DAMAGE_REFERENCE: float = 30.0
 
 const SFX_INTENSITY_RANGE_DB: float = 6.0
-const FIRE_SUSTAIN_INTERVAL: float = 0.6
 const POISON_SUSTAIN_INTERVAL: float = 0.9
 const SUSTAIN_EMPTY_ATTENUATION_DB: float = 6.0
 const FROST_GRIP_SFX: String = "impact_area_glace_grip"
 
-@export var texture_feu: Texture2D
 @export var texture_glace: Texture2D
 @export var texture_poison: Texture2D
 @export var texture_electrique: Texture2D
@@ -22,8 +20,6 @@ const FROST_GRIP_SFX: String = "impact_area_glace_grip"
 
 func play(type_alchimie: Ingredient.TypeAlchimie, radius: float, duration: float, damage: float = 0.0) -> void:
 	match type_alchimie:
-		Ingredient.TypeAlchimie.FEU:
-			_play_fire(radius, duration, damage)
 		Ingredient.TypeAlchimie.GLACE:
 			_play_ice(radius, duration, damage)
 		Ingredient.TypeAlchimie.EXPLOSIF:
@@ -109,22 +105,6 @@ func _has_enemy_in_range(radius: float) -> bool:
 		if enemy is Node2D and global_position.distance_to((enemy as Node2D).global_position) <= radius:
 			return true
 	return false
-
-
-# --- FEU : burst rapide et asymetrique, braises qui montent, trace de brule au sol persistante ---
-
-func _play_fire(radius: float, duration: float, damage: float) -> void:
-	var intensity: float = _intensity(damage)
-	var linger: float = maxf(duration, 0.9)
-	_play_cast_sfx("impact_area_feu", intensity)
-	if duration > 0.0:
-		_play_sustain_sfx("impact_area_feu_loop", FIRE_SUSTAIN_INTERVAL, duration, intensity, radius)
-	_play_burst(texture_feu, radius * 0.4, 0.5, 0.5 + 0.4 * intensity, 0.18)
-	_spawn_particles(texture_feu, 3 + roundi(intensity * 4), 0.08, radius * 0.2, radius * 0.6, 0.5, 1.4, Color(1.0, 0.6, 0.2, 0.9))
-	_spawn_decal(texture_feu, _scale_for(radius * 0.55), Color(0.15, 0.05, 0.03), 0.2 + 0.25 * intensity, linger)
-	_play_zone_ring(radius, Color(1.0, 0.45, 0.15, 0.3 + 0.2 * intensity), linger)
-	_spawn_smoke_stream(radius, linger, Color(0.08, 0.07, 0.06, 0.5 + 0.15 * intensity))
-	_free_after(linger + 1.2)
 
 
 # --- GLACE : expansion lente, anneau de givre qui persiste, fissures qui se figent ---

@@ -1,6 +1,6 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute | mixture=braise,huile_enflammee
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute | mixture=braise,huile_enflammee target=melee
 
 const CENTER := Vector2(672, 520)
 
@@ -16,7 +16,7 @@ func _ready() -> void:
 	if options.has("enemy"):
 		await _play_enemy(options["enemy"])
 	elif options.has("mixture"):
-		await _play_mixture(options["mixture"].split(","))
+		await _play_mixture(options["mixture"].split(","), options.get("target", "melee"))
 	get_tree().quit()
 
 func _process(delta: float) -> void:
@@ -47,9 +47,9 @@ func _play_enemy(enemy_name: String) -> void:
 		enemy.take_damage(enemy.lifepoint)
 	await get_tree().create_timer(1.8).timeout
 
-func _play_mixture(names: PackedStringArray) -> void:
-	for offset in [Vector2(260, 0), Vector2(320, -70), Vector2(320, 70)]:
-		var target := _spawn("enemy_melee_juggernaut", offset, false)
+func _play_mixture(names: PackedStringArray, target_name: String) -> void:
+	for offset in [Vector2(270, 0), Vector2(255, -100), Vector2(265, 95)]:
+		var target := _spawn("enemy_" + target_name, offset, false)
 		target.max_lifepoint = 500.0
 		target.lifepoint = 500.0
 	await get_tree().create_timer(1.0).timeout

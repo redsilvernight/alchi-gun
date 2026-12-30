@@ -67,7 +67,7 @@ func play_sfx(key: String, volume_db: float = 0.0) -> void:
 	_apply_duck_for(key)
 
 
-func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0) -> void:
+func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not _consume_rate_limit(key):
 		return
 	var stream: AudioStream = _load_sfx(key)
@@ -77,7 +77,7 @@ func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0) -> void
 	player.stream = stream
 	player.global_position = position
 	player.volume_db = AudioMix.gain_db(key) + volume_db
-	player.pitch_scale = _pitch_for(key)
+	player.pitch_scale = _pitch_for(key) * pitch
 	player.play()
 	_apply_duck_for(key)
 

@@ -12,4 +12,7 @@ type_alchimie = 0
 degats_base = 8.0
 duree_base = 3.5
 zone_base = 2.0
+motif = 4
+couleur_matiere = Color(0.27, 0.22, 0.27, 1)
+hauteur_son = 0.7
 metadata/_custom_type_script = "uid://bja0da4fhu872"

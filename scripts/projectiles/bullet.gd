@@ -11,6 +11,7 @@ var trajectory: TrajectoryType = TrajectoryType.LINEAR
 var impact_effect: ImpactEffect = null
 var shooter_id: int = 0
 var impact_sfx_key: String = "impact_water"
+var impact_sfx_pitch: float = 1.0
 
 var _arc_time: float = 0.0
 var _arc_height: float = 90.0
@@ -60,6 +61,8 @@ func launch(from_position: Vector2, aim_direction: Vector2) -> void:
 	rotation = velocity.angle()
 	if trajectory == TrajectoryType.HOMING:
 		_acquire_homing_target()
+	if impact_effect != null:
+		impact_effect.spawn_projectile_visual(self)
 	if multiplayer.is_server():
 		var timer := get_tree().create_timer(lifetime, false)
 		timer.timeout.connect(queue_free)
@@ -149,9 +152,9 @@ func _resolve_hit(target: Node) -> void:
 	queue_free()
 
 func _trigger_impact_effect(target: Node) -> void:
-	AudioManager.play_sfx_at(impact_sfx_key, global_position)
+	AudioManager.play_sfx_at(impact_sfx_key, global_position, 0.0, impact_sfx_pitch)
 	if impact_effect != null:
-		impact_effect.spawn_visual(get_tree(), global_position)
+		impact_effect.spawn_visual(get_tree(), global_position, target)
 	if target.has_method("take_damage"):
 		_notify_local_shooter_hit(target)
 	if not multiplayer.is_server():

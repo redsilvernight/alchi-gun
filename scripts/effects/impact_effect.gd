@@ -1,16 +1,38 @@
 extends Resource
 class_name ImpactEffect
 
+var ingredients: PackedStringArray = []
+
 func apply(_target: Node, _source_position: Vector2, _shooter_id: int = 0) -> void:
 	pass
 
-func spawn_visual(_tree: SceneTree, _source_position: Vector2) -> void:
+func spawn_visual(_tree: SceneTree, _source_position: Vector2, _target: Node = null) -> void:
 	pass
+
+func get_type_alchimie() -> int:
+	return -1
+
+func get_signature() -> MixtureSignature:
+	return MixtureSignature.of(get_type_alchimie(), ingredients)
+
+func spawn_projectile_visual(bullet: Bullet) -> void:
+	MixtureProjectileVfx.attach(bullet, get_signature(), [])
 
 func to_dict() -> Dictionary:
 	return {"type": "none"}
 
+func _with_ingredients(data: Dictionary) -> Dictionary:
+	if not ingredients.is_empty():
+		data["ingredients"] = ingredients
+	return data
+
 static func from_dict(data: Dictionary) -> ImpactEffect:
+	var effect: ImpactEffect = _create_from_dict(data)
+	if effect != null:
+		effect.ingredients = PackedStringArray(data.get("ingredients", []))
+	return effect
+
+static func _create_from_dict(data: Dictionary) -> ImpactEffect:
 	match data.get("type", "none"):
 		"damage":
 			var e := ImpactDamage.new()
@@ -41,6 +63,7 @@ static func from_dict(data: Dictionary) -> ImpactEffect:
 			for sous_data in data.get("effects", []):
 				sous_effets.append(ImpactEffect.from_dict(sous_data))
 			e.effets = sous_effets
+			e.type_dominant = data.get("type_dominant", -1)
 			return e
 		_:
 			return null
