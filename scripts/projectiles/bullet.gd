@@ -3,6 +3,10 @@ class_name Bullet
 
 enum TrajectoryType { LINEAR, ARC, HOMING }
 
+const TRAIL_AMOUNT: int = 12
+
+@export var spark_color: Color = Color.TRANSPARENT
+
 var velocity: Vector2 = Vector2.ZERO
 var damage: float = 0.0
 var lifetime: float = 3.0
@@ -31,6 +35,24 @@ var _time_since_launch: float = 0.0
 const WALL_STRUCTURE_LAYER: int = 8
 
 var bounces_remaining: int = 0
+
+func _ready() -> void:
+	if spark_color.a > 0.0:
+		_add_trail()
+
+func _add_trail() -> void:
+	var trail := CPUParticles2D.new()
+	trail.amount = TRAIL_AMOUNT
+	trail.lifetime = 0.3
+	trail.local_coords = false
+	trail.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	trail.emission_sphere_radius = 5.0
+	trail.gravity = Vector2.ZERO
+	trail.scale_amount_min = PixelEffect.BLOCK
+	trail.scale_amount_max = PixelEffect.BLOCK * 2.0
+	trail.color = spark_color
+	trail.show_behind_parent = true
+	add_child(trail)
 
 func set_bounce(count: int) -> void:
 	bounces_remaining = count
@@ -169,6 +191,8 @@ func _rpc_show_impact(at: Vector2, target_path: NodePath) -> void:
 	AudioManager.play_sfx_at(impact_sfx_key, at, 0.0, impact_sfx_pitch)
 	if impact_effect != null:
 		impact_effect.spawn_visual(get_tree(), at, target)
+	if spark_color.a > 0.0:
+		AttackVfx.shot_impact(get_parent(), at, velocity.normalized(), spark_color)
 	if target != null and target.has_method("take_damage"):
 		_notify_local_shooter_hit(target)
 

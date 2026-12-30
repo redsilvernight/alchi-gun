@@ -7,7 +7,7 @@ var _time_until_shot: float = 0.0
 var _strafe_direction: float = 1.0
 
 func enter() -> void:
-	_time_until_shot = enemy.fire_cooldown
+	_time_until_shot = enemy.rest_time()
 
 func physics_process(delta: float) -> void:
 	enemy._update_target()
@@ -27,7 +27,7 @@ func physics_process(delta: float) -> void:
 		_time_until_shot -= delta
 		if _time_until_shot <= 0.0:
 			enemy.fire_at(enemy.target)
-			_time_until_shot = enemy.fire_cooldown
+			_time_until_shot = enemy.rest_time()
 			_strafe_direction *= -1.0
 
 func _resolve_axis_conflict(to_target: Vector2) -> void:
