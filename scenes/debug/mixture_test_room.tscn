@@ -26,6 +26,7 @@ polygon = PackedVector2Array(7, -44, 46, -26, 44, 22, 36, 22, 35, 3, 34, 17, 25,
 script = ExtResource("1_room")
 
 [node name="Floor" type="TileMapLayer" parent="." unique_id=580003030]
+z_index = -10
 tile_set = ExtResource("2_tileset")
 
 [node name="RoomTrigger" type="Area2D" parent="." unique_id=1055907428]

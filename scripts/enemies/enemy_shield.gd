@@ -14,8 +14,6 @@ func _ready() -> void:
 	super()
 	state_machine = EnemyStateMachine.new(EnemyStateIdle.new(self, EnemyStateChase.new(self)))
 	sprite.play()
-	health_changed.connect(_on_health_changed)
-	died.connect(_on_death_animation)
 
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
@@ -27,7 +25,7 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 
 func _update_facing(delta: float) -> void:
-	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("hit")) and sprite.is_playing():
+	if sprite.animation.begins_with("attack") and sprite.is_playing():
 		return
 	if target != null and is_instance_valid(target):
 		var to_target: Vector2 = target.global_position - global_position
@@ -72,18 +70,3 @@ func _flash_block() -> void:
 	sprite.modulate = Color.WHITE * Color(1.3, 1.3, 2.0, 1.0)
 	_block_flash_tween = create_tween()
 	_block_flash_tween.tween_property(sprite, "modulate", Color.WHITE, 0.12)
-
-func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
-	if lifepoint <= 0:
-		return
-	if sprite.animation.begins_with("attack"):
-		return
-	sprite.play(StringName("hit-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _on_death_animation() -> void:
-	sprite.play(StringName("death-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _die_and_free() -> void:
-	await sprite.animation_finished
-	if is_instance_valid(self):
-		queue_free()

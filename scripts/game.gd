@@ -352,6 +352,7 @@ func request_open_chest(contents: Dictionary) -> void:
 		var enemy_path: String = contents.get("enemy_scene_path", "")
 		if enemy_path != "":
 			var enemy: Node = enemy_spawner.spawn({"scene_path": enemy_path, "position": contents["position"]})
+			enemy.rpc("_rpc_reveal")
 			enemy.active = true
 		return
 
