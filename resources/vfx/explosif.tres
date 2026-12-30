@@ -1,7 +1,13 @@
 [gd_resource type="Resource" script_class="MixtureFamilyStyle" format=3]
 
 [ext_resource type="Script" path="res://scripts/effects/mixtures/mixture_family_style.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/effects/mixtures/explosif.png" id="2"]
+[ext_resource type="Shader" path="res://scripts/effects/mixtures/zone_explosif.gdshader" id="3"]
 
 [resource]
 script = ExtResource("1")
-palette = PackedColorArray(0, 0, 0, 0, 0.133, 0.086, 0.102, 1, 0.478, 0.173, 0.094, 1, 0.847, 0.353, 0.125, 1, 1.000, 0.627, 0.235, 1, 1.000, 0.878, 0.627, 1, 1.000, 1.000, 1.000, 1, 0.290, 0.267, 0.282, 1)
+palette = PackedColorArray(0, 0, 0, 0, 0.133, 0.086, 0.102, 1, 0.478, 0.173, 0.094, 1, 0.847, 0.353, 0.125, 1, 1.000, 0.627, 0.235, 1, 1.000, 0.878, 0.627, 1, 1.000, 1.000, 1.000, 1, 0.541, 0.502, 0.518, 1)
+sheet = ExtResource("2")
+zone_shader = ExtResource("3")
+motion = 4
+zone_sfx = "impact_area_explosif"
