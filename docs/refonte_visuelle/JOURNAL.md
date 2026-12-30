@@ -1,0 +1,13 @@
+# Journal de décisions
+
+| Date | Décision | Motif | Retour possible |
+|---|---|---|---|
+| 2026-12-30 | Accord humain « Tout » : 10 recommandations, autorisations A à G | Réponse dans le chat | - |
+| 2026-12-30 | PixelLab non utilisé | Abonnement expiré le 2026-10-14, solde 0 ; la suite serait facturée en crédits, or aucun achat n'est autorisé | Renouveler l'abonnement, puis regénérer |
+| 2026-12-30 | Coup reçu et mort animés par le code depuis le corps de la créature | Les images existantes changent de corps ; même méthode que la maquette (« mêmes images, mouvement par le code ») | Remettre les animations `hit-*` et `death-*` |
+| 2026-12-30 | Boss construits en local (Blender ou pièces en pixels), FLUX.2 pour chercher les formes | FLUX.2 est écarté par le banc pour les sprites finaux et les suites d'images | Remplacer les images, contrat inchangé |
+| 2026-12-30 | Commits signés avec l'identité déjà présente dans l'historique, passée à la commande | Aucune identité Git configurée sur le poste ; configuration laissée intacte | - |
+| 2026-12-30 | Tâches G.1 et G.2 abandonnées dans Studio OS, worktree encre intact | Autorisation E | Rouvrir les tâches |
+
+## À décider par l'humain
+- Renouveler ou non PixelLab.
