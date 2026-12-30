@@ -21,6 +21,8 @@
 - 2026-12-30, L'Athanor accepté (`0a30587`). Fusion dans la branche commune différée : sa branche contient le Feu, refusé en première review (alertes cachées sous les zones, ennemis illisibles, signatures trop proches, base incomplète). Les deux entreront ensemble.
 - 2026-12-30, lot témoin accepté et fusionné (`cd30750`). Sept tests de `tools/tests` verts sur la branche commune (lancés ensemble, `boss_athanor_test` prend environ 3 min). Grande flamme de lave réduite (taille 2 → 1) sur avis du reviewer.
 - 2026-12-30, suite prévue : ennemis (`refonte-ennemis`), La Cornue, 7 familles, Ouroboros, décors et UI. Deux agents au plus à la fois pour ménager le quota ; captures par le verrou GPU.
+- 2026-12-30, file locale terminée : 511 images, 0 échec technique. Retenus comme base : accessoires, icônes v2 (consignes en anglais, une description visuelle par ingrédient), sols v2, états de La Cornue. Écartés : icônes v1 et sols v1. Piège : une consigne de style qui cite des matières (« leather, brick ») les fait dessiner telles quelles.
+- 2026-12-30, série lancée : marches de 10 ennemis (`refonte-ennemis`) et familles Glace, Poison, Électrique, Explosif (`refonte-familles`).
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
