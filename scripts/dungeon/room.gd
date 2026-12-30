@@ -60,7 +60,6 @@ var _wall_painter := WallTilePainter.new()
 func _ready() -> void:
 	y_sort_enabled = true
 	_trigger.body_entered.connect(_on_trigger_body_entered)
-	_floor.z_index = FLOOR_Z_INDEX
 	_paint_floor()
 	_setup_props_decor_layer()
 	_setup_props_blocking_layer()
@@ -160,6 +159,7 @@ func _paint_floor() -> void:
 	_cols = ceili(float(ROOM_WIDTH_PX) / tile_size.x)
 	_rows = ceili(float(ROOM_HEIGHT_PX) / tile_size.y)
 	_floor.position = Vector2.ZERO
+	_floor.z_index = FLOOR_Z_INDEX
 	for x in range(_cols):
 		for y in range(_rows):
 			_floor.set_cell(Vector2i(x, y), 0, WallTilePainter.TILE_FLOOR)
