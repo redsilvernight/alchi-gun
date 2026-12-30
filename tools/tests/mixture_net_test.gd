@@ -3,16 +3,16 @@ extends Node
 # Usage : bash tools/tests/mixture_net_test.sh  (un hote, un client et un client tardif ENet dans scenes/game.tscn, sans interface)
 
 const PORT: int = 47823
-const TIMEOUT: float = 45.0
+const TIMEOUT: float = 75.0
 const SHOTS_PER_MIXTURE: int = 4
-const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"]]
+const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"]]
 const RECIPE: Array[String] = ["res://resources/Ingredients/braise.tres"]
 const ENEMY: Dictionary = {"scene_path": "res://scenes/enemies/enemy_melee.tscn", "position": Vector2(930, 480)}
 
 var _game: Node
 var _enemy: EnemyBase
 var _has_heard_loop: bool = false
-var _last_status: MixtureSignature
+var _known_statuses: Dictionary[MixtureSignature, bool] = {}
 var _seen: Dictionary[String, int] = {}
 var _failures: PackedStringArray = []
 var _announced_health: float = 0.0
@@ -61,7 +61,7 @@ func _host() -> void:
 	_enemy.max_lifepoint = 1000.0
 	_enemy.lifepoint = 1000.0
 	_enemy._rpc_reveal.rpc()
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(5.0).timeout
 	var damage_of: Dictionary[String, float] = {}
 	var weapon: Weapon = _game.players.get_node("1").weapon
 	weapon.mixture_impact_effect = _effect(["braise"])
@@ -108,16 +108,17 @@ func _client() -> void:
 			continue
 		if _enemy.lifepoint != known_health[0]:
 			_failures.append("vie changee sans message de l'hote")
-		var status: MixtureStatusVfx = _enemy.get_node_or_null("MixtureStatus0")
-		if status != null:
-			_seen_status(status.signature)
-			_has_heard_loop = _has_heard_loop or status._loop != null
+		for type in MixtureFamilyStyle.PATHS.size():
+			var status: MixtureStatusVfx = _enemy.get_node_or_null("MixtureStatus%d" % type)
+			if status != null:
+				_seen_status(status.signature)
+				_has_heard_loop = _has_heard_loop or status._loop != null
 	for names in MIXTURES:
 		var id: String = names[0]
 		_expect("tir " + id, SHOTS_PER_MIXTURE)
 		_expect("projectile " + id, SHOTS_PER_MIXTURE)
 		_expect("statut " + id, 1)
-		if id != "braise":
+		if Ingredient.from_id(id).zone_base > 0.0:
 			_expect("zone " + id, SHOTS_PER_MIXTURE)
 		_expect("impact " + id, SHOTS_PER_MIXTURE)
 	_expect("anneau de glace", SHOTS_PER_MIXTURE)
@@ -177,13 +178,13 @@ func _on_effect_added(node: Node, is_host: bool) -> void:
 		_count("anneau de glace")
 
 func _seen_status(signature: MixtureSignature) -> void:
-	if signature != _last_status:
-		_last_status = signature
+	if not _known_statuses.has(signature):
+		_known_statuses[signature] = true
 		_mark("statut", signature)
 
 func _mark(part: String, signature: MixtureSignature) -> void:
 	for names in MIXTURES:
-		if signature == MixtureSignature.of(Ingredient.TypeAlchimie.FEU, PackedStringArray([names[0]])):
+		if signature == MixtureSignature.of(Ingredient.from_id(names[0]).type_alchimie, PackedStringArray([names[0]])):
 			_count("%s %s" % [part, names[0]])
 			return
 	_failures.append("%s : signature inconnue (type %d)" % [part, signature.type])

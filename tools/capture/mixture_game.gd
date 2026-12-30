@@ -1,16 +1,20 @@
 extends Node
 
-# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> | board <dossier>
-# Joue des zones de feu dans scenes/game.tscn. perf : 40 ennemis, avec et sans 15 zones. first : image la plus longue des premiers tirs.
-# alert : alertes ennemies sous une zone. board : planche des signatures du feu (vol, impact, effet, statut).
+# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> [ingredient] | board <dossier> <type> | compare <dossier>
+# Joue des zones de mixture dans scenes/game.tscn. perf : 40 ennemis, avec et sans 15 zones. first : image la plus longue des premiers tirs.
+# alert : alertes ennemies sous une zone. board : planche des signatures d'une famille (numero de TypeAlchimie ; vol, impact, effet, statut).
+# compare : une ligne par famille, en couleur puis en gris.
 
 const ENEMY_COUNT: int = 40
 const ZONE_COUNT: int = 15
 const MEASURE_TIME: float = 10.0
 const WARMUP_TIME: float = 3.0
 const BOARD_CELL := Vector2i(330, 280)
+const WIDE_CELL := Vector2i(480, 420)
+const BOARD_TIMES: Array[float] = [0.22, 0.24, 0.2, 0.42]
+const COMPARED: Array[String] = ["huile_enflammee", "eclat_cryogene", "bile_de_vitriol", "arc_voltaique", "poudre_instable"]
 const CENTER := Vector2(672, 480)
-const MIXTURES: Array[String] = ["huile_enflammee", "coulee_de_lave", "flamme_follette"]
+const MIXTURES: Array[String] = ["huile_enflammee", "gel_eternel", "spore_pourpre", "orage_captif", "noyau_instable", "coulee_de_lave", "tempete_polaire", "bile_de_vitriol", "resine_conductrice", "eclat_meteore"]
 const ENEMIES: Array[String] = ["enemy_melee", "enemy_ranged", "enemy_erratic", "enemy_melee_swarm"]
 
 var _game: Node
@@ -39,9 +43,11 @@ func _ready() -> void:
 		"first":
 			await _measure_first_shots()
 		"alert":
-			await _capture_alert(options[1])
+			await _capture_alert(options[1], options[2] if options.size() > 2 else "coulee_de_lave")
 		"board":
-			await _capture_board(options[1])
+			await _capture_board(options[1], int(options[2]))
+		"compare":
+			await _capture_comparison(options[1])
 	get_tree().quit()
 
 func _spawn(enemy_name: String, at: Vector2, is_active: bool) -> void:
@@ -107,12 +113,12 @@ func _process(delta: float) -> void:
 			var at: Vector2 = CENTER + Vector2((i % 5 - 2) * 210.0, (i / 5 - 1) * 210.0)
 			_zone_ends[i] = _clock + _play_zone(MIXTURES[i % MIXTURES.size()], at)
 
-func _capture_alert(folder: String) -> void:
+func _capture_alert(folder: String, mixture_name: String) -> void:
 	for spot: Vector2 in [Vector2(-150, -40), Vector2(150, 60)]:
 		_spawn("enemy_melee", CENTER + spot, false)
 	for has_zone: bool in [false, true]:
 		if has_zone:
-			_play_zone("coulee_de_lave", CENTER)
+			_play_zone(mixture_name, CENTER)
 			await get_tree().create_timer(0.6).timeout
 		GroundZone.spawn(_game, CENTER + Vector2(-120, -90), CENTER + Vector2(120, -90), 34.0, 1.2)
 		GroundZone.spawn(_game, CENTER + Vector2(0, 80), CENTER + Vector2(0, 80), 90.0, 1.2)
@@ -124,7 +130,22 @@ func _save(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
 
-func _capture_board(folder: String) -> void:
+func _capture_board(folder: String, type: int) -> void:
+	var cell: Vector2i = WIDE_CELL if type == Ingredient.TypeAlchimie.EXPLOSIF else BOARD_CELL
+	var board: Image = await _capture_rows(MixtureSignature._family(type), cell)
+	board.save_png("%s/%s_signatures.png" % [folder, MixtureFamilyStyle.PATHS[type].get_file().get_basename()])
+
+func _capture_comparison(folder: String) -> void:
+	var board: Image = await _capture_rows(COMPARED.map(Ingredient.from_id), BOARD_CELL)
+	var gray: Image = board.duplicate()
+	gray.convert(Image.FORMAT_L8)
+	gray.convert(board.get_format())
+	var both := Image.create(board.get_width() * 2, board.get_height(), false, board.get_format())
+	both.blit_rect(board, Rect2i(Vector2i.ZERO, board.get_size()), Vector2i.ZERO)
+	both.blit_rect(gray, Rect2i(Vector2i.ZERO, board.get_size()), Vector2i(board.get_width(), 0))
+	both.save_png(folder + "/familles_comparees.png")
+
+func _capture_rows(family: Array, cell: Vector2i) -> Image:
 	_player.visible = false
 	_player.global_position = CENTER + Vector2(0, 300)
 	_spawn("enemy_melee", CENTER + Vector2(60, 0), false)
@@ -136,8 +157,8 @@ func _capture_board(folder: String) -> void:
 	label.z_index = 20
 	label.add_theme_font_size_override("font_size", 22)
 	_game.add_child(label)
-	var family: Array = MixtureSignature._family(Ingredient.TypeAlchimie.FEU)
-	var board := Image.create(BOARD_CELL.x * 4, BOARD_CELL.y * family.size(), false, Image.FORMAT_RGB8)
+	var columns: int = BOARD_TIMES.size()
+	var board := Image.create(cell.x * columns, cell.y * family.size(), false, Image.FORMAT_RGB8)
 	for row in family.size():
 		label.text = family[row].nom
 		var ingredients: Array[Ingredient] = [family[row]]
@@ -146,14 +167,20 @@ func _capture_board(folder: String) -> void:
 			"shooter_id": 1, "impact_effect_data": MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)).to_dict(),
 			"from_position": CENTER + Vector2(-150, 0), "direction": Vector2.RIGHT,
 		})
-		for column in 4:
-			await get_tree().create_timer([0.22, 0.24, 0.2, 0.42][column]).timeout
+		for column in columns:
+			await get_tree().create_timer(BOARD_TIMES[column]).timeout
 			await RenderingServer.frame_post_draw
 			var shot: Image = get_viewport().get_texture().get_image()
 			shot.convert(Image.FORMAT_RGB8)
-			board.blit_rect(shot, Rect2i((shot.get_size() - BOARD_CELL) / 2, BOARD_CELL), Vector2i(BOARD_CELL.x * column, BOARD_CELL.y * row))
-		await get_tree().create_timer(6.0).timeout
-	board.save_png(folder + "/feu_signatures.png")
+			board.blit_rect(shot, Rect2i((shot.get_size() - cell) / 2, cell), Vector2i(cell.x * column, cell.y * row))
+		await get_tree().create_timer(0.8).timeout
+		for effect in _game.find_children("*", "Node2D", true, false):
+			if effect is MixtureZoneVfx or effect is MixtureStatusVfx:
+				effect.queue_free()
+		for timer in _game.find_children("*", "Timer", true, false):
+			if timer.get_parent() == _game or timer.get_parent().get_parent() == _game.ennemis:
+				timer.queue_free()
+	return board
 
 func _measure_first_shots() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
