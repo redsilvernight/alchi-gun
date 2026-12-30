@@ -12,13 +12,15 @@ const DEATH_DURATION := 1.2
 const FREE_MARGIN := 0.3
 const HIT_POSE_DURATION := 0.21
 const HIT_POSE_INTERVAL := 0.8
+const HIT_STRENGTH := 0.4
 const SHAKE_RANGE := 1000.0
 const SHADOW_COLOR := Color(0.06, 0.04, 0.07, 0.42)
 
 @export var display_name := "Boss"
 @export var boss_max_lifepoint := 200.0
 @export var speed := 100.0
-@export var preferred_range := 200.0
+@export var preferred_range := 230.0
+@export var retreat_range := 180.0
 @export var shadow_radius := 130.0
 @export var pause_by_phase: Array[float] = [1.0, 0.8, 0.6]
 
@@ -110,9 +112,13 @@ func _walk_to_target() -> void:
 	if player == null or not active:
 		return
 	facing = global_position.direction_to(player.global_position)
-	if global_position.distance_to(player.global_position) > preferred_range:
+	var distance := global_position.distance_to(player.global_position)
+	if distance > preferred_range:
 		moving = true
 		move_toward_position(player.global_position, speed)
+	elif distance < retreat_range:
+		moving = true
+		move(-facing, speed)
 
 func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
 	if moving and action == &"walk" and not is_dead:
@@ -192,7 +198,8 @@ func _animate() -> void:
 	_sprite.frame = frame % count if frames.get_animation_loop(animation) else mini(frame, count - 1)
 
 func _flash_hit() -> void:
-	super()
+	var player := _closest_living_player()
+	motion.hit(player.global_position.direction_to(global_position) if player != null else Vector2.ZERO, HIT_STRENGTH)
 	if _hit_pose_age >= HIT_POSE_INTERVAL:
 		_hit_pose_age = 0.0
 
@@ -238,7 +245,7 @@ func _draw() -> void:
 	if _has_exploded:
 		return
 	var step := PixelEffect.BLOCK
-	var height := shadow_radius * 0.34
+	var height := shadow_radius * 0.42
 	for row in range(-floori(height / step), floori(height / step) + 1):
 		var half := floorf(shadow_radius * sqrt(maxf(0.0, 1.0 - pow(row * step / height, 2.0))) / step) * step
 		draw_rect(Rect2(GROUND_OFFSET + Vector2(-half, row * step), Vector2(half * 2.0, step)), SHADOW_COLOR)

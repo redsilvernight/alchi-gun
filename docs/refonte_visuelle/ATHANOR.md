@@ -46,5 +46,6 @@ De dos, la gueule est cachée par le corps : dessiner la braise derrière le spr
 
 ## État
 - Fait : 12 actions, 3 phases, 8 directions, SpriteFrames, planche `captures/athanor_planche.png`, film `captures/athanor.gif`.
-- Reste à faire : capture en jeu (lisibilité, échelle, ancrage), accord humain sur le modèle, effets autour du sprite, branchement au boss.
+- En jeu : `scenes/enemies/boss_01.tscn`, base `scripts/enemies/boss_base.gd`, film `captures/athanor_jeu.gif`. Tests : `tools/tests/boss_athanor_test.gd`, `boss_athanor_net_test.sh`.
+- Reste à faire : accord humain sur le modèle et le combat.
 - Régénérer : `bash tools/sprites/athanor/build.sh <dossier de travail>`, puis import Godot. L'import retire de `project.godot` un greffon absent du worktree : `git restore project.godot` ensuite.

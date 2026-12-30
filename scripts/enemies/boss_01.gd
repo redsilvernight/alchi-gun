@@ -2,12 +2,13 @@ extends BossBase
 
 const PIXEL_SCALE := 2.6
 const WALL_MASK := 92
+const WALL_CLEARANCE := 4.0
 const ROOM_MARGIN := 110.0
 const MOUTH_OPEN: Dictionary[String, Vector2] = {
 	"east": Vector2(51, -12), "south-east": Vector2(38, 0), "south": Vector2(0, 8), "south-west": Vector2(-38, 0),
 	"west": Vector2(-51, -12), "north-west": Vector2(-38, -41), "north": Vector2(0, -50), "north-east": Vector2(38, -41),
 }
-const CHIMNEY := Vector2(-30, -300)
+const CHIMNEY := Vector2(-15, -215)
 const INTRO_DURATION := 1.4
 const ROAR_TIME := 1.1
 const PHASE_BREAK_TIME := 0.6
@@ -103,7 +104,8 @@ func _clear_travel(travel: Vector2) -> Vector2:
 	query.transform = collision.global_transform
 	query.collision_mask = WALL_MASK
 	query.motion = travel
-	return travel * get_world_2d().direct_space_state.cast_motion(query)[0]
+	var free_ratio := get_world_2d().direct_space_state.cast_motion(query)[0]
+	return travel if free_ratio >= 1.0 else travel.limit_length(maxf(0.0, travel.length() * free_ratio - WALL_CLEARANCE))
 
 func _start_charge() -> void:
 	var from := global_position + GROUND_OFFSET
@@ -215,9 +217,7 @@ func _landing_points() -> PackedVector2Array:
 	var start_angle := randf() * TAU
 	for i in extra:
 		var ring := Vector2.from_angle(start_angle + TAU * i / extra) * randf_range(165.0, 230.0)
-		points.append(center + ring * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO + 0.15))
-	for i in points.size():
-		points[i] = _inside_room(points[i])
+		points.append(_inside_room(center + ring * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO + 0.15)))
 	return points
 
 func _inside_room(point: Vector2) -> Vector2:

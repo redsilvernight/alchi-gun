@@ -43,7 +43,7 @@ static func _paint_smoke(effect: PixelEffect, progress: float, size: float, seed
 	for i in 5:
 		var angle := seed_angle + i * 2.4
 		var center := Vector2(cos(angle) * 20.0, sin(angle) * 9.0) * size * (0.6 + progress) + Vector2(0.0, -80.0 * progress * size)
-		var radius := (9.0 + 4.0 * sin(angle * 3.0)) * size * (1.0 - progress * progress)
+		var radius := (17.0 + 6.0 * sin(angle * 3.0)) * size * minf(1.0, progress * 5.0) * (1.0 - progress * progress)
 		_disc(effect, center + Vector2(0.0, 5.0), radius, SMOKE[2])
 		_disc(effect, center, radius * 0.8, SMOKE[mini(int(progress * 3.0), 2)])
 

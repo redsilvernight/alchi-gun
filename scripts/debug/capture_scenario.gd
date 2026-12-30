@@ -50,26 +50,29 @@ func _play_enemy(enemy_name: String) -> void:
 	await get_tree().create_timer(1.8).timeout
 
 func _play_boss(boss_name: String) -> void:
-	_player.global_position = Vector2(480, 540)
-	var boss: BossBase = _spawn(boss_name, Vector2(170, -60), false)
+	_player.global_position = Vector2(480, 500)
+	for prop in ["HazardPuddle", "AlchemyStation", "WeaponStation"]:
+		room.get_node(prop).queue_free()
+	for hud in hud_container.get_children():
+		hud.visible = false
+	var boss: BossBase = _spawn(boss_name, Vector2(210, -60), false)
 	var healthbar: CanvasLayer = (load("res://scenes/ui/boss_healthbar.tscn") as PackedScene).instantiate()
 	hud_container.add_child(healthbar)
 	healthbar.bind_boss(boss)
 	healthbar.visible = true
-	var camera := Camera2D.new()
-	add_child(camera)
-	camera.make_current()
-	_follow(camera, boss)
+	_frame_room()
 	await get_tree().create_timer(1.6).timeout
 	boss.active = true
 	for lifepoint_ratio: float in [0.5, 0.2, 0.0]:
 		await _dodge_round(boss)
 		boss.take_damage(boss.lifepoint - boss.max_lifepoint * lifepoint_ratio)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.4).timeout
 
 func _dodge_round(boss: BossBase) -> void:
 	await _boss_starts(boss, [&"charge_windup"])
-	var dodge := "move_down" if _player.global_position.y < 520.0 else "move_up"
+	var dodge := "move_down" if _player.global_position.y < 480.0 else "move_up"
+	if absf(boss.facing.y) > absf(boss.facing.x):
+		dodge = "move_left" if _player.global_position.x > 672.0 else "move_right"
 	await _walk_player(dodge, 0.55)
 	await _boss_starts(boss, [&"stunned", &"charge_recover"])
 	for i in 3:
@@ -78,7 +81,7 @@ func _dodge_round(boss: BossBase) -> void:
 	await _boss_starts(boss, [&"spit"])
 	await get_tree().create_timer(0.15).timeout
 	await _walk_player("move_left" if _player.global_position.x > 672.0 else "move_right", 0.4)
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(0.6).timeout
 
 func _boss_starts(boss: BossBase, actions: Array[StringName]) -> void:
 	while boss.action not in actions:
@@ -89,12 +92,13 @@ func _walk_player(input_action: String, duration: float) -> void:
 	await get_tree().create_timer(duration).timeout
 	Input.action_release(input_action)
 
-func _follow(camera: Camera2D, boss: BossBase) -> void:
-	var focus := _player.global_position.lerp(boss.global_position, 0.5)
+func _frame_room() -> void:
+	var camera := Camera2D.new()
+	camera.position = Vector2(672, 510)
+	camera.zoom = Vector2.ONE * 0.75
+	add_child(camera)
+	camera.make_current()
 	while is_inside_tree():
-		if is_instance_valid(boss):
-			focus = focus.lerp(_player.global_position.lerp(boss.global_position, 0.6), 0.06)
-		camera.global_position = focus.clamp(Vector2(560, 330), Vector2(784, 610)).round()
 		camera.offset = _player.get_node("Camera2D").offset
 		await get_tree().process_frame
 

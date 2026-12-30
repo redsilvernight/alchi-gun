@@ -39,14 +39,14 @@ static func used_rect(texture: Texture2D) -> Rect2:
 func set_tint(color: Color) -> void:
 	_material.set_shader_parameter("tint", color)
 
-func hit(push: Vector2) -> void:
+func hit(push: Vector2, strength := 1.0) -> void:
 	_last_push = push
-	var tween := _restart(HIT_SQUASH)
-	_material.set_shader_parameter("recoil", push * RECOIL_DISTANCE / _sprite.global_scale.abs())
-	_material.set_shader_parameter("flash", FLASH_WHITE)
+	var tween := _restart(Vector2.ONE.lerp(HIT_SQUASH, strength))
+	_material.set_shader_parameter("recoil", push * RECOIL_DISTANCE * strength / _sprite.global_scale.abs())
+	_material.set_shader_parameter("flash", Color(FLASH_WHITE, FLASH_WHITE.a * strength))
 	tween.tween_property(_material, "shader_parameter/recoil", Vector2.ZERO, 0.24).set_delay(0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	tween.tween_property(_material, "shader_parameter/stretch", Vector2.ONE, 0.2).set_delay(0.06).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_callback(_material.set_shader_parameter.bind("flash", FLASH_RED)).set_delay(0.06)
+	tween.tween_callback(_material.set_shader_parameter.bind("flash", Color(FLASH_RED, FLASH_RED.a * strength))).set_delay(0.06)
 	tween.tween_callback(_material.set_shader_parameter.bind("flash", Color.TRANSPARENT)).set_delay(0.15)
 
 func reveal() -> void:
