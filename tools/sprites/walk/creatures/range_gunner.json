@@ -4,6 +4,7 @@
   "sprite_frames": "resources/sprite_frames/enemy_ranged_gunner.tres",
   "images": 8, "vitesse": 110, "echelle": 2, "appui": 0.45,
   "tassement": [1, 2, 1, 0],
+  "attaque": {"south": [0, 1, 2, 2, 1, 0], "south-east": [0, 1, 2, 4, 4, 5], "north-east": [0, 1, 2, 2, 2, 1], "north": [0, 1, 2, 3, 3, 2], "north-west": [0, 1, 2, 4, 4, 5], "south-west": [0, 1, 2, 3, 4, 4]},
   "directions": {
     "south": {
       "avant": [0, 5], "levee": 5, "balancement": 1.6, "roulis": 1.4,

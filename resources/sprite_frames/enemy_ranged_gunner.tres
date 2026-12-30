@@ -534,26 +534,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_south_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_2")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_south_3")
-},
-{
+"texture": ExtResource("atk_south_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_south_4")
-},
-{
+"texture": ExtResource("atk_south_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_south_5")
+"texture": ExtResource("atk_south_0")
 }],
 "loop": false,
 "name": &"attack-south",
@@ -563,24 +558,19 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_2")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("atk_south_east_3")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_4")
-},
-{
+}, {
+"duration": 1.0,
+"texture": ExtResource("atk_south_east_4")
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_5")
 }],
@@ -621,26 +611,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_north_east_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_east_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_east_2")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_east_3")
-},
-{
+"texture": ExtResource("atk_north_east_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_east_4")
-},
-{
+"texture": ExtResource("atk_north_east_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_east_5")
+"texture": ExtResource("atk_north_east_1")
 }],
 "loop": false,
 "name": &"attack-north-east",
@@ -650,26 +635,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_north_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_2")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_3")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_4")
-},
-{
+"texture": ExtResource("atk_north_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_5")
+"texture": ExtResource("atk_north_2")
 }],
 "loop": false,
 "name": &"attack-north",
@@ -679,24 +659,19 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_2")
-},
-{
-"duration": 1.0,
-"texture": ExtResource("atk_north_west_3")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_4")
-},
-{
+}, {
+"duration": 1.0,
+"texture": ExtResource("atk_north_west_4")
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_5")
 }],
@@ -737,26 +712,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_south_west_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_west_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_west_2")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_west_3")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_west_4")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_south_west_5")
+"texture": ExtResource("atk_south_west_4")
 }],
 "loop": false,
 "name": &"attack-south-west",

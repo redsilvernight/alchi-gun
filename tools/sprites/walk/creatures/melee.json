@@ -4,6 +4,7 @@
   "sprite_frames": "resources/sprite_frames/enemy_melee_walk.tres",
   "images": 8, "vitesse": 150, "echelle": 2, "appui": 0.4,
   "tassement": [1, 2, 1, 0],
+  "attaque": {"north-west": [0, 1, 2, 3, 4, 4]},
   "directions": {
     "south": {
       "avant": [0, 5], "levee": 4, "balancement": 1.4, "roulis": 1.2,

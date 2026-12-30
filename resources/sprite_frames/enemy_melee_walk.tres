@@ -600,26 +600,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_2")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_3")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_4")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_west_5")
+"texture": ExtResource("atk_north_west_4")
 }],
 "loop": false,
 "name": &"attack-north-west",

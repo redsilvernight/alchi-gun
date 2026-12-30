@@ -4,6 +4,7 @@
   "sprite_frames": "resources/sprite_frames/enemy_melee_swarm.tres",
   "images": 6, "vitesse": 220, "echelle": 1.4, "appui": 0.33,
   "tassement": [1, 2, -1, -1],
+  "attaque": {"south-east": [0, 1, 2, 3, 4, 4], "north": [0, 1, 2, 3, 3, 2], "west": [0, 1, 2, 3, 4, 4]},
   "directions": {
     "south": {
       "avant": [0, 6], "levee": 6, "balancement": 1, "roulis": 1,
