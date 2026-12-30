@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_ranged.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_ranged_artillery.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/aimed_shot.gd" id="strike"]
+[ext_resource type="Texture2D" path="res://assets/projectiles/enemy_bullet_artillery.png" id="shell"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 68.0
@@ -40,6 +42,19 @@ texture_filter = 1
 scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"idle-south"
+
+[node name="AimedShot" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.7
+lock = 0.0
+recover = 0.4
+recoil = 16.0
+aim_length = 0.0
+muzzle_height = 34.0
+muzzle_distance = 26.0
+aim_frame = 4
+zone_radius = 84.0
+shell_texture = ExtResource("shell")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 0)

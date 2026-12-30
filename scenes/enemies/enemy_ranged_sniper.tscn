@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c63am0uspu2to" path="res://scripts/enemies/enemy_ranged.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_ranged_sniper.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/aimed_shot.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_lnsg4"]
 radius = 62.0
@@ -42,6 +43,16 @@ scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"idle-south"
 metadata/_edit_lock_ = true
+
+[node name="AimedShot" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.8
+lock = 0.3
+recover = 0.4
+recoil = 18.0
+aim_length = 900.0
+aim_frame = 4
+flash_color = Color(0.6, 0.95, 0.9, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1102979480]
 position = Vector2(0, 4)

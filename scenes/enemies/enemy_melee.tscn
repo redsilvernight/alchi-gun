@@ -54,8 +54,6 @@ metadata/_edit_lock_ = true
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1004950965]
 replication_config = SubResource("SceneReplicationConfig_1")
 
-[connection signal="area_entered" from="CollisionArea" to="." method="_on_collision_area_area_entered"]
-
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 128
 collision_mask = 0

@@ -3,7 +3,6 @@ extends EnemyBase
 @export var damage: float = 5.0
 var target: Node2D = null
 @onready var sprite: AnimatedSprite2D = $Sprite2D
-@onready var _strike: MeleeStrike = get_node_or_null("MeleeStrike")
 var _last_facing_direction: Vector2 = Vector2.DOWN
 
 var state_machine: EnemyStateMachine
@@ -18,18 +17,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_dead:
 		return
-	if not _process_pull(delta) and not _is_striking() and not _is_holding_ground():
+	if not _process_pull(delta) and not _is_busy():
 		state_machine.physics_process(delta)
 	_update_facing(velocity)
 
-func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
-	if not _is_striking() and not _is_holding_ground():
-		super(safe_velocity)
-
 func _update_facing(direction: Vector2) -> void:
 	if _is_striking():
-		return
-	if sprite.animation.begins_with("attack") and sprite.is_playing():
 		return
 	if direction.length() < 0.001:
 		return
@@ -38,25 +31,5 @@ func _update_facing(direction: Vector2) -> void:
 	if sprite.animation != anim_name:
 		sprite.play(anim_name)
 
-func _is_striking() -> bool:
-	return _strike != null and _strike.is_striking()
-
-func _is_holding_ground() -> bool:
-	return _strike != null and _strike.is_in_contact()
-
 func _update_target() -> void:
 	target = _closest_living_player()
-
-func _on_collision_area_area_entered(area: Area2D) -> void:
-	if is_dead or _strike != null:
-		return
-	var body: Node2D = area.get_parent()
-	if body.is_in_group("Players"):
-		body.take_damage(damage)
-		_play_attack_animation(body.global_position - global_position)
-		AudioManager.play_sfx_at("enemy_attack_melee", global_position)
-
-func _play_attack_animation(direction: Vector2) -> void:
-	if direction.length() < 0.001:
-		return
-	sprite.play(StringName("attack-" + FacingDirection.label_for(direction)))

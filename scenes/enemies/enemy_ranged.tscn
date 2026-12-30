@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c63am0uspu2to" path="res://scripts/enemies/enemy_ranged.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_ranged.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/aimed_shot.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1phqv"]
 radius = 70.0
@@ -32,6 +33,14 @@ scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"idle-south"
 metadata/_edit_lock_ = true
+
+[node name="AimedShot" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.45
+aim_frame = 0
+fire_frame = 0
+recoil = 10.0
+flash_color = Color(1, 0.62, 0.26, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=152510588]
 position = Vector2(2, 6)

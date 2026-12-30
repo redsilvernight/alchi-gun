@@ -1,8 +1,9 @@
 extends Node
 
-# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> [ingredient] | board <dossier> <type> | compare <dossier>
+# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | attacks | first | alert <dossier> [ingredient] | board <dossier> <type> | compare <dossier>
 # Joue des zones de mixture dans scenes/game.tscn. perf : 40 ennemis, avec et sans 15 zones. first : image la plus longue des premiers tirs.
 # alert : alertes ennemies sous une zone. board : planche des signatures d'une famille (numero de TypeAlchimie ; vol, impact, effet, statut).
+# attacks : 40 ennemis de toutes sortes, au repos puis en attaque.
 # compare : une ligne par famille, en couleur puis en gris.
 
 const ENEMY_COUNT: int = 40
@@ -17,6 +18,11 @@ const CENTER := Vector2(672, 480)
 const MIXTURES: Array[String] = ["huile_enflammee", "gel_eternel", "spore_pourpre", "orage_captif", "noyau_instable", "coulee_de_lave", "tempete_polaire", "bile_de_vitriol", "resine_conductrice", "eclat_meteore"]
 const ENEMIES: Array[String] = ["enemy_melee", "enemy_ranged", "enemy_erratic", "enemy_melee_swarm"]
 
+const ATTACKERS: Array[String] = [
+	"melee", "melee_brute", "melee_swarm", "melee_juggernaut", "ranged", "ranged_gunner", "ranged_sniper", "ranged_turret", "ranged_artillery",
+	"erratic", "erratic_bomber", "erratic_phantom", "erratic_swift", "charger", "shield", "healer", "splitter", "splitter_shard",
+]
+
 var _game: Node
 var _player: Node2D
 var _zone_ends: Array[float] = []
@@ -26,6 +32,7 @@ var _cpu_time: float = 0.0
 var _clock: float = 0.0
 var _has_zones: bool = false
 var _is_measuring: bool = false
+var _attack_count: int = 0
 
 func _ready() -> void:
 	seed(7)
@@ -40,6 +47,8 @@ func _ready() -> void:
 	match options[0]:
 		"perf":
 			await _measure_all()
+		"attacks":
+			await _measure_attacks()
 		"first":
 			await _measure_first_shots()
 		"alert":
@@ -87,6 +96,28 @@ func _measure_all() -> void:
 		_is_measuring = false
 		_report(zones, draw_calls)
 
+func _measure_attacks() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	for i in ENEMY_COUNT:
+		_spawn("enemy_" + ATTACKERS[i % ATTACKERS.size()], CENTER + Vector2.from_angle(TAU * i / ENEMY_COUNT) * Vector2(420.0, 260.0) * (0.6 + 0.4 * (i % 2)), false)
+	for is_active: bool in [false, true, false, true]:
+		for enemy: EnemyBase in get_tree().get_nodes_in_group("Enemies"):
+			if enemy.max_lifepoint > 1000.0:
+				enemy.active = is_active
+				enemy.lifepoint = enemy.max_lifepoint - 1000.0
+		await get_tree().create_timer(WARMUP_TIME).timeout
+		_frames.clear()
+		_gpu_time = 0.0
+		_cpu_time = 0.0
+		_attack_count = 0
+		_is_measuring = true
+		await get_tree().create_timer(MEASURE_TIME).timeout
+		_is_measuring = false
+		print("fenetre : %.1f attaques en cours en moyenne" % (float(_attack_count) / _frames.size()))
+		_report(0, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+
 func _report(zones: int, draw_calls: int) -> void:
 	var sorted: Array = Array(_frames)
 	sorted.sort()
@@ -104,6 +135,7 @@ func _process(delta: float) -> void:
 	if _is_measuring:
 		var viewport: RID = get_viewport().get_viewport_rid()
 		_frames.append(delta * 1000.0)
+		_attack_count += get_tree().get_nodes_in_group("Enemies").filter(func(enemy: EnemyBase) -> bool: return enemy._is_striking()).size()
 		_gpu_time += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
 		_cpu_time += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
 	if not _has_zones:
