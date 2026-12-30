@@ -1,42 +1,141 @@
 {
   "source": "assets/enemies/erratic_v2/attack/{direction}/0.png",
   "sortie": "assets/enemies/erratic_v2/walk_v3",
+  "sprite_frames": "resources/sprite_frames/enemy_erratic.tres",
   "images": 8,
-  "images_par_seconde": 11,
-  "tassement": [1, 1, 0, 0],
+  "vitesse": 130,
+  "echelle": 2,
+  "appui": 0.42,
+  "tassement": [1, 2, 0, 0],
   "directions": {
     "south": {
-      "avant": [0, 3], "levee": 4, "balancement": 1, "roulis": 1,
-      "axe": 46, "demi_largeur": 22, "epaules": 24, "hanches": 52,
+      "avant": [0, 5],
+      "balancement": 1,
+      "roulis": 1,
+      "levee": 5,
+      "axe": 46,
+      "demi_largeur": 22,
+      "epaules": 28,
+      "hanches": 52,
       "pieces": [
-        {"nom": "tete", "role": "tete", "z": 3, "fond": [39, 48, 0, 99], "polygone": [[37,39],[53,39],[53,46],[51,57],[41,57],[38,48]]},
-        {"nom": "avant_g", "role": "jambe", "z": 1, "phase": 0.25, "hanche_x": 34, "articulations": [50, 60, 67], "polygone": [[30,50],[37,50],[38,58],[39,74],[28,74],[30,60]]},
-        {"nom": "avant_d", "role": "jambe", "z": 1, "phase": 0.75, "hanche_x": 57, "articulations": [50, 60, 67], "polygone": [[53,50],[60,50],[61,62],[64,76],[51,76],[53,60]]},
-        {"nom": "arriere_g", "role": "jambe", "z": -1, "phase": 0, "hanche_x": 26, "articulations": [46, 51, 54], "polygone": [[22,46],[29,46],[29,57],[22,57]]},
-        {"nom": "arriere_d", "role": "jambe", "z": -1, "phase": 0.5, "hanche_x": 64, "articulations": [48, 52, 55], "polygone": [[61,48],[67,48],[67,58],[61,58]]}
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [39, 48, 0, 99], "polygone": [[37, 39], [53, 39], [53, 46], [51, 58], [41, 58], [38, 48]]},
+        {"nom": "avant_g", "role": "jambe", "z": 1, "phase": 0.5, "articulations": [50, 60, 67], "polygone": [[30, 50], [37, 50], [38, 58], [40, 74], [28, 74], [30, 60]], "hanche_x": 34},
+        {"nom": "avant_d", "role": "jambe", "z": 1, "phase": 0.05, "articulations": [50, 60, 67], "polygone": [[53, 50], [60, 50], [61, 62], [65, 76], [51, 76], [53, 60]], "hanche_x": 56},
+        {"nom": "arriere_g", "role": "jambe", "z": -1, "phase": 0, "articulations": [46, 51, 54], "course": 0.7, "levee": 2, "polygone": [[22, 46], [29, 46], [29, 58], [22, 58]], "hanche_x": 26},
+        {"nom": "arriere_d", "role": "jambe", "z": -1, "phase": 0.55, "articulations": [48, 52, 55], "course": 0.7, "levee": 2, "polygone": [[61, 48], [67, 48], [67, 58], [61, 58]], "hanche_x": 64}
+      ]
+    },
+    "south-east": {
+      "avant": [6, 3],
+      "levee": 3,
+      "flexion": 1,
+      "balancement": 0.6,
+      "roulis": 1,
+      "axe": 46,
+      "demi_largeur": 22,
+      "epaules": 28,
+      "hanches": 52,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [39, 48, 0, 66], "polygone": [[64, 37], [69, 35], [70, 42], [73, 50], [71, 58], [63, 58], [57, 54], [52, 46], [53, 40], [58, 40]]},
+        {"nom": "arriere_g", "role": "jambe", "z": 1, "phase": 0, "articulations": [47, 53, 57], "polygone": [[17, 47], [24, 47], [33, 50], [32, 55], [26, 56], [25, 61], [17, 61]], "hanche_x": 20},
+        {"nom": "avant_g", "role": "jambe", "z": 1, "phase": 0.5, "articulations": [54, 62, 69], "polygone": [[39, 53], [47, 54], [45, 61], [47, 66], [51, 70], [51, 75], [40, 75], [42, 64], [36, 61], [37, 56]], "hanche_x": 43},
+        {"nom": "arriere_d", "role": "jambe", "z": -1, "phase": 0.55, "articulations": [50, 53, 55], "course": 0.5, "levee": 2, "polygone": [[33, 49], [39, 50], [39, 56], [34, 56]], "hanche_x": 36},
+        {"nom": "avant_d", "role": "jambe", "z": -1, "phase": 0.05, "articulations": [56, 61, 66], "polygone": [[57, 56], [64, 55], [66, 61], [69, 64], [68, 70], [60, 70], [59, 62]], "hanche_x": 60}
       ]
     },
     "east": {
-      "avant": [6, 0], "levee": 4, "flexion": 2, "roulis": 1,
-      "axe": 45, "demi_largeur": 28, "epaules": 30, "hanches": 52,
+      "avant": [8, 0],
+      "flexion": 2,
+      "roulis": 1,
+      "levee": 5,
+      "axe": 46,
+      "demi_largeur": 28,
+      "epaules": 28,
+      "hanches": 52,
       "pieces": [
-        {"nom": "tete", "role": "tete", "z": 3, "fond": [34, 48, 0, 62], "polygone": [[58,37],[63,35],[65,32],[70,31],[77,44],[77,54],[60,54],[58,46]]},
-        {"nom": "arriere_g", "role": "jambe", "z": 1, "phase": 0, "hanche_x": 25, "articulations": [52, 60, 65], "polygone": [[19,52],[30,52],[28,58],[27,62],[28,70],[16,70],[16,57]]},
-        {"nom": "avant_g", "role": "jambe", "z": 1, "phase": 0.25, "hanche_x": 50, "articulations": [52, 60, 66], "polygone": [[46,52],[54,52],[55,60],[55,65],[63,66],[63,71],[51,71],[46,60]]},
-        {"nom": "arriere_d", "role": "jambe", "z": -1, "phase": 0.5, "hanche_x": 34, "articulations": [51, 57, 61], "polygone": [[31,51],[38,51],[40,65],[30,65]]},
-        {"nom": "avant_d", "role": "jambe", "z": -1, "phase": 0.75, "hanche_x": 60, "articulations": [52, 57, 61], "polygone": [[56,52],[62,52],[69,60],[69,65],[60,65],[56,57]]}
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [34, 48, 0, 62], "polygone": [[58, 37], [63, 35], [65, 32], [70, 31], [78, 44], [78, 54], [60, 54], [58, 46]]},
+        {"nom": "arriere_g", "role": "jambe", "z": 1, "phase": 0, "articulations": [52, 60, 65], "polygone": [[19, 52], [30, 52], [28, 58], [27, 62], [29, 70], [16, 70], [16, 57]], "hanche_x": 24},
+        {"nom": "avant_g", "role": "jambe", "z": 1, "phase": 0.5, "articulations": [52, 60, 66], "polygone": [[46, 52], [54, 52], [55, 60], [55, 64], [64, 66], [64, 72], [51, 72], [46, 60]], "hanche_x": 50},
+        {"nom": "arriere_d", "role": "jambe", "z": -1, "phase": 0.55, "articulations": [51, 57, 61], "polygone": [[31, 51], [38, 51], [40, 65], [30, 65]], "hanche_x": 34},
+        {"nom": "avant_d", "role": "jambe", "z": -1, "phase": 0.05, "articulations": [52, 57, 61], "polygone": [[56, 52], [62, 52], [69, 60], [69, 65], [60, 65], [56, 57]], "hanche_x": 59}
+      ]
+    },
+    "north-east": {
+      "avant": [6, -3],
+      "levee": 3,
+      "flexion": 1,
+      "balancement": 0.6,
+      "roulis": 1,
+      "axe": 46,
+      "demi_largeur": 22,
+      "epaules": 28,
+      "hanches": 52,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": 1, "fond": [24, 38, 0, 62], "polygone": [[55, 20], [58, 20], [64, 22], [70, 27], [72, 33], [70, 39], [65, 41], [62, 36], [58, 30], [56, 25]]},
+        {"nom": "arriere_d", "role": "jambe", "z": 1, "phase": 0, "articulations": [54, 62, 70], "polygone": [[38, 54], [44, 50], [47, 57], [47, 61], [41, 65], [42, 69], [47, 70], [47, 75], [38, 75], [34, 67], [37, 62], [40, 60]], "hanche_x": 41},
+        {"nom": "avant_d", "role": "jambe", "z": 1, "phase": 0.5, "articulations": [51, 58, 63], "polygone": [[56, 51], [63, 50], [63, 57], [66, 61], [71, 64], [70, 68], [63, 66], [59, 59], [55, 55]], "hanche_x": 60},
+        {"nom": "arriere_g", "role": "jambe", "z": -1, "phase": 0.55, "articulations": [54, 60, 65], "polygone": [[24, 52], [30, 55], [28, 60], [32, 63], [30, 68], [22, 69], [21, 60]], "hanche_x": 27}
       ]
     },
     "north": {
-      "avant": [0, -3], "levee": 4, "balancement": 1, "roulis": 1,
-      "axe": 45, "demi_largeur": 20, "epaules": 26, "hanches": 57,
+      "avant": [0, -5],
+      "balancement": 1,
+      "roulis": 1,
+      "levee": 5,
+      "axe": 46,
+      "demi_largeur": 22,
+      "epaules": 28,
+      "hanches": 57,
       "pieces": [
-        {"nom": "tete", "role": "tete", "z": -1, "polygone": [[36,17],[55,17],[55,22],[36,22]]},
-        {"nom": "arriere_g", "role": "jambe", "z": 1, "phase": 0, "hanche_x": 38, "articulations": [57, 64, 69], "polygone": [[33,57],[43,57],[43,76],[31,76]]},
-        {"nom": "arriere_d", "role": "jambe", "z": 1, "phase": 0.5, "hanche_x": 54, "articulations": [57, 64, 68], "polygone": [[50,57],[58,57],[60,75],[50,75]]},
-        {"nom": "avant_g", "role": "jambe", "z": -1, "phase": 0.25, "hanche_x": 31, "articulations": [50, 54, 56], "polygone": [[27,51],[34,51],[34,60],[27,60]]},
-        {"nom": "avant_d", "role": "jambe", "z": -1, "phase": 0.75, "hanche_x": 62, "articulations": [48, 53, 55], "polygone": [[60,48],[67,48],[67,59],[59,59]]}
+        {"nom": "tete", "role": "tete", "z": -2, "polygone": [[36, 17], [55, 17], [55, 22], [36, 22]]},
+        {"nom": "arriere_g", "role": "jambe", "z": 1, "phase": 0, "articulations": [57, 64, 69], "polygone": [[33, 57], [43, 57], [43, 76], [31, 76]], "hanche_x": 38},
+        {"nom": "arriere_d", "role": "jambe", "z": 1, "phase": 0.5, "articulations": [57, 64, 68], "polygone": [[50, 57], [58, 57], [60, 75], [50, 75]], "hanche_x": 54},
+        {"nom": "avant_g", "role": "jambe", "z": -1, "phase": 0.55, "articulations": [50, 54, 56], "course": 0.5, "levee": 2, "polygone": [[27, 51], [34, 51], [34, 60], [27, 60]], "hanche_x": 30},
+        {"nom": "avant_d", "role": "jambe", "z": -1, "phase": 0.05, "articulations": [48, 53, 55], "course": 0.5, "levee": 2, "polygone": [[60, 48], [67, 48], [67, 59], [59, 59]], "hanche_x": 64}
       ]
+    }
+  },
+  "reflets": {
+    "west": {
+      "de": "east",
+      "pieces": {
+        "avant_g": {
+          "polygone": [[38, 52], [46, 53], [47, 60], [44, 64], [41, 68], [37, 72], [28, 72], [29, 67], [36, 64], [40, 60]]
+        },
+        "avant_d": {
+          "articulations": [51, 56, 60],
+          "polygone": [[30, 50], [36, 50], [35, 56], [33, 64], [26, 64], [27, 58]]
+        }
+      }
+    },
+    "south-west": {
+      "de": "south-east",
+      "pieces": {
+        "arriere_g": {
+          "articulations": [52, 58, 62],
+          "polygone": [[62, 52], [70, 48], [73, 56], [74, 65], [64, 66], [64, 61], [67, 58], [66, 54]]
+        },
+        "avant_g": {
+          "polygone": [[44, 54], [53, 54], [52, 62], [50, 69], [48, 76], [40, 76], [40, 69], [45, 65]]
+        },
+        "avant_d": {
+          "articulations": [57, 62, 67],
+          "polygone": [[25, 57], [32, 57], [30, 63], [30, 68], [27, 71], [19, 70], [20, 63], [25, 61]]
+        }
+      }
+    },
+    "north-west": {
+      "de": "north-east",
+      "decalage": [1, 0],
+      "pieces": {
+        "arriere_d": {
+          "polygone": [[46, 56], [52, 52], [56, 56], [60, 62], [59, 66], [55, 70], [53, 74], [48, 74], [48, 70], [51, 66], [46, 61]]
+        },
+        "avant_d": {
+          "articulations": [48, 54, 59],
+          "polygone": [[29, 47], [36, 47], [36, 53], [31, 58], [27, 63], [16, 63], [17, 56], [26, 55]]
+        }
+      }
     }
   }
 }
