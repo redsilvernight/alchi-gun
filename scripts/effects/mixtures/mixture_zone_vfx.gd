@@ -86,7 +86,7 @@ func _place_tongues() -> void:
 		Ingredient.Motif.MASSIF:
 			_place_rim(0.3)
 			for i in 7:
-				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.6) / 7.0) * 0.78, 2 if i % 3 == 0 else 1)
+				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.6) / 7.0) * 0.78, 1)
 		_:
 			_place_rim(0.5)
 			for i in mini(roundi(_radius / 13.0), MAX_INNER):

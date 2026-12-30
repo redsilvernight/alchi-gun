@@ -19,6 +19,8 @@
 - 2026-12-30, concepts retenus dans la file locale (`concepts/`, références de forme, jamais livrés tels quels) : La Cornue = panse de verre sur pattes de laiton et bec verseur en laiton (`cornue_corps`), avec le long col courbé et les fissures de `cornue_col_fissures` mais SANS tête d'oiseau (trop littérale) ; L'Ouroboros = tête aveugle à dents de laiton, segments gris sourd cerclés de laiton gravé.
 - 2026-12-30, L'Athanor refusé en première review (joueur coincé contre un mur, boss invisible pour un client tardif), corrigé en `0a30587`, seconde review en cours.
 - 2026-12-30, L'Athanor accepté (`0a30587`). Fusion dans la branche commune différée : sa branche contient le Feu, refusé en première review (alertes cachées sous les zones, ennemis illisibles, signatures trop proches, base incomplète). Les deux entreront ensemble.
+- 2026-12-30, lot témoin accepté et fusionné (`cd30750`). Sept tests de `tools/tests` verts sur la branche commune (lancés ensemble, `boss_athanor_test` prend environ 3 min). Grande flamme de lave réduite (taille 2 → 1) sur avis du reviewer.
+- 2026-12-30, suite prévue : ennemis (`refonte-ennemis`), La Cornue, 7 familles, Ouroboros, décors et UI. Deux agents au plus à la fois pour ménager le quota ; captures par le verrou GPU.
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
