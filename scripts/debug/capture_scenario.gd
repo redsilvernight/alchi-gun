@@ -16,6 +16,8 @@ func _ready() -> void:
 		if parts.size() == 2:
 			options[parts[0]] = parts[1]
 	await get_tree().create_timer(0.5).timeout
+	for action in InputMap.get_actions():
+		InputMap.action_erase_events(action)
 	_player.global_position = CENTER + Vector2(float(options.get("shift", "0")), 0.0)
 	if options.get("enemy", "") == "boss_01":
 		await _play_boss(options["enemy"])
