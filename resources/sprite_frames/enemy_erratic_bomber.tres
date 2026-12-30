@@ -615,24 +615,19 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_1")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_west_2")
-},
-{
+"texture": ExtResource("atk_north_west_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_west_3")
-},
-{
+"texture": ExtResource("atk_north_west_5")
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_north_west_4")
-},
-{
+"texture": ExtResource("atk_north_west_5")
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_north_west_5")
 }],

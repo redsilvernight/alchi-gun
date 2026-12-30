@@ -491,26 +491,21 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_0")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_1")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_2")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_3")
-},
-{
+}, {
 "duration": 1.0,
 "texture": ExtResource("atk_south_east_4")
-},
-{
+}, {
 "duration": 1.0,
-"texture": ExtResource("atk_south_east_5")
+"texture": ExtResource("atk_south_east_4")
 }],
 "loop": false,
 "name": &"attack-south-east",
