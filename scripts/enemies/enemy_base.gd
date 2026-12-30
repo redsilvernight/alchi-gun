@@ -16,6 +16,7 @@ const AMBIENT_RANGE: float = 1400.0
 const REVEAL_VFX_SCENE: PackedScene = preload("res://scenes/effects/enemy_reveal_vfx.tscn")
 const REVEAL_SFX_VOLUME_DB: float = 5.0
 
+const VISIBLE_PATH := ^".:visible"
 const DEATH_FREE_DELAY: float = 0.3
 
 var motion: SpriteMotion = null
@@ -27,9 +28,19 @@ var nav_agent: NavigationAgent2D
 var speed_multiplier: float = 1.0
 var _slow_timer: Timer
 
+func _init() -> void:
+	visible = false
+
+func _enter_tree() -> void:
+	var synchronizer := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
+	if synchronizer == null or synchronizer.replication_config.has_property(VISIBLE_PATH):
+		return
+	synchronizer.replication_config.add_property(VISIBLE_PATH)
+	synchronizer.replication_config.property_set_spawn(VISIBLE_PATH, true)
+	synchronizer.replication_config.property_set_replication_mode(VISIBLE_PATH, SceneReplicationConfig.REPLICATION_MODE_NEVER)
+
 func _ready() -> void:
 	super()
-	visible = false
 	nav_agent = NavigationAgent2D.new()
 	nav_agent.path_desired_distance = 8.0
 	nav_agent.target_desired_distance = 8.0

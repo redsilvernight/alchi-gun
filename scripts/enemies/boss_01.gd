@@ -2,6 +2,7 @@ extends BossBase
 
 const PIXEL_SCALE := 2.6
 const WALL_MASK := 92
+const PASSABLE_ACTIONS: Array[StringName] = [&"charge", &"charge_recover", &"stunned", &"spit_windup", &"spit"]
 const WALL_CLEARANCE := 4.0
 const ROOM_MARGIN := 110.0
 const MOUTH_OPEN: Dictionary[String, Vector2] = {
@@ -74,6 +75,9 @@ func _next_action() -> void:
 func _is_committed() -> bool:
 	return action == &"charge" or action == &"spit"
 
+func _is_passable() -> bool:
+	return action in PASSABLE_ACTIONS
+
 func _start_walk() -> void:
 	super()
 	if phase == 3:
@@ -98,11 +102,7 @@ func _attack() -> void:
 	_rpc_zone.rpc(ground_position(), _charge_end + GROUND_OFFSET, charge_radius, windup + travel.length() / charge_speed, 0.0, 0.0, 0.0)
 
 func _clear_travel(travel: Vector2) -> Vector2:
-	var collision: CollisionShape2D = $CollisionShape2D
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = collision.shape
-	query.transform = collision.global_transform
-	query.collision_mask = WALL_MASK
+	var query := _body_query(WALL_MASK)
 	query.motion = travel
 	var free_ratio := get_world_2d().direct_space_state.cast_motion(query)[0]
 	return travel if free_ratio >= 1.0 else travel.limit_length(maxf(0.0, travel.length() * free_ratio - WALL_CLEARANCE))

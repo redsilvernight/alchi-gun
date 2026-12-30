@@ -27,6 +27,12 @@ properties/3/replication_mode = 0
 properties/4/path = NodePath(".:action")
 properties/4/spawn = true
 properties/4/replication_mode = 0
+properties/5/path = NodePath(".:_action_time")
+properties/5/spawn = true
+properties/5/replication_mode = 0
+properties/6/path = NodePath(".:_action_duration")
+properties/6/spawn = true
+properties/6/replication_mode = 0
 
 [node name="Boss01" type="CharacterBody2D" unique_id=691874009]
 collision_layer = 2

@@ -14,6 +14,8 @@ const HIT_POSE_DURATION := 0.21
 const HIT_POSE_INTERVAL := 0.8
 const HIT_STRENGTH := 0.4
 const SHAKE_RANGE := 1000.0
+const PLAYER_LAYER := 1
+const BODY_LAYER := 2
 const SHADOW_COLOR := Color(0.06, 0.04, 0.07, 0.42)
 
 @export var display_name := "Boss"
@@ -51,6 +53,8 @@ func _ready() -> void:
 	motion.ground_line = (GROUND_OFFSET.y - _sprite.position.y) / _sprite.scale.y
 	died.disconnect(motion.die)
 	died.connect(_on_died)
+	if multiplayer.is_server():
+		multiplayer.peer_connected.connect(_send_zones)
 	_animate()
 
 @rpc("any_peer", "call_local", "reliable")
@@ -99,12 +103,37 @@ func _physics_process(delta: float) -> void:
 			motion.die()
 		return
 	_on_action_tick()
+	_update_body()
 	if not multiplayer.is_server():
 		return
 	if action == &"walk" and not _process_pull(delta):
 		_walk_to_target()
 	if _action_time >= _action_duration:
 		_advance()
+
+func _is_passable() -> bool:
+	return false
+
+func _update_body() -> void:
+	var is_solid := collision_layer != 0
+	var should_be_solid := not _is_passable() and (is_solid or not _overlaps_player())
+	if should_be_solid != is_solid:
+		collision_layer = BODY_LAYER if should_be_solid else 0
+		set_collision_mask_value(PLAYER_LAYER, should_be_solid)
+
+func _overlaps_player() -> bool:
+	var query := _body_query(PLAYER_LAYER)
+	query.margin = 2.0
+	return get_world_2d().direct_space_state.intersect_shape(query).any(func(hit: Dictionary) -> bool:
+		return hit["collider"].is_in_group("Players") and not hit["collider"].is_dead)
+
+func _body_query(mask: int) -> PhysicsShapeQueryParameters2D:
+	var collision: CollisionShape2D = $CollisionShape2D
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collision.shape
+	query.transform = collision.global_transform
+	query.collision_mask = mask
+	return query
 
 func _walk_to_target() -> void:
 	var player := _closest_living_player()
@@ -204,8 +233,14 @@ func _flash_hit() -> void:
 		_hit_pose_age = 0.0
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger: float, grow: float, damage: float) -> void:
-	_add_zone(from, to, radius, warning, linger, grow, damage)
+func _rpc_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger: float, grow: float, damage: float, elapsed := 0.0) -> void:
+	_add_zone(from, to, radius, warning, linger, grow, damage)._time = elapsed
+
+func _send_zones(peer_id: int) -> void:
+	for zone in _zones:
+		if is_instance_valid(zone):
+			var from := zone.global_position
+			_rpc_zone.rpc_id(peer_id, from, from + zone._reach, zone._radius, zone._warning, zone._linger, zone._grow, 0.0, zone._time)
 
 func _add_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger := 0.0, grow := 0.0, damage := 0.0) -> GroundZone:
 	_zones = _zones.filter(is_instance_valid)
