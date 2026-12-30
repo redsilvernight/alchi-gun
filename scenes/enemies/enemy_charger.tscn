@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_charger.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_charger.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/charge_dash.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 62.0
@@ -25,12 +26,7 @@ collision_layer = 2
 collision_mask = 93
 script = ExtResource("1")
 speed = 110.0
-dash_speed = 650.0
 damage = 18.0
-charge_range = 380.0
-telegraph_duration = 0.6
-dash_duration = 0.45
-cooldown_duration = 1.2
 currency_reward = 11.0
 max_lifepoint = 25.0
 
@@ -39,6 +35,10 @@ texture_filter = 1
 scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"walk-south"
+
+[node name="ChargeDash" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.6
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 0)
@@ -52,8 +52,6 @@ shape = SubResource("CapsuleShape2D_1")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_1")
-
-[connection signal="area_entered" from="CollisionArea" to="." method="_on_collision_area_area_entered"]
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 128

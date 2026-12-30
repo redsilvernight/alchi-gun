@@ -4,7 +4,7 @@ extends EnemyState
 var _time_until_heal: float = 0.0
 
 func enter() -> void:
-	_time_until_heal = enemy.heal_cooldown
+	_time_until_heal = enemy.rest_time()
 
 func physics_process(delta: float) -> void:
 	var player: Node2D = enemy._closest_living_player()
@@ -24,4 +24,4 @@ func physics_process(delta: float) -> void:
 	_time_until_heal -= delta
 	if _time_until_heal <= 0.0:
 		enemy.heal_at(enemy.heal_target)
-		_time_until_heal = enemy.heal_cooldown
+		_time_until_heal = enemy.rest_time()

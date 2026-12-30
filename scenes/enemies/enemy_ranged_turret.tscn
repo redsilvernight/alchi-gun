@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_ranged.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_ranged_turret.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/aimed_shot.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 60.0
@@ -28,7 +29,7 @@ speed = 0.0
 damage = 5.0
 preferred_range = 0.0
 attack_range = 600.0
-fire_cooldown = 0.45
+fire_cooldown = 1.35
 projectile_speed = 380.0
 currency_reward = 7.0
 max_lifepoint = 16.0
@@ -40,6 +41,14 @@ texture_filter = 1
 scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"idle-south"
+
+[node name="AimedShot" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.4
+shot_count = 3
+shot_interval = 0.16
+recoil = 6.0
+flash_color = Color(0.74, 0.52, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 0)

@@ -37,7 +37,7 @@ Lisible sans la couleur : la forme et le mouvement suffisent. Signature par ingr
 
 ## Contrats de code
 - `SpriteMotion` : coup reçu, mort, apparition, pour toute créature. Lié à `Sprite2D`, aucune logique de dégâts.
-- `MeleeStrike` : attaque annoncée au corps à corps, réglée par `@export`.
+- `AnnouncedAttack` : socle de toute attaque annoncée (temps, annulation, pose, teinte, client tardif). Dérivés réglés par `@export` : `MeleeStrike` (contact, bond, explosion), `AimedShot` (tir, rafale, obus), `ChargeDash`, `HealChannel`. Réglages : `ATTAQUES.md`.
 - Effets purement visuels, joués sur chaque pair par un RPC serveur ou par l'état répliqué. Jamais de dégât dans un effet.
 - Plafonds : 24 particules par impact, 48 par zone. `CPUParticles2D` en rendu Compatibility.
 - Boss : racine `EnemyBase`, attaques en données (élan, frappe, retour, zone annoncée).

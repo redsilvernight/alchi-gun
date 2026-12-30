@@ -60,17 +60,61 @@ def warp(part, chain, roll=None):
     return out
 
 
+def mirrored(v, r, width):
+    """Decoupe de la direction opposee, retournee ; la source reste celle de la direction. r = ecarts propres."""
+    ox, oy = r.get("decalage", [0, 0])
+    fx = lambda x: width - 1 - x + ox
+    out = {**v, "avant": [-v["avant"][0], v["avant"][1]], "axe": fx(v["axe"]), "pieces": []}
+    for k in ("epaules", "hanches"):
+        out[k] = v[k] + oy
+    for p in v["pieces"]:
+        own, p = r.get("pieces", {}).get(p["nom"], {}), dict(p)
+        if own is None:
+            continue
+        if "polygone" in p:
+            p["polygone"] = [[fx(x), y + oy] for x, y in p["polygone"]]
+        if "hanche_x" in p:
+            p["hanche_x"] = fx(p["hanche_x"])
+        if "articulations" in p:
+            p["articulations"] = [y + oy for y in p["articulations"]]
+        if "flexion" in p:
+            p["flexion"] = -p["flexion"]
+        if "fond" in p:
+            y0, y1, x0, x1 = p["fond"]
+            p["fond"] = [y0 + oy, y1 + oy, fx(x1), fx(x0)]
+        for k in ("decalage", "course"):
+            if isinstance(p.get(k), list):
+                p[k] = [-p[k][0], p[k][1]]
+        out["pieces"].append({**p, **own})
+    out["flexion"] = -v.get("flexion", 0)
+    return {**out, **{k: x for k, x in r.items() if k not in ("de", "decalage", "pieces")}}
+
+
 class Creature:
     def __init__(self, path):
         self.d = json.loads(Path(path).read_text(encoding="utf-8"))
         self.n = self.d.get("images", 8)
+        self.duty = self.d.get("appui", 0.5)
+        for label, r in self.d.get("reflets", {}).items():
+            self.d["directions"][label] = mirrored(self.d["directions"][r["de"]], r, Image.open(ROOT / self.source(label)).width)
+
+    def source(self, label):
+        return self.d.get("sources", {}).get(label) or self.d["source"].format(direction=label)
+
+    def fps(self):
+        """Le pied pose recule exactement a la vitesse du corps, de profil."""
+        if "vitesse" not in self.d:
+            return self.d["images_par_seconde"]
+        course = max(abs(v["avant"][0]) for v in self.d["directions"].values())
+        return self.n * self.d["vitesse"] * self.duty / (2 * course * self.d["echelle"])
 
     def split(self, label):
         v = self.d["directions"][label]
-        im = Image.open(ROOT / self.d["source"].format(direction=label)).convert("RGBA")
+        im = Image.open(ROOT / self.source(label)).convert("RGBA")
         src = pixels(im)
         dark = min(src.values(), key=lum)
         self.crumb = crumb(src)
+        self.slits = set(slits(src))  # fentes voulues : lacets, tubes
         self.tones = sorted(set(src.values()), key=lum)
         # 5e valeur : le pixel touchait deja le vide dans la source (son contour y est voulu).
         src = {(x, y): c + (any((x + i, y + j) not in src for i, j in N4),) for (x, y), c in src.items()}
@@ -87,6 +131,12 @@ class Creature:
                     parts[p["nom"]][xy] = c
                     del body[xy]
                     break
+        whole = solid_part(src)
+        for _ in range(3):  # eclat laisse par le bord d'un polygone : il suit la piece voisine
+            for (x, y) in (whole & set(body)) - solid_part(body):
+                own = [n for n in parts for i, j in N4 if (x + i, y + j) in parts[n]]
+                if own:
+                    parts[own[0]][(x, y)] = body.pop((x, y))
         parts.pop("effacer", None)
         # Matiere sous les pieces mobiles : teinte claire la plus proche du corps, sinon trou.
         solid = [(xy, c) for xy, c in body.items() if lum(c) > lum(dark) + 150]
@@ -95,7 +145,8 @@ class Creature:
                 y0, y1, x0, x1 = p["fond"]
                 for (x, y) in parts[p["nom"]]:
                     if y0 <= y <= y1 and x0 <= x <= x1:
-                        body[(x, y)] = min(solid, key=lambda s: (s[0][0] - x) ** 2 + 3 * (s[0][1] - y) ** 2)[1]
+                        c = min(solid, key=lambda s: (s[0][0] - x) ** 2 + 3 * (s[0][1] - y) ** 2)[1]
+                        body[(x, y)] = self.shade(c, p["fond_ombre"]) + c[4:] if "fond_ombre" in p else c
         for p in v["pieces"]:
             if "copie" in p:  # membre du cote cache : le meme, dans les tons plus sombres de la source
                 ox, oy = p.get("decalage", [0, 0])
@@ -123,6 +174,7 @@ class Creature:
         roll = lambda x: rnd(max(-1, min(1, (x - cx) / half)) * r)
         top, hip = v["epaules"], v["hanches"]
         torso = [(top, bx, by + squash), (hip, bx, by)]
+        moved = {(x + bx, y + by) for x, y in self.slits}
         layers, feet = [(0, "corps", warp(body, torso, roll))], []
         for p in v["pieces"]:
             name, z = p["nom"], p.get("z", 0)
@@ -133,14 +185,16 @@ class Creature:
                 dx = rnd(sway(f - 1)) - bx
                 dy = max(-1, min(1, self.bob(f - 1) - by))
                 warped = warp(parts[name], [(0, bx + dx, by + squash + dy)])
+                moved |= {(x + bx + dx, y + by + squash + dy) for x, y in self.slits}
             elif p["role"] == "jambe":
                 q = (f / self.n + p["phase"]) % 1
-                stance = q < 0.5
-                s = 1 - 4 * q if stance else -math.cos(2 * math.pi * (q - 0.5))
-                lift = 0 if stance else math.sin(2 * math.pi * (q - 0.5)) * p.get("levee", v["levee"])
+                stance = q < self.duty
+                u = math.pi * (q - self.duty) / (1 - self.duty)
+                s = 1 - 2 * q / self.duty if stance else -math.cos(u)
+                lift = 0 if stance else math.sin(u) * p.get("levee", v["levee"])
                 k = p.get("course", 1)
                 gx, gy = fx * s * k, fy * s * k - lift
-                bend = 0 if stance else p.get("flexion", v.get("flexion", 0)) * math.sin(2 * math.pi * (q - 0.5))
+                bend = 0 if stance else p.get("flexion", v.get("flexion", 0)) * math.sin(u)
                 hy = by + (roll(p.get("hanche_x", cx)))
                 kdy = hy + (gy - hy) * 0.75
                 warped = warp(parts[name], [(ys[0], bx, hy), (ys[1], (bx + gx) / 2 + bend, rnd(kdy)), (ys[2], rnd(gx), rnd(gy))])
@@ -156,16 +210,11 @@ class Creature:
         out = {}
         for _, _, l in sorted(layers, key=lambda l: l[0]):
             out.update(l)
-        return self.clean(out, dark, im.size), feet
+        return self.clean(out, dark, im.size, moved), feet
 
-    def clean(self, out, dark, size):
+    def clean(self, out, dark, size, keep):
         for _ in range(3):  # fentes et trous de 1 px
-            add = {}
-            for (x, y) in {(x + i, y + j) for x, y in out for i, j in N4} - set(out):
-                near = [out[(x + i, y + j)] for i, j in N4 if (x + i, y + j) in out]
-                slit = any((x - i, y - j) in out and (x + i, y + j) in out for i, j in N4)
-                if len(near) >= 3 or (slit and len(near) >= 2):
-                    add[(x, y)] = sorted(near, key=lum)[len(near) // 2]
+            add = {q: c for q, c in slits(out).items() if q not in keep}
             if not add:
                 break
             out.update(add)
@@ -186,6 +235,23 @@ class Creature:
         for (x, y), c in out.items():
             im.putpixel((x, y), c[:4])
         return im
+
+
+def solid_part(px):
+    """Pixels pris dans au moins un bloc plein de 3 x 3."""
+    block = [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]
+    return {(x + i, y + j) for x, y in px if all((x + a, y + b) in px for a, b in block) for i, j in block}
+
+
+def slits(px):
+    """Vides de 1 px entre deux bords, avec la teinte qui les bouche."""
+    add = {}
+    for (x, y) in {(x + i, y + j) for x, y in px for i, j in N4} - set(px):
+        near = [px[(x + i, y + j)] for i, j in N4 if (x + i, y + j) in px]
+        slit = any((x - i, y - j) in px and (x + i, y + j) in px for i, j in N4)
+        if len(near) >= 3 or (slit and len(near) >= 2):
+            add[(x, y)] = sorted(near, key=lum)[len(near) // 2]
+    return add
 
 
 def islands(px):
@@ -237,6 +303,8 @@ def check(label, src_im, frames, feet, tol):
             errs.append(f"{i} couleur absente de la source")
         if min(map(len, islands(px))) < crumb(src):
             errs.append(f"{i} pixels detaches")
+        if len(islands(px)) > len(islands(src)):
+            errs.append(f"{i} morceau detache")
         if holes(px, im.size):
             errs.append(f"{i} trou")
         if min(x for x, _ in px) < 1 or max(x for x, _ in px) > im.width - 2 or max(y for _, y in px) > im.height - 2:
@@ -252,7 +320,7 @@ def check(label, src_im, frames, feet, tol):
     return [f"{label}: {e}" for e in errs]
 
 
-def update_tres(path, res_dir, frames, fps):
+def update_tres(path, res_dir, frames, fps, creature):
     """Remplace les animations walk-* d'un SpriteFrames sans toucher aux autres."""
     import re
     text = path.read_text(encoding="utf-8")
@@ -262,6 +330,18 @@ def update_tres(path, res_dir, frames, fps):
         old |= set(re.findall(r'ExtResource\("([^"]+)"\)', m.group(1)))
         body = ", ".join('{\n"duration": 1.0,\n"texture": ExtResource("walk_%s_%d")\n}' % (label.replace("-", "_"), i) for i in range(frames))
         text = text[:m.start()] + f'"frames": [{body}],\n"loop": true,\n"name": &"walk-{label}",\n"speed": {fps:.1f}' + text[m.end():]
+    # Repos : l'ancien corps y servait aussi ; il devient l'image debout de l'attaque.
+    for label in creature.d.get("sources", {}):  # image debout retouchee : seule la reference change
+        text = re.sub(r'(?: uid="[^"]*")? path="res://%s"' % re.escape(creature.d["source"].format(direction=label)), ' path="res://%s"' % creature.source(label), text)
+    ids = dict(re.findall(r'path="res://([^"]+)" id="([^"]+)"', text))
+    for label, order in creature.d.get("attaque", {}).items():  # images gatees remplacees par une image propre du meme corps
+        still = lambda i: creature.source(label) if i == 0 else creature.d["source"].format(direction=label)[:-5] + f"{i}.png"
+        body = ", ".join('{\n"duration": 1.0,\n"texture": ExtResource("%s")\n}' % ids[still(i)] for i in order)
+        text, n = re.subn(r'"frames": \[((?:(?!"frames").)*?)\](,\n"loop": \w+,\n"name": &"attack-%s")' % label, lambda m: f'"frames": [{body}]{m[2]}', text, flags=re.S)
+        assert n == 1, label
+    for label in LABELS:
+        still = ids[creature.source(label)]
+        text = re.sub(r'("texture": ExtResource\(")[^"]+("\)\n\}\],\n"loop": \w+,\n"name": &"idle-%s")' % label, r"\g<1>%s\2" % still, text)
     lines = [l for l in text.split("\n") if not (l.startswith("[ext_resource") and re.search(r' id="([^"]+)"', l).group(1) in old)]
     new = ['[ext_resource type="Texture2D" path="res://%s/%s/%d.png" id="walk_%s_%d"]' % (res_dir, l, i, l.replace("-", "_"), i) for l in LABELS for i in range(frames)]
     lines[2:2] = new
@@ -292,7 +372,7 @@ def main():
                 im = im.crop((10, 10, w - 10, h - 6)).resize(((w - 20) * z, (h - 16) * z), 0)
                 sheet.paste(im, (i * (w - 20) * z, j * (h - 16) * z), im)
         sheet.save(a.planche)
-    print(f"{len(done)} directions, {c.n} images, {len(errs)} defaut(s)")
+    print(f"{len(done)} directions, {c.n} images a {c.fps():.1f}/s, {len(errs)} defaut(s)")
     print("\n".join(errs[:20]))
     if errs:
         sys.exit(1)
@@ -304,7 +384,7 @@ def main():
         for i, im in enumerate(ims):
             im.save(folder / f"{i}.png")
     if "sprite_frames" in c.d:
-        update_tres(ROOT / c.d["sprite_frames"], c.d["sortie"], c.n, c.d["images_par_seconde"])
+        update_tres(ROOT / c.d["sprite_frames"], c.d["sortie"], c.n, c.fps(), c)
 
 
 if __name__ == "__main__":
