@@ -13,10 +13,16 @@ func _ready() -> void:
 
 func bind_boss(boss: Node) -> void:
 	_boss = boss
-	_bar.max_value = boss.max_lifepoint
-	_bar.value = boss.lifepoint
+	if boss is BossBase:
+		$Bar/Label.text = boss.display_name
+	_show_lifepoint()
+	if not boss.is_node_ready():
+		boss.ready.connect(_show_lifepoint)
 	boss.health_changed.connect(_on_health_changed)
 	boss.tree_exiting.connect(_on_boss_removed)
+
+func _show_lifepoint() -> void:
+	_on_health_changed(_boss.max_lifepoint, _boss.lifepoint)
 
 func _check_boss_room_visited(game: Node) -> void:
 	for room_info in game.dungeon_map.values():

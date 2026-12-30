@@ -5,6 +5,7 @@ class EffetParType:
 	var degats: float = 0.0
 	var duree: float = 0.0
 	var zone: float = 0.0
+	var ingredients: PackedStringArray = []
 
 @export var type_dominant: Ingredient.TypeAlchimie
 var effets_par_type: Dictionary = {}

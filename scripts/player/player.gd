@@ -328,7 +328,10 @@ func _on_sprite_animation_finished() -> void:
 	if _pending_fire_type == "mixture" and not weapon.can_fire_mixture_locally():
 		AudioManager.play_sfx("weapon_empty")
 	else:
-		AudioManager.play_sfx("fire_water" if _pending_fire_type == "water" else "fire_mixture")
+		if _pending_fire_type == "water":
+			AudioManager.play_sfx("fire_water")
+		else:
+			weapon.play_mixture_fire_sfx()
 		if is_multiplayer_authority():
 			_camera_controller.shake(2.5, 0.08)
 	request_fire.rpc_id(1, _pending_fire_type, _pending_fire_direction)

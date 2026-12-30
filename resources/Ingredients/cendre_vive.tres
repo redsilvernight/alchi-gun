@@ -10,4 +10,7 @@ nom = "Cendre Vive"
 description = "Cendres incandescentes qui continuent de brûler longtemps après le contact initial."
 degats_base = 5.0
 duree_base = 4.0
+motif = 3
+particule = 6
+couleur_matiere = Color(0.68, 0.66, 0.64, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

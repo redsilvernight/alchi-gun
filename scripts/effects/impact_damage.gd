@@ -9,5 +9,8 @@ func apply(target: Node, _source_position: Vector2, _shooter_id: int = 0) -> voi
 	_apply_damage_over_time(target, damage, duration)
 	_react_hazard(target, type_alchimie)
 
+func get_type_alchimie() -> int:
+	return type_alchimie
+
 func to_dict() -> Dictionary:
-	return {"type": "damage", "damage": damage, "duration": duration, "type_alchimie": type_alchimie}
+	return _with_ingredients({"type": "damage", "damage": damage, "duration": duration, "type_alchimie": type_alchimie})

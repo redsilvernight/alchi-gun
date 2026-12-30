@@ -93,6 +93,7 @@ var _scene_cache: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("Game")
+	MixtureSignature.preload_all(self, ROOM_CELL_SIZE / 2)
 	_canvas_modulate.visible = Settings.dynamic_lighting
 	Settings.dynamic_lighting_changed.connect(func(enabled: bool) -> void: _canvas_modulate.visible = enabled)
 	_ambient_light.visible = Settings.dynamic_lighting
@@ -145,6 +146,8 @@ func notify_scene_ready() -> void:
 	if sender_id == 0:
 		sender_id = NetworkManager.get_unique_id()
 	_peers_ready_for_dungeon[sender_id] = true
+	for player in players.get_children():
+		player.weapon.send_mixture_to(sender_id)
 
 
 func _generate_dungeon() -> void:

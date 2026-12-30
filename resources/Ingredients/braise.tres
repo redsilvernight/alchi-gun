@@ -10,4 +10,7 @@ nom = "Braise"
 description = "Charbon encore incandescent qui embrase durablement tout ce qu'il touche."
 degats_base = 8.0
 duree_base = 3.0
+motif = 1
+particule = 1
+couleur_matiere = Color(0.8, 0.22, 0.1, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

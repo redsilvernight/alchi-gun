@@ -17,13 +17,19 @@ func apply(target: Node, source_position: Vector2, _shooter_id: int = 0) -> void
 		if enemy.global_position.distance_to(source_position) <= radius:
 			enemy.apply_pull(source_position, pull_strength, duration)
 
-func spawn_visual(tree: SceneTree, source_position: Vector2) -> void:
+func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
 	if tree == null or tree.current_scene == null:
+		return
+	if get_signature().is_styled():
+		super(tree, source_position, target)
 		return
 	var vfx: Node2D = (load(AREA_VFX_SCENE) as PackedScene).instantiate()
 	tree.current_scene.add_child(vfx)
 	vfx.global_position = source_position
 	vfx.play_pull(radius, duration)
 
+func get_type_alchimie() -> int:
+	return Ingredient.TypeAlchimie.ATTRACTION
+
 func to_dict() -> Dictionary:
-	return {"type": "pull", "radius": radius, "duration": duration, "pull_strength": pull_strength}
+	return _with_ingredients({"type": "pull", "radius": radius, "duration": duration, "pull_strength": pull_strength})

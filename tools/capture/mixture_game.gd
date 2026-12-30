@@ -1,0 +1,173 @@
+extends Node
+
+# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> | board <dossier>
+# Joue des zones de feu dans scenes/game.tscn. perf : 40 ennemis, avec et sans 15 zones. first : image la plus longue des premiers tirs.
+# alert : alertes ennemies sous une zone. board : planche des signatures du feu (vol, impact, effet, statut).
+
+const ENEMY_COUNT: int = 40
+const ZONE_COUNT: int = 15
+const MEASURE_TIME: float = 10.0
+const WARMUP_TIME: float = 3.0
+const BOARD_CELL := Vector2i(330, 280)
+const CENTER := Vector2(672, 480)
+const MIXTURES: Array[String] = ["huile_enflammee", "coulee_de_lave", "flamme_follette"]
+const ENEMIES: Array[String] = ["enemy_melee", "enemy_ranged", "enemy_erratic", "enemy_melee_swarm"]
+
+var _game: Node
+var _player: Node2D
+var _zone_ends: Array[float] = []
+var _frames: PackedFloat32Array = []
+var _gpu_time: float = 0.0
+var _cpu_time: float = 0.0
+var _clock: float = 0.0
+var _has_zones: bool = false
+var _is_measuring: bool = false
+
+func _ready() -> void:
+	seed(7)
+	_game = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child.call_deferred(_game)
+	await _game.ready
+	get_tree().current_scene = _game
+	await get_tree().create_timer(1.0).timeout
+	_player = _game.players.get_node("1")
+	_player.global_position = CENTER
+	var options: PackedStringArray = OS.get_cmdline_user_args()
+	match options[0]:
+		"perf":
+			await _measure_all()
+		"first":
+			await _measure_first_shots()
+		"alert":
+			await _capture_alert(options[1])
+		"board":
+			await _capture_board(options[1])
+	get_tree().quit()
+
+func _spawn(enemy_name: String, at: Vector2, is_active: bool) -> void:
+	var enemy: EnemyBase = _game.enemy_spawner.spawn({"scene_path": "res://scenes/enemies/%s.tscn" % enemy_name, "position": at})
+	enemy.max_lifepoint = 1000000.0
+	enemy.lifepoint = 1000000.0
+	enemy._rpc_reveal()
+	enemy.active = is_active
+
+func _play_zone(mixture_name: String, at: Vector2) -> float:
+	var ingredients: Array[Ingredient] = [load(Ingredient.DIR + mixture_name + ".tres")]
+	var effect: ImpactEffect = MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients))
+	effect.spawn_visual(get_tree(), at, _player)
+	effect.apply(_player, at, 1)
+	return ingredients[0].duree_base
+
+func _measure_all() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	for i in ENEMY_COUNT:
+		_spawn(ENEMIES[i % ENEMIES.size()], CENTER + Vector2.from_angle(TAU * i / ENEMY_COUNT) * Vector2(420.0, 260.0) * (0.6 + 0.4 * (i % 2)), true)
+	_zone_ends.resize(ZONE_COUNT)
+	print("%s, fenetre %s, %s" % [RenderingServer.get_video_adapter_name(), get_window().size, Engine.get_version_info()["string"]])
+	for has_zones: bool in [false, true, false, true]:
+		_has_zones = has_zones
+		_zone_ends.fill(0.0)
+		await get_tree().create_timer(WARMUP_TIME).timeout
+		_frames.clear()
+		_gpu_time = 0.0
+		_cpu_time = 0.0
+		_is_measuring = true
+		await get_tree().create_timer(MEASURE_TIME * 0.5).timeout
+		var zones: int = _game.get_children().filter(func(node: Node) -> bool: return node is MixtureZoneVfx).size()
+		var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		await get_tree().create_timer(MEASURE_TIME * 0.5).timeout
+		_is_measuring = false
+		_report(zones, draw_calls)
+
+func _report(zones: int, draw_calls: int) -> void:
+	var sorted: Array = Array(_frames)
+	sorted.sort()
+	var total: float = sorted.reduce(func(sum: float, value: float) -> float: return sum + value, 0.0)
+	var mean: float = total / sorted.size()
+	print("%d ennemis, %2d zones : moyenne %.2f ms, 99e centile %.2f ms, max %.2f ms, %.0f images/s (rendu : processeur %.2f ms, carte %.2f ms, %d appels)" % [
+		get_tree().get_nodes_in_group("Enemies").filter(func(enemy: Node) -> bool: return enemy.active).size(), zones, mean, sorted[int(sorted.size() * 0.99)], sorted[-1], 1000.0 / mean,
+		_cpu_time / sorted.size(), _gpu_time / sorted.size(), draw_calls])
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	_player.lifepoint = _player.max_lifepoint
+	_clock += delta
+	if _is_measuring:
+		var viewport: RID = get_viewport().get_viewport_rid()
+		_frames.append(delta * 1000.0)
+		_gpu_time += RenderingServer.viewport_get_measured_render_time_gpu(viewport)
+		_cpu_time += RenderingServer.viewport_get_measured_render_time_cpu(viewport)
+	if not _has_zones:
+		return
+	for i in ZONE_COUNT:
+		if _clock >= _zone_ends[i]:
+			var at: Vector2 = CENTER + Vector2((i % 5 - 2) * 210.0, (i / 5 - 1) * 210.0)
+			_zone_ends[i] = _clock + _play_zone(MIXTURES[i % MIXTURES.size()], at)
+
+func _capture_alert(folder: String) -> void:
+	for spot: Vector2 in [Vector2(-150, -40), Vector2(150, 60)]:
+		_spawn("enemy_melee", CENTER + spot, false)
+	for has_zone: bool in [false, true]:
+		if has_zone:
+			_play_zone("coulee_de_lave", CENTER)
+			await get_tree().create_timer(0.6).timeout
+		GroundZone.spawn(_game, CENTER + Vector2(-120, -90), CENTER + Vector2(120, -90), 34.0, 1.2)
+		GroundZone.spawn(_game, CENTER + Vector2(0, 80), CENTER + Vector2(0, 80), 90.0, 1.2)
+		await get_tree().create_timer(0.8).timeout
+		await _save("%s/alerte_%s_zone.png" % [folder, "sous" if has_zone else "sans"])
+		await get_tree().create_timer(1.0).timeout
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+
+func _capture_board(folder: String) -> void:
+	_player.visible = false
+	_player.global_position = CENTER + Vector2(0, 300)
+	_spawn("enemy_melee", CENTER + Vector2(60, 0), false)
+	var camera: Camera2D = get_viewport().get_camera_2d()
+	camera.top_level = true
+	camera.global_position = CENTER
+	var label := Label.new()
+	label.position = CENTER + Vector2(-150, -120)
+	label.z_index = 20
+	label.add_theme_font_size_override("font_size", 22)
+	_game.add_child(label)
+	var family: Array = MixtureSignature._family(Ingredient.TypeAlchimie.FEU)
+	var board := Image.create(BOARD_CELL.x * 4, BOARD_CELL.y * family.size(), false, Image.FORMAT_RGB8)
+	for row in family.size():
+		label.text = family[row].nom
+		var ingredients: Array[Ingredient] = [family[row]]
+		_game.projectile_spawner.spawn({
+			"scene_path": Weapon.MIXTURE_BULLET_SCENE, "damage": 1.0, "speed": 420.0, "lifetime": 2.0, "trajectory": Bullet.TrajectoryType.LINEAR,
+			"shooter_id": 1, "impact_effect_data": MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)).to_dict(),
+			"from_position": CENTER + Vector2(-150, 0), "direction": Vector2.RIGHT,
+		})
+		for column in 4:
+			await get_tree().create_timer([0.22, 0.24, 0.2, 0.42][column]).timeout
+			await RenderingServer.frame_post_draw
+			var shot: Image = get_viewport().get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			board.blit_rect(shot, Rect2i((shot.get_size() - BOARD_CELL) / 2, BOARD_CELL), Vector2i(BOARD_CELL.x * column, BOARD_CELL.y * row))
+		await get_tree().create_timer(6.0).timeout
+	board.save_png(folder + "/feu_signatures.png")
+
+func _measure_first_shots() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	_spawn("enemy_melee", CENTER + Vector2(150, 0), false)
+	await get_tree().create_timer(2.0).timeout
+	var weapon: Weapon = _player.weapon
+	for shot in 4:
+		var ingredients: Array[Ingredient] = [load(Ingredient.DIR + "huile_enflammee.tres")]
+		_frames.clear()
+		_is_measuring = true
+		weapon._fire_bullet(1.0, 420.0, Vector2.RIGHT, Bullet.TrajectoryType.LINEAR, MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)), Weapon.MIXTURE_BULLET_SCENE)
+		await get_tree().create_timer(1.0).timeout
+		_is_measuring = false
+		var longest: float = Array(_frames).max()
+		print("tir %d, fenetre : image la plus longue %.1f ms, a %.2f s" % [shot + 1, longest, Array(_frames.slice(0, _frames.find(longest))).reduce(func(sum: float, value: float) -> float: return sum + value, 0.0) / 1000.0])
+		await get_tree().create_timer(3.0).timeout

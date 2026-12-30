@@ -1,0 +1,210 @@
+extends Node
+
+# Usage : bash tools/tests/mixture_visual_test.sh
+# Ordre d'affichage, corps lisibles en feu, signatures uniques, et base commune complete pour les 8 types.
+
+const ENEMIES_DIR: String = "res://scenes/enemies/"
+const SKIPPED: Array[String] = ["projectile", "boss", "mine"]
+const MAX_COVER: float = 0.25
+const FACE_RATIO: float = 0.4
+const MIN_PITCH_GAP: float = 0.99
+const STATUS_SAMPLES: int = 24
+
+class Dummy extends Node2D:
+	var max_lifepoint: float = 1.0
+	var is_dead: bool = false
+	func take_damage(_amount: float) -> void:
+		pass
+
+var _failures: int = 0
+var _seen: Dictionary[String, int] = {}
+
+func _ready() -> void:
+	MixtureSignature.preload_all(self, Vector2.ZERO)
+	_check_signatures()
+	_check_layers()
+	await _check_covers()
+	await _check_families()
+	print("VISUEL %s" % ("OK" if _failures == 0 else "ECHEC (%d)" % _failures))
+	get_tree().quit(mini(_failures, 1))
+
+func _check_signatures() -> void:
+	var pairs: int = 0
+	for type in MixtureFamilyStyle.PATHS.size():
+		var family: Array = MixtureSignature._family(type)
+		for i in family.size():
+			var a := MixtureSignature.of(type, PackedStringArray([family[i].get_id()]))
+			for j in i:
+				var b := MixtureSignature.of(type, PackedStringArray([family[j].get_id()]))
+				var label: String = "%s / %s" % [family[i].get_id(), family[j].get_id()]
+				pairs += 1
+				_check(a.particles != b.particles, "meme particule : %s" % label)
+				_check(absf(12.0 * log(a.pitch / b.pitch) / log(2.0)) >= MIN_PITCH_GAP, "moins d'un demi-ton : %s" % label)
+				_check(a.palette[8] != b.palette[8], "meme matiere : %s" % label)
+	var bare: Dictionary[int, bool] = {}
+	for id in ["braise", "tison_ardent", "ecorce_brulante"]:
+		bare[MixtureSignature.of(0, PackedStringArray([id])).main_motif()] = true
+	_check(bare.size() == 3, "braise, tison et ecorce ont trois motifs")
+	print("%d paires d'ingredients comparees" % pairs)
+
+func _check_layers() -> void:
+	var signature := MixtureSignature.of(0, PackedStringArray(["coulee_de_lave"]))
+	MixtureZoneVfx.play_zone(self, Vector2.ZERO, signature, 100.0, 1.0, 1.0)
+	MixtureAccentRingVfx.play(self, Vector2.ZERO, signature, 100.0, 1.0)
+	var alerts: Array[int] = [_depth(GroundZone.spawn(self, Vector2.ZERO, Vector2(50, 0), 40.0, 1.0)), _depth(PixelEffect.spawn(self, Vector2.ZERO, 1.0, PixelEffect.BELOW, func(_effect: PixelEffect, _ratio: float) -> void: pass))]
+	var grounds: Array[int] = []
+	for child in get_children():
+		if child is MixtureZoneVfx:
+			grounds.append(_depth(child._ground))
+		elif child is MixtureAccentRingVfx:
+			grounds.append(_depth(child))
+	_check(grounds.size() == 2, "sol et anneau poses")
+	_check(grounds.min() > Room.FLOOR_Z_INDEX, "sol des mixtures au-dessus du decor")
+	_check(grounds.max() < alerts.min(), "sol des mixtures sous les alertes")
+	_check(alerts.max() < 0, "alertes sous les creatures")
+	_check(get_tree().get_node_count_in_group(PixelEffect.ALERTS) == 1, "alerte de boss inscrite")
+	MeleeStrikeVfx.warning_zone(self, Vector2(0, 30), 50.0, 1.0)
+	_check(get_tree().get_node_count_in_group(PixelEffect.ALERTS) == 2, "alerte de melee inscrite")
+	for child in get_children():
+		if child is MixtureZoneVfx:
+			child._age = 0.6
+			child._refresh()
+			_check(child._ground.material.get_shader_parameter("dim") < 1.0, "sol assombri sous une alerte")
+			for band: PixelSprites in child._bands:
+				for rect in band._targets:
+					var foot: Vector2 = band.position + Vector2(rect.get_center().x, rect.end.y)
+					_check(rect.size.y < 40.0 or not child._alerts.any(func(alert: Node) -> bool: return alert.warns_at(foot)), "flamme sur une alerte")
+	print("ordre : decor %d, mixtures %s, alertes %s, creatures 0" % [Room.FLOOR_Z_INDEX, grounds, alerts])
+
+func _depth(node: CanvasItem) -> int:
+	var parent: Node = node.get_parent()
+	return node.z_index + (_depth(parent) if node.z_as_relative and parent is CanvasItem else 0)
+
+func _check_covers() -> void:
+	var sheet: Image = MixtureFamilyStyle.of(0).sheet.get_image()
+	var worst: float = 0.0
+	for file in DirAccess.get_files_at(ENEMIES_DIR):
+		if not file.begins_with("enemy") or SKIPPED.any(func(word: String) -> bool: return file.contains(word)):
+			continue
+		for id in ["braise", "tison_ardent", "ecorce_brulante", "huile_enflammee"]:
+			var enemy: Node2D = (load(ENEMIES_DIR + file) as PackedScene).instantiate()
+			add_child(enemy)
+			enemy.set_process(false)
+			enemy.set_physics_process(false)
+			MixtureStatusVfx.attach(enemy, MixtureSignature.of(0, PackedStringArray([id])), 60.0)
+			var status: MixtureStatusVfx = enemy.get_node("MixtureStatus0")
+			_check(_depth(status) == _depth(enemy), "statut trie avec le corps")
+			var body: Dictionary = _body_blocks(enemy)
+			status._age = 0.5
+			var cover: float = 0.0
+			var face: float = 0.0
+			for i in STATUS_SAMPLES:
+				status._process(PixelSprites.STEP)
+				var covered: Vector2 = _cover(status, sheet, body)
+				cover = maxf(cover, covered.x)
+				face = maxf(face, covered.y)
+			worst = maxf(worst, cover)
+			_check(cover <= MAX_COVER and face <= MAX_COVER, "%s %s : corps couvert %d %%, visage et buste %d %%" % [file, id, cover * 100.0, face * 100.0])
+			enemy.free()
+	print("corps couvert au plus a %d %%" % (worst * 100.0))
+	await get_tree().process_frame
+
+func _body_blocks(enemy: Node2D) -> Dictionary:
+	var sprite: AnimatedSprite2D = enemy.get_node("Sprite2D")
+	var texture: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
+	var image: Image = texture.get_image()
+	var blocks: Dictionary = {}
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).a > 0.5:
+				var at: Vector2 = sprite.global_transform * (sprite.offset + Vector2(x, y) - Vector2(image.get_size()) * 0.5) - enemy.global_position
+				blocks[Vector2i((at / PixelSprites.PIXEL).floor())] = true
+	return blocks
+
+func _cover(status: MixtureStatusVfx, sheet: Image, body: Dictionary) -> Vector2:
+	var painted: Dictionary = {}
+	for i in status._targets.size():
+		var source: Rect2i = status._sources[i]
+		for y in source.size.y:
+			for x in source.size.x:
+				if sheet.get_pixel(source.position.x + x, source.position.y + y).a > 0.5:
+					painted[Vector2i(((status._targets[i].position + Vector2(x, y) * PixelSprites.PIXEL + Vector2.ONE) / PixelSprites.PIXEL).floor())] = true
+	var rows: Array = body.keys().map(func(block: Vector2i) -> int: return block.y)
+	var face_limit: float = lerpf(rows.min(), rows.max(), FACE_RATIO)
+	var hidden: int = 0
+	var face: int = 0
+	var hidden_face: int = 0
+	for block: Vector2i in body:
+		var is_hidden: bool = painted.has(block)
+		hidden += int(is_hidden)
+		if block.y <= face_limit:
+			face += 1
+			hidden_face += int(is_hidden)
+	return Vector2(float(hidden) / body.size(), float(hidden_face) / face)
+
+func _check_families() -> void:
+	var fire: MixtureFamilyStyle = MixtureFamilyStyle.of(0)
+	var styles: Array[MixtureFamilyStyle] = []
+	for type in MixtureFamilyStyle.PATHS.size():
+		var style: MixtureFamilyStyle = MixtureFamilyStyle.of(type)
+		style.sheet = fire.sheet
+		style.zone_shader = fire.zone_shader
+		style.impact_sfx = fire.impact_sfx
+		styles.append(style)
+	MixtureSignature._cache.clear()
+	child_entered_tree.connect(_on_child)
+	for type in styles.size():
+		_seen.clear()
+		var family: Array = MixtureSignature._family(type)
+		for ingredient: Ingredient in [family[0], family[-1]]:
+			await _fire([ingredient], type)
+		for event in ["tir", "projectile", "impact"]:
+			_check(_seen.get(event, 0) == 2, "type %d sans %s par un vrai tir" % [type, event])
+		var signature := MixtureSignature.of(type, PackedStringArray([family[0].get_id()]))
+		var target := Dummy.new()
+		add_child(target)
+		MixtureZoneVfx.play_zone(self, Vector2.ZERO, signature, 80.0, 0.2, 1.0)
+		MixtureStatusVfx.attach(target, signature, 0.2)
+		await get_tree().create_timer(0.15).timeout
+		_check(_seen.get("zone", 0) >= 1, "type %d sans zone" % type)
+		_check(target.has_node("MixtureStatus%d" % type), "type %d sans statut" % type)
+		target.queue_free()
+	_seen.clear()
+	await _fire([MixtureSignature._family(6)[0], MixtureSignature._family(0)[0]], 6)
+	_check(_seen.get("impact", 0) == 1, "egalite : le premier type verse domine")
+	print("8 types joues avec un style factice")
+
+func _fire(recipe: Array, type: int) -> void:
+	var ingredients: Array[Ingredient] = []
+	ingredients.assign(recipe)
+	var data: Dictionary = MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)).to_dict()
+	var target := Dummy.new()
+	add_child(target)
+	var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
+	bullet.setup(0.0, 0.0, 5.0)
+	bullet.set_impact_effect(ImpactEffect.from_dict(data))
+	add_child(bullet)
+	bullet.launch(Vector2.ZERO, Vector2.RIGHT)
+	_check(bullet.impact_effect.get_signature().type == type, "type dominant %d" % type)
+	bullet._trigger_impact_effect(target)
+	await get_tree().process_frame
+	bullet.queue_free()
+	target.queue_free()
+
+func _on_child(node: Node) -> void:
+	await get_tree().process_frame
+	var event: String = ""
+	if not is_instance_valid(node):
+		return
+	if node is MixtureImpactVfx:
+		event = "tir" if node._is_muzzle else ("impact" if node._burst_visible else "accent")
+	elif node is MixtureProjectileVfx:
+		event = "projectile"
+	elif node is MixtureZoneVfx:
+		event = "zone"
+	_seen[event] = _seen.get(event, 0) + 1
+
+func _check(is_valid: bool, label: String) -> void:
+	if not is_valid:
+		_failures += 1
+		print("ECHEC : %s" % label)

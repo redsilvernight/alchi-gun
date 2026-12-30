@@ -53,7 +53,7 @@ func _ready() -> void:
 		_music_players.append(music)
 
 
-func play_sfx(key: String, volume_db: float = 0.0) -> void:
+func play_sfx(key: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not _consume_rate_limit(key):
 		return
 	var stream: AudioStream = _load_sfx(key)
@@ -63,12 +63,12 @@ func play_sfx(key: String, volume_db: float = 0.0) -> void:
 	player.stream = stream
 	player.bus = "UI" if AudioMix.is_ui(key) else "SFX"
 	player.volume_db = AudioMix.gain_db(key) + volume_db
-	player.pitch_scale = _pitch_for(key)
+	player.pitch_scale = _pitch_for(key) * pitch
 	player.play()
 	_apply_duck_for(key)
 
 
-func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0) -> void:
+func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if not _consume_rate_limit(key):
 		return
 	var stream: AudioStream = _load_sfx(key)
@@ -78,14 +78,14 @@ func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0) -> void
 	player.stream = stream
 	player.global_position = position
 	player.volume_db = AudioMix.gain_db(key) + volume_db
-	player.pitch_scale = _pitch_for(key)
+	player.pitch_scale = _pitch_for(key) * pitch
 	player.play()
 	_apply_duck_for(key)
 
 
 ## Boucle portée par la cible, libérée avec elle ou par queue_free().
 ## Renvoie null au-delà de MAX_VOICES_PER_LOOP voix pour la même clé.
-func attach_loop(key: String, target: Node2D, volume_db: float = 0.0) -> AudioStreamPlayer2D:
+func attach_loop(key: String, target: Node2D, volume_db: float = 0.0, pitch: float = 1.0) -> AudioStreamPlayer2D:
 	var group: StringName = "sfx_loop_" + key
 	if get_tree().get_node_count_in_group(group) >= MAX_VOICES_PER_LOOP:
 		return null
@@ -98,7 +98,7 @@ func attach_loop(key: String, target: Node2D, volume_db: float = 0.0) -> AudioSt
 	player.max_distance = SFX_2D_MAX_DISTANCE
 	player.attenuation = SFX_2D_ATTENUATION
 	player.volume_db = AudioMix.gain_db(key) + volume_db
-	player.pitch_scale = _pitch_for(key)
+	player.pitch_scale = _pitch_for(key) * pitch
 	player.add_to_group(group)
 	target.add_child(player)
 	player.play(randf() * stream.get_length())
@@ -224,6 +224,10 @@ func _remaining_time(stream: AudioStream, position: float) -> float:
 	if stream == null:
 		return 0.0
 	return maxf(stream.get_length() - position, 0.0)
+
+
+func preload_sfx(key: String) -> bool:
+	return _load_sfx(key) != null
 
 
 func _load_sfx(key: String) -> AudioStream:
