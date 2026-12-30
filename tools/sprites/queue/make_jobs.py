@@ -31,5 +31,28 @@ groups = [
  {"name": "cornue_ref", "seeds": [31, 32], "refs": [P + "alambic_abandonne.png", P + "fiole_geante_brisee.png"], "items": cornue},
  {"name": "props", "seeds": [41, 42, 43], "items": props}, {"name": "sols", "seeds": [51, 52, 53, 54], "items": sols},
  {"name": "ui", "seeds": [61, 62, 63], "items": ui}, {"name": "projectiles", "seeds": [71, 72, 73], "items": fx}, {"name": "rebis", "seeds": [81, 82, 83, 84], "items": rebis}]
+K = "docs/refonte_visuelle/concepts/"
+cornue_etats = {
+ "plein": "same glass retort monster on four brass legs with a long curved glass neck ending in a brass spout beak, no bird head, belly full to the top of dark green vitriol, seen from the front",
+ "penche": "same glass retort monster leaning forward, long curved glass neck stretched toward the ground, pouring a jet of green acid from its brass spout, no bird head",
+ "vide": "same glass retort monster almost empty, belly glass badly cracked, thin layer of green liquid at the bottom, limping brass legs, no bird head",
+ "eclats": "same glass retort monster shattered: brass leg frame still standing, large glass shards floating around a green liquid core, menacing, no bird head",
+ "dos": "same glass retort monster seen from behind, long curved glass neck, brass clamps, no bird head"}
+ouro_etats = {
+ "profil": "same blind mercury serpent head in strict side view facing right, jaws open, brass teeth",
+ "face": "same blind mercury serpent head facing the viewer, round mouth wide open, ring of brass teeth",
+ "queue": "tapered tail tip of the same mercury serpent, dull silver plates, brass bands, seen from above",
+ "scinde": "same mercury serpent body segment cut in half, dripping liquid quicksilver from the open end"}
+hub = {
+ "etabli_armes": "alchemist gunsmith workbench with vise, gun barrel and brass gears", "table_alchimie": "alchemy crafting table with alembic, mortar and coloured flasks",
+ "coffre_ferme": "closed wooden treasure chest with iron bands and brass lock", "coffre_ouvert": "open empty wooden treasure chest with iron bands",
+ "porte_salle": "heavy closed double door of dark oak and iron, front view", "porte_boss": "heavy closed double door of brass and black iron with a serpent emblem, front view",
+ "lanterne": "hanging oil lantern on an iron post, warm light", "autel": "small stone altar with a brass bowl", "flaque_acide": "puddle of dark green acid on the ground, seen from above", "grille": "square iron floor grate, seen from above"}
+armes = {
+ "canon": "short brass and iron gun barrel part", "noyau": "glass and brass alchemical gun core with glowing liquid", "crosse": "worn leather and wood gun grip part", "chargeur": "brass revolving flask magazine part"}
+groups += [
+ {"name": "cornue_etats", "seeds": [101, 102, 103, 104], "refs": [K + "cornue_corps.png", K + "cornue_col_fissures.png"], "items": cornue_etats},
+ {"name": "ouroboros_etats", "seeds": [111, 112, 113, 114], "refs": [K + "ouroboros_tete.png", K + "ouroboros_segment.png"], "items": ouro_etats},
+ {"name": "hub", "seeds": [121, 122, 123], "items": hub}, {"name": "armes", "seeds": [131, 132, 133], "items": armes}]
 Path(__file__).with_name("jobs.json").write_text(json.dumps({"groups": groups, "ingredient_seeds": [91, 92]}, indent=1), encoding="utf-8")
 print(sum(len(g["seeds"]) * len(g["items"]) for g in groups) + 104, "images")
