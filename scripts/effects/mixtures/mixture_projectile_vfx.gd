@@ -67,7 +67,7 @@ func _process(delta: float) -> void:
 		_draw_puff(puff)
 	if _bullet != null:
 		var frame: int = int(_age / STEP)
-		add(StringName("body_%d" % signature.main_motif()), frame, head)
+		add(signature.body, frame, head)
 		for i in _accents.size():
 			_accents[i].add_accent(head + Vector2.from_angle(_age * 9.0 + TAU * i / _accents.size()) * 27.0)
 
@@ -89,7 +89,7 @@ func _emit(head: Vector2) -> void:
 
 func _draw_puff(puff: Puff) -> void:
 	var ratio: float = puff.age / PUFF_LIFE
-	var at: Vector2 = puff.at - Vector2(0.0, ratio * 12.0)
+	var at: Vector2 = puff.at + signature.style.trail(ratio, puff.index)
 	if puff.index % 4 == 1 and not _accents.is_empty():
 		_accents[(puff.index / 4) % _accents.size()].add_accent(at, 1.6 - ratio * 1.6)
 	var motif: int = signature.motif_at(puff.index / 3)

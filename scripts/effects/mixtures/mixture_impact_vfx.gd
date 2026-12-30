@@ -131,7 +131,9 @@ func _draw_particle(particle: Particle, index: int) -> void:
 			if height > 0.0 or ratio < 0.3:
 				add(particle.sprite, int(ratio * 3.0), travel - Vector2(0.0, height))
 			else:
-				add_standing(&"tongue_s", _drawn_step + index * 3, travel)
+				var frame: int = signature.style.frame_at(_drawn_step + index * 3, 0)
+				if frame >= 0:
+					add_standing(&"tongue_s", frame, travel)
 		Ingredient.Motif.DANSANT:
 			var spiral: Vector2 = travel.rotated(ratio * 2.2)
 			add(particle.sprite, _drawn_step + index, spiral - Vector2(0.0, ratio * 55.0), 2.0 - ratio * 1.6)

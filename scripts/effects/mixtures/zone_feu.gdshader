@@ -3,6 +3,24 @@ render_mode unshaded;
 
 #include "zone_common.gdshaderinc"
 
+int rim(float edge, float angle, float dither) {
+	float arc = angle * 6.2832 * radius / PIXEL;
+	float flicker = noise(vec2(arc * 0.22, age * 5.0 + noise_offset));
+	float thickness = 2.6 + 4.5 * flicker * flicker;
+	if (motif == 3 && fract(arc / 14.0 + age * 0.9) > 0.6) {
+		thickness = 1.9;
+	} else if (motif == 4) {
+		thickness += 1.5;
+	}
+	if (edge < 1.0) {
+		return 1;
+	}
+	if (edge < thickness) {
+		return edge < 2.0 ? 5 : (edge < thickness * 0.6 ? 4 : 3);
+	}
+	return edge < thickness + 1.0 ? 2 : 0;
+}
+
 int embers(vec2 cell, float depth, float dither) {
 	vec2 p = cell + noise_offset;
 	float crack = abs(noise(p * 0.11) - 0.5);

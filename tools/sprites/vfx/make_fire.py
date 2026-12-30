@@ -1,31 +1,9 @@
 """Planches indexees des effets de mixture. Usage : python tools/sprites/vfx/make_fire.py [apercu.png]
 Rouge = niveau * 25 : 1 contour, 2 a 6 du sombre au blanc, 7 fumee, 8 et 9 matiere de l'ingredient."""
-import sys
-from pathlib import Path
 import numpy as np
-from PIL import Image
+from vfx_common import TAU, ball, glyph, grid, outline, save, write_sheet
 
-OUT = Path(__file__).resolve().parents[3] / "assets/effects/mixtures"
-TAU = 2 * np.pi
 rng = np.random.default_rng(7)
-LAYOUT = {  # nom: (y, largeur, hauteur, images), a garder identique a PixelSprites.SPRITES
-    "tongue_s": (0, 12, 18, 8), "tongue_m": (18, 18, 28, 8), "tongue_l": (46, 28, 42, 8),
-    "puff": (88, 12, 12, 6), "star": (100, 28, 28, 4), "burst": (128, 64, 64, 8),
-    "body_0": (192, 22, 22, 4), "body_1": (214, 22, 22, 4), "body_2": (236, 22, 22, 4), "body_3": (258, 22, 22, 4),
-    **{f"particle_{k}": (280 + 10 * k, 10, 10, 4) for k in range(9)},
-}
-
-
-def outline(img):
-    solid = np.pad(img > 0, 1)
-    near = solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:]
-    img[(img > 0) & ~near] = 1
-    return img
-
-
-def grid(w, h):
-    y, x = np.mgrid[0:h, 0:w]
-    return x + 0.5, y + 0.5
 
 
 def tongue(w, h, phase, tongues):
@@ -49,18 +27,6 @@ def tongue(w, h, phase, tongues):
     ty, tx = int(h * (0.30 - 0.28 * lift)), int(w * (0.62 + 0.12 * np.sin(TAU * phase)))
     if lift < 0.8 and ty >= 0:
         img[ty:ty + size + 1, tx:tx + size] = 3 if lift > 0.4 else 4
-    return img
-
-
-def ball(w, h, cx, cy, r, levels, wobble=0.0, phase=0.0):
-    x, y = grid(w, h)
-    angle = np.arctan2(y - cy, x - cx)
-    radius = r * (1 + wobble * np.sin(angle * 5 + phase))
-    d = np.hypot(x - cx, y - cy) / radius
-    lit = np.hypot(x - cx + r * 0.25, y - cy + r * 0.25) / radius
-    img = np.zeros((h, w), int)
-    edges = np.linspace(0, 1.15, len(levels) + 1)[1:-1]
-    img[d < 1] = np.array(levels)[np.digitize(lit, edges)][d < 1]
     return img
 
 
@@ -134,10 +100,6 @@ def body(motif, frame):
     return outline(img)
 
 
-def glyph(*rows):
-    return np.array([[0 if c == "." else int(c) for c in row.ljust(10, ".")] for row in rows + ("",) * (10 - len(rows))])
-
-
 SHAPES = {  # eclats 5 a 9 : echarde, flocon, bulle, etoile, plaque
     4: [("", "", "........55", ".......94", "......98", ".....98", "....98", "...98", "..88"), ("", "", "", "", ".888999955", "..88888944"),
         ("", "", "..88", "...98", "....98", ".....98", "......95", ".......5"), ("", "", "", ".....4", "....98", "....98", "....8")],
@@ -192,10 +154,7 @@ ACCENTS = [  # un motif par famille, dans l'ordre de TypeAlchimie
 ]
 
 
-def save(name, img):
-    red = (img * 25).astype(np.uint8)
-    alpha = np.where(img > 0, 255, 0).astype(np.uint8)
-    Image.fromarray(np.dstack([red, red, red, alpha])).save(OUT / name)
+MOTIFS = [0, 1, 2, 3, 2, 2, 1, 0, 3]  # corps du projectile par particule d'ingredient
 
 
 def main():
@@ -205,22 +164,12 @@ def main():
         "tongue_l": lambda f: tongue(28, 42, f / 8, [(0.48, 0.96, 0.24, 0.0), (0.24, 0.6, 0.18, 1.9), (0.74, 0.74, 0.19, 3.7), (0.58, 0.45, 0.3, 5.0)]),
         "puff": puff, "star": star, "burst": burst,
     }
-    for m in range(4):
-        draw[f"body_{m}"] = lambda f, m=m: body(m, f)
-    for k in range(9):
-        draw[f"particle_{k}"] = lambda f, k=k: particle(k, f)
-    sheet = np.zeros((384, 512), int)
-    for name, (y, w, h, frames) in LAYOUT.items():
-        for f in range(frames):
-            img = draw[name](f)
-            assert img.shape == (h, w), name
-            sheet[y:y + h, f * w:f * w + w] = img
-    save("feu.png", sheet)
+    for k in range(1, 10):
+        draw[f"body_{k}"] = lambda f, k=k: body(MOTIFS[k - 1], f)
+        draw[f"particle_{k}"] = lambda f, k=k: particle(k - 1, f)
+    write_sheet("feu.png", draw, [(190, 150, 120), (43, 13, 18), (143, 31, 20), (226, 72, 26), (255, 136, 31), (255, 206, 63), (255, 246, 200), (74, 62, 70), (58, 44, 78), (112, 92, 140)])
     accents = np.array([[[0 if c == "." else int(c) for c in row] for row in glyph] for glyph in ACCENTS]).reshape(80, 10)
     save("accents.png", accents)
-    if len(sys.argv) > 1:
-        colors = np.array([(190, 150, 120), (43, 13, 18), (143, 31, 20), (226, 72, 26), (255, 136, 31), (255, 206, 63), (255, 246, 200), (74, 62, 70), (58, 44, 78), (112, 92, 140)], np.uint8)
-        Image.fromarray(colors[sheet]).resize((1536, 1152), 0).save(sys.argv[1])
 
 
 main()
