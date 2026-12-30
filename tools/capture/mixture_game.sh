@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | order <dossier>
+# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> | board <dossier>
 set -uo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd -W 2>/dev/null || pwd)
 godot=${GODOT:-$(ls "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe | head -1)}

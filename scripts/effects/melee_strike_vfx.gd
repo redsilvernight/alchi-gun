@@ -38,7 +38,9 @@ static func dust(parent: Node, position: Vector2) -> void:
 	burst(parent, position, Vector2.UP, DUST_COLOR, 12, 90.0, 85.0)
 
 static func warning_zone(parent: Node, position: Vector2, radius: float, duration: float) -> PixelEffect:
-	return PixelEffect.spawn(parent, position, duration, PixelEffect.BELOW, _paint_warning.bind(radius))
+	var warning := PixelEffect.spawn(parent, position, duration, PixelEffect.BELOW, _paint_warning.bind(radius))
+	warning.mark_alert(radius)
+	return warning
 
 static func ground_slam(parent: Node, position: Vector2, radius: float) -> void:
 	PixelEffect.spawn(parent, position, 0.9, PixelEffect.BELOW, _paint_cracks.bind(radius, randi()))

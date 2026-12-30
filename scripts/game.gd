@@ -93,7 +93,7 @@ var _scene_cache: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("Game")
-	MixtureSignature.preload_all()
+	MixtureSignature.preload_all(self, ROOM_CELL_SIZE / 2)
 	_canvas_modulate.visible = Settings.dynamic_lighting
 	Settings.dynamic_lighting_changed.connect(func(enabled: bool) -> void: _canvas_modulate.visible = enabled)
 	_ambient_light.visible = Settings.dynamic_lighting

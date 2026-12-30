@@ -8,6 +8,7 @@ uniform float radius = 100.0;
 uniform float grow = 1.0;
 uniform float life = 1.0;
 uniform float age = 0.0;
+uniform float dim = 1.0;
 uniform float noise_offset = 0.0;
 uniform int motif = 1;
 uniform bool ring_only = false;

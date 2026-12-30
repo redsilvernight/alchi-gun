@@ -31,6 +31,7 @@ static func spawn(parent: Node, from: Vector2, to: Vector2, radius: float, warni
 	zone._material.set_shader_parameter("ground_ratio", MeleeStrikeVfx.GROUND_RATIO)
 	zone._material.set_shader_parameter("block", PixelEffect.BLOCK)
 	zone.material = zone._material
+	zone.add_to_group(PixelEffect.ALERTS)
 	parent.add_child(zone)
 	zone.global_position = from
 	zone._update_shader()
@@ -45,6 +46,9 @@ static func damage_players(tree: SceneTree, from: Vector2, to: Vector2, radius: 
 	for player: Node2D in tree.get_nodes_in_group("Players"):
 		if not player.is_dead and covers(player.global_position + MeleeStrike.GROUND_OFFSET, from, to, radius):
 			player.take_damage(damage)
+
+func warns_at(point: Vector2) -> bool:
+	return covers(point, global_position, global_position + _reach, _radius)
 
 func is_burning() -> bool:
 	return _has_landed and _time < _warning + _linger

@@ -20,7 +20,7 @@ var _failures: int = 0
 var _seen: Dictionary[String, int] = {}
 
 func _ready() -> void:
-	MixtureSignature.preload_all()
+	MixtureSignature.preload_all(self, Vector2.ZERO)
 	_check_signatures()
 	_check_layers()
 	await _check_covers()
@@ -62,6 +62,18 @@ func _check_layers() -> void:
 	_check(grounds.min() > Room.FLOOR_Z_INDEX, "sol des mixtures au-dessus du decor")
 	_check(grounds.max() < alerts.min(), "sol des mixtures sous les alertes")
 	_check(alerts.max() < 0, "alertes sous les creatures")
+	_check(get_tree().get_node_count_in_group(PixelEffect.ALERTS) == 1, "alerte de boss inscrite")
+	MeleeStrikeVfx.warning_zone(self, Vector2(0, 30), 50.0, 1.0)
+	_check(get_tree().get_node_count_in_group(PixelEffect.ALERTS) == 2, "alerte de melee inscrite")
+	for child in get_children():
+		if child is MixtureZoneVfx:
+			child._age = 0.6
+			child._refresh()
+			_check(child._ground.material.get_shader_parameter("dim") < 1.0, "sol assombri sous une alerte")
+			for band: PixelSprites in child._bands:
+				for rect in band._targets:
+					var foot: Vector2 = band.position + Vector2(rect.get_center().x, rect.end.y)
+					_check(rect.size.y < 40.0 or not child._alerts.any(func(alert: Node) -> bool: return alert.warns_at(foot)), "flamme sur une alerte")
 	print("ordre : decor %d, mixtures %s, alertes %s, creatures 0" % [Room.FLOOR_Z_INDEX, grounds, alerts])
 
 func _depth(node: CanvasItem) -> int:

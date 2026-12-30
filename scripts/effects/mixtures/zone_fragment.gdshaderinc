@@ -9,12 +9,14 @@ void fragment() {
 		discard;
 	}
 	float angle = atan(cell.y, cell.x) / 6.2832 + 0.5;
+	float shade = 1.0;
 	int level = rim((reach - dist) / PIXEL, angle, dither);
 	if (level == 0 && !ring_only) {
+		shade = dim;
 		level = pattern(cell, dist / radius, angle, dither);
 	}
 	if (level == 0) {
 		discard;
 	}
-	COLOR = vec4(palette[level].rgb, 1.0);
+	COLOR = vec4(palette[level].rgb * shade, 1.0);
 }

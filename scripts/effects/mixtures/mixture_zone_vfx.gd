@@ -13,6 +13,7 @@ const MAX_INNER: int = 18
 const MAX_EMBERS: int = 12
 const MAX_HEAVY_EMBERS: int = 5
 const STATUS_INTERVAL: float = 0.25
+const ALERT_CLEARANCE: float = 40.0
 const DAMAGE_REFERENCE: float = 30.0
 const SFX_INTENSITY_RANGE_DB: float = 6.0
 const EMPTY_ATTENUATION_DB: float = 6.0
@@ -33,6 +34,7 @@ var _drawn_step: int = -1
 var _status_elapsed: float = STATUS_INTERVAL
 var _loop_elapsed: float = 0.0
 var _ground: MixtureGround
+var _alerts: Array[Node] = []
 var _bands: Array[PixelSprites] = []
 var _tongues: Array[Tongue] = []
 
@@ -138,12 +140,22 @@ func _refresh() -> void:
 	_drawn_step = step
 	var fade: float = clampf((_age - _duration) / FADE_TIME, 0.0, 1.0)
 	_ground.update(_age, clampf((_age + PixelSprites.STEP) / GROW_TIME, 0.0, 1.0), 1.0 - fade)
+	_alerts = get_tree().get_nodes_in_group(PixelEffect.ALERTS)
+	_ground.set_dimmed(_ground_is_under_alert())
 	for band in _bands:
 		band.clear()
 	for tongue in _tongues:
 		_draw_tongue(tongue, step, fade)
 	if fade < 0.6:
 		_draw_embers()
+
+func _ground_is_under_alert() -> bool:
+	return _is_under_alert(Vector2.ZERO) or _tongues.any(func(tongue: Tongue) -> bool: return _is_under_alert(tongue.foot))
+
+# Les flammes s'effacent la ou un ennemi annonce une attaque, meme si leur pied est juste devant.
+func _is_under_alert(foot: Vector2) -> bool:
+	var at: Vector2 = global_position + foot
+	return _alerts.any(func(alert: Node) -> bool: return alert.warns_at(at) or alert.warns_at(at - Vector2(0.0, ALERT_CLEARANCE)))
 
 func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 	var size: int = mini(tongue.size, floori((_age - tongue.delay) / TONGUE_GROW_TIME))
@@ -159,6 +171,8 @@ func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 			var ghost: Vector2 = tongue.foot.rotated((_age - 0.09 * (i + 1)) * tongue.orbit_speed)
 			_draw_at(&"puff", 3 + i, ghost - Vector2(0.0, 12.0 + _hop(tongue, _age - 0.09 * (i + 1))), ghost.y)
 		_draw_at(&"body_3" if size == 1 else &"particle_3", step + tongue.phase, foot - Vector2(0.0, 24.0 + _hop(tongue, _age)), foot.y)
+		return
+	if _is_under_alert(foot):
 		return
 	var band: PixelSprites = _band_at(foot.y)
 	band.add_standing(PixelSprites.TONGUES[size], step + tongue.phase, foot - band.position)
@@ -187,6 +201,8 @@ func _draw_embers() -> void:
 		_draw_at(_signature.particle_at(i), int(ratio * 4.0), at, foot.y)
 
 func _draw_at(sprite: StringName, frame: int, at: Vector2, foot_y: float) -> void:
+	if _is_under_alert(Vector2(at.x, foot_y)):
+		return
 	var band: PixelSprites = _band_at(foot_y)
 	band.add(sprite, frame, at - band.position)
 

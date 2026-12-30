@@ -3,6 +3,7 @@ extends Node2D
 
 # Au-dessus du decor (Room.FLOOR_Z_INDEX), sous les alertes ennemies (PixelEffect.BELOW).
 const LAYER: int = -5
+const ALERT_DIM: float = 0.4
 const BLOB_COUNT: int = 10
 
 var radius: float = 0.0
@@ -27,6 +28,9 @@ func update(age: float, grow: float, life: float) -> void:
 	_shader.set_shader_parameter("age", age)
 	_shader.set_shader_parameter("grow", grow)
 	_shader.set_shader_parameter("life", life)
+
+func set_dimmed(is_dimmed: bool) -> void:
+	_shader.set_shader_parameter("dim", ALERT_DIM if is_dimmed else 1.0)
 
 func _make_blobs() -> void:
 	blobs.append(Vector3(0.0, 0.0, radius * 0.3))

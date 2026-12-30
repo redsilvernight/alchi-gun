@@ -1,6 +1,8 @@
 class_name MixtureSignature
 extends RefCounted
 
+const WARMUP_LAYER: int = -100
+const WARMUP_TIME: float = 0.5
 const MASSIVE_ZONE: float = 1.5
 const LONG_DURATION: float = 4.0
 
@@ -37,7 +39,12 @@ func motif_at(index: int) -> int:
 func particle_at(index: int) -> StringName:
 	return particles[index % particles.size()]
 
-static func preload_all() -> void:
+static func preload_all(world: Node, visible_at: Vector2) -> void:
+	var warmup := Node2D.new()
+	warmup.z_index = WARMUP_LAYER
+	warmup.position = visible_at
+	world.add_child(warmup)
+	world.get_tree().create_timer(WARMUP_TIME).timeout.connect(warmup.queue_free)
 	for type in MixtureFamilyStyle.PATHS.size():
 		for ingredient in _family(type):
 			of(type, PackedStringArray([ingredient.get_id()]))
@@ -45,6 +52,20 @@ static func preload_all() -> void:
 		for key in [style.fire_sfx, style.impact_sfx, style.status_loop_sfx, style.zone_sfx, style.zone_loop_sfx]:
 			if key != "":
 				AudioManager.preload_sfx(key)
+		_draw_once(warmup, of(type, PackedStringArray([])))
+
+# Compile les shaders derriere l'ecran de chargement plutot qu'au premier tir ; dans le monde, car l'eclairage change la variante.
+static func _draw_once(warmup: Node2D, signature: MixtureSignature) -> void:
+	if not signature.is_styled():
+		return
+	var ground := MixtureGround.new()
+	ground.setup(signature, PixelSprites.PIXEL, false)
+	ground.update(0.0, 1.0, 1.0)
+	warmup.add_child(ground)
+	var sprites := PixelSprites.new()
+	sprites.setup(signature)
+	sprites.add(&"particle_1", 0, Vector2.ZERO)
+	warmup.add_child(sprites)
 
 static func _build(p_type: int, ingredient_ids: PackedStringArray) -> MixtureSignature:
 	var signature := MixtureSignature.new()

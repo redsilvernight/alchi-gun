@@ -1,13 +1,14 @@
 extends Node
 
-# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | order <dossier>
-# Joue des zones de feu dans scenes/game.tscn. perf : 40 ennemis, avec puis sans 15 zones. order : captures du sol a z 0 et -10.
+# Usage : bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf | first | alert <dossier> | board <dossier>
+# Joue des zones de feu dans scenes/game.tscn. perf : 40 ennemis, avec et sans 15 zones. first : image la plus longue des premiers tirs.
+# alert : alertes ennemies sous une zone. board : planche des signatures du feu (vol, impact, effet, statut).
 
 const ENEMY_COUNT: int = 40
 const ZONE_COUNT: int = 15
 const MEASURE_TIME: float = 10.0
 const WARMUP_TIME: float = 3.0
-const FLOOR_Z_INDEX: int = -10
+const BOARD_CELL := Vector2i(330, 280)
 const CENTER := Vector2(672, 480)
 const MIXTURES: Array[String] = ["huile_enflammee", "coulee_de_lave", "flamme_follette"]
 const ENEMIES: Array[String] = ["enemy_melee", "enemy_ranged", "enemy_erratic", "enemy_melee_swarm"]
@@ -32,10 +33,15 @@ func _ready() -> void:
 	_player = _game.players.get_node("1")
 	_player.global_position = CENTER
 	var options: PackedStringArray = OS.get_cmdline_user_args()
-	if options[0] == "perf":
-		await _measure_all()
-	else:
-		await _capture_order(options[1])
+	match options[0]:
+		"perf":
+			await _measure_all()
+		"first":
+			await _measure_first_shots()
+		"alert":
+			await _capture_alert(options[1])
+		"board":
+			await _capture_board(options[1])
 	get_tree().quit()
 
 func _spawn(enemy_name: String, at: Vector2, is_active: bool) -> void:
@@ -101,18 +107,67 @@ func _process(delta: float) -> void:
 			var at: Vector2 = CENTER + Vector2((i % 5 - 2) * 210.0, (i / 5 - 1) * 210.0)
 			_zone_ends[i] = _clock + _play_zone(MIXTURES[i % MIXTURES.size()], at)
 
-func _capture_order(folder: String) -> void:
-	for spot: Vector2 in [Vector2(-190, -60), Vector2(-150, 40), Vector2(170, 0), Vector2(230, 70)]:
+func _capture_alert(folder: String) -> void:
+	for spot: Vector2 in [Vector2(-150, -40), Vector2(150, 60)]:
 		_spawn("enemy_melee", CENTER + spot, false)
-	for floor_z: int in [0, FLOOR_Z_INDEX]:
-		for room in _game.rooms.get_children():
-			for layer_name in ["Floor", "PropsDecor"]:
-				if room.has_node(layer_name):
-					room.get_node(layer_name).z_index = floor_z
-		_play_zone("huile_enflammee", CENTER + Vector2(-170, 0))
-		_play_zone("coulee_de_lave", CENTER + Vector2(200, 30))
-		_play_zone("flamme_follette", CENTER)
-		await get_tree().create_timer(1.2).timeout
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/order_z%d.png" % [folder, floor_z])
+	for has_zone: bool in [false, true]:
+		if has_zone:
+			_play_zone("coulee_de_lave", CENTER)
+			await get_tree().create_timer(0.6).timeout
+		GroundZone.spawn(_game, CENTER + Vector2(-120, -90), CENTER + Vector2(120, -90), 34.0, 1.2)
+		GroundZone.spawn(_game, CENTER + Vector2(0, 80), CENTER + Vector2(0, 80), 90.0, 1.2)
+		await get_tree().create_timer(0.8).timeout
+		await _save("%s/alerte_%s_zone.png" % [folder, "sous" if has_zone else "sans"])
+		await get_tree().create_timer(1.0).timeout
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+
+func _capture_board(folder: String) -> void:
+	_player.visible = false
+	_player.global_position = CENTER + Vector2(0, 300)
+	_spawn("enemy_melee", CENTER + Vector2(60, 0), false)
+	var camera: Camera2D = get_viewport().get_camera_2d()
+	camera.top_level = true
+	camera.global_position = CENTER
+	var label := Label.new()
+	label.position = CENTER + Vector2(-150, -120)
+	label.z_index = 20
+	label.add_theme_font_size_override("font_size", 22)
+	_game.add_child(label)
+	var family: Array = MixtureSignature._family(Ingredient.TypeAlchimie.FEU)
+	var board := Image.create(BOARD_CELL.x * 4, BOARD_CELL.y * family.size(), false, Image.FORMAT_RGB8)
+	for row in family.size():
+		label.text = family[row].nom
+		var ingredients: Array[Ingredient] = [family[row]]
+		_game.projectile_spawner.spawn({
+			"scene_path": Weapon.MIXTURE_BULLET_SCENE, "damage": 1.0, "speed": 420.0, "lifetime": 2.0, "trajectory": Bullet.TrajectoryType.LINEAR,
+			"shooter_id": 1, "impact_effect_data": MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)).to_dict(),
+			"from_position": CENTER + Vector2(-150, 0), "direction": Vector2.RIGHT,
+		})
+		for column in 4:
+			await get_tree().create_timer([0.22, 0.24, 0.2, 0.42][column]).timeout
+			await RenderingServer.frame_post_draw
+			var shot: Image = get_viewport().get_texture().get_image()
+			shot.convert(Image.FORMAT_RGB8)
+			board.blit_rect(shot, Rect2i((shot.get_size() - BOARD_CELL) / 2, BOARD_CELL), Vector2i(BOARD_CELL.x * column, BOARD_CELL.y * row))
 		await get_tree().create_timer(6.0).timeout
+	board.save_png(folder + "/feu_signatures.png")
+
+func _measure_first_shots() -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	_spawn("enemy_melee", CENTER + Vector2(150, 0), false)
+	await get_tree().create_timer(2.0).timeout
+	var weapon: Weapon = _player.weapon
+	for shot in 4:
+		var ingredients: Array[Ingredient] = [load(Ingredient.DIR + "huile_enflammee.tres")]
+		_frames.clear()
+		_is_measuring = true
+		weapon._fire_bullet(1.0, 420.0, Vector2.RIGHT, Bullet.TrajectoryType.LINEAR, MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients)), Weapon.MIXTURE_BULLET_SCENE)
+		await get_tree().create_timer(1.0).timeout
+		_is_measuring = false
+		var longest: float = Array(_frames).max()
+		print("tir %d, fenetre : image la plus longue %.1f ms, a %.2f s" % [shot + 1, longest, Array(_frames.slice(0, _frames.find(longest))).reduce(func(sum: float, value: float) -> float: return sum + value, 0.0) / 1000.0])
+		await get_tree().create_timer(3.0).timeout
