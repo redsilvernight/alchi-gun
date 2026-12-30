@@ -20,12 +20,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_dead:
 		return
-	if not _process_pull(delta):
+	if not _process_pull(delta) and not _is_busy():
 		state_machine.physics_process(delta)
 	_update_facing(velocity)
 
 func _update_facing(direction: Vector2) -> void:
-	if sprite.animation.begins_with("attack") and sprite.is_playing():
+	if _is_striking():
 		return
 	var is_moving := direction.length() > 0.001
 	if is_moving:
@@ -50,7 +50,7 @@ func _update_heal_target() -> void:
 	heal_target = best
 
 func heal_at(p_target: Node2D) -> void:
-	p_target.heal(heal_amount)
-	var direction: Vector2 = global_position.direction_to(p_target.global_position)
-	if direction.length() >= 0.001:
-		sprite.play(StringName("attack-" + FacingDirection.label_for(direction)))
+	_strike.start(p_target)
+
+func rest_time() -> float:
+	return heal_cooldown - _strike.duration()

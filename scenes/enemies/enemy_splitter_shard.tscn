@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/mobs/ennemi_test.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_splitter.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/melee_strike.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_shard"]
 radius = 88.0
@@ -37,6 +38,23 @@ modulate = Color(0.78, 0.62, 0.98, 0.9)
 sprite_frames = ExtResource("2")
 animation = &"walk-south"
 
+[node name="MeleeStrike" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.38
+lunge = 0.09
+hold = 0.18
+recover = 0.28
+cooldown = 0.5
+trigger_range = 82.0
+lunge_distance = 56.0
+contact_distance = 42.0
+pull_back = 28.0
+crouch = 0.16
+hop_height = 14.0
+squash = 0.2
+arm_length = 34.0
+max_advance = 16.0
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(-2, -2)
 shape = SubResource("CapsuleShape2D_legs_shard")
@@ -50,8 +68,6 @@ shape = SubResource("CapsuleShape2D_shard")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_1")
-
-[connection signal="area_entered" from="CollisionArea" to="." method="_on_collision_area_area_entered"]
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 128
