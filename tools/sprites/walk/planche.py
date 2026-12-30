@@ -22,6 +22,8 @@ for j, label in enumerate(LABELS):
             if title == "attaque":  # images reellement jouees
                 i = d.get("attaque", {}).get(label, range(6))[i]
                 path = ROOT / d.get("sources", {}).get(label, "") if i == 0 and label in d.get("sources", {}) else folder / label / f"{i}.png"
+                clean = folder.parent / "attack_v3" / label / f"{i}.png"
+                path = clean if clean.exists() else path
             im = Image.open(path).convert("RGBA")
             im = im.resize((im.width * 2, im.height * 2), 0)
             sheet.paste(im, (x + (w - im.width) // 2, j * h + 16 + (h - im.height) // 2), im)

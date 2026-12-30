@@ -21,3 +21,5 @@ Part de l'image debout de l'attaque, ecrit 6 ou 8 images par direction et met a 
   - nom `effacer` : pixels a retirer.
 
 Planche avant, apres, attaque : `python tools/sprites/walk/planche.py <creature> <sortie.png>`.
+
+Effets dessines dans les images d'attaque : `python tools/sprites/walk/nettoie_attaques.py [--planche p.png] [--essai] [dossier ...]` ecrit `attack_v3/` et change la reference. Une ligne de `OPS` par image ; rien n'est ecrit si une couleur est hors source ou un morceau detache.
