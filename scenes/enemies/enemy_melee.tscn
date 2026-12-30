@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cdw5nd0stmqte" path="res://scripts/mobs/ennemi_test.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_melee_walk.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/melee_strike.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_3xip1"]
 radius = 56.0
@@ -32,6 +33,9 @@ scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"walk-south"
 metadata/_edit_lock_ = true
+
+[node name="MeleeStrike" type="Node" parent="."]
+script = ExtResource("strike")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=789904284]
 position = Vector2(-2, -2)

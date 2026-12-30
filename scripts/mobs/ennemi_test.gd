@@ -3,6 +3,7 @@ extends EnemyBase
 @export var damage: float = 5.0
 var target: Node2D = null
 @onready var sprite: AnimatedSprite2D = $Sprite2D
+@onready var _strike: MeleeStrike = get_node_or_null("MeleeStrike")
 var _last_facing_direction: Vector2 = Vector2.DOWN
 
 var state_machine: EnemyStateMachine
@@ -19,11 +20,17 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_dead:
 		return
-	if not _process_pull(delta):
+	if not _process_pull(delta) and not _is_striking():
 		state_machine.physics_process(delta)
 	_update_facing(velocity)
 
+func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
+	if not _is_striking():
+		super(safe_velocity)
+
 func _update_facing(direction: Vector2) -> void:
+	if _is_striking():
+		return
 	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("hit")) and sprite.is_playing():
 		return
 	if direction.length() < 0.001:
@@ -33,11 +40,14 @@ func _update_facing(direction: Vector2) -> void:
 	if sprite.animation != anim_name:
 		sprite.play(anim_name)
 
+func _is_striking() -> bool:
+	return _strike != null and _strike.is_striking()
+
 func _update_target() -> void:
 	target = _closest_living_player()
 
 func _on_collision_area_area_entered(area: Area2D) -> void:
-	if is_dead:
+	if is_dead or _strike != null:
 		return
 	var body: Node2D = area.get_parent()
 	if body.is_in_group("Players"):
@@ -53,7 +63,7 @@ func _play_attack_animation(direction: Vector2) -> void:
 func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
 	if lifepoint <= 0:
 		return
-	if sprite.animation.begins_with("attack"):
+	if sprite.animation.begins_with("attack") or _is_striking():
 		return
 	sprite.play(StringName("hit-" + FacingDirection.label_for(_last_facing_direction)))
 
