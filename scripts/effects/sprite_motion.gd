@@ -13,6 +13,7 @@ var _sprite: AnimatedSprite2D
 var _material: ShaderMaterial
 var _tween: Tween
 var _last_push := Vector2.ZERO
+var ground_line := NAN
 
 func _init(sprite: AnimatedSprite2D) -> void:
 	_sprite = sprite
@@ -68,8 +69,13 @@ func die() -> void:
 	_sprite.visible = false
 
 func feet_position() -> Vector2:
+	return _sprite.to_global(Vector2(0.0, _feet_line()))
+
+func _feet_line() -> float:
+	if not is_nan(ground_line):
+		return ground_line
 	var texture := current_texture(_sprite)
-	return _sprite.to_global(Vector2(0.0, used_rect(texture).end.y - texture.get_height() * 0.5))
+	return used_rect(texture).end.y - texture.get_height() * 0.5
 
 func _land() -> void:
 	MeleeStrikeVfx.dust(_sprite.owner.get_parent(), feet_position())
@@ -77,8 +83,7 @@ func _land() -> void:
 func _restart(stretch: Vector2) -> Tween:
 	if _tween != null:
 		_tween.kill()
-	var texture := current_texture(_sprite)
-	_material.set_shader_parameter("feet", used_rect(texture).end.y - texture.get_height() * 0.5)
+	_material.set_shader_parameter("feet", _feet_line())
 	_material.set_shader_parameter("stretch", stretch)
 	_tween = create_tween().set_parallel()
 	return _tween

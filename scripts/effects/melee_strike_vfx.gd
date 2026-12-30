@@ -16,11 +16,11 @@ const WARNING_COLOR := Color(1.0, 0.3, 0.2)
 const GROUND_RATIO := 0.6
 const SHAKE_RANGE := 600.0
 
-static func trail(sprite: AnimatedSprite2D, parent: Node) -> void:
+static func trail(sprite: AnimatedSprite2D, parent: Node, color := TRAIL_COLOR) -> void:
 	var ghost := Sprite2D.new()
 	ghost.texture = SpriteMotion.current_texture(sprite)
 	ghost.texture_filter = sprite.texture_filter
-	ghost.material = SpriteMotion.flat_material(TRAIL_COLOR)
+	ghost.material = SpriteMotion.flat_material(color)
 	ghost.modulate.a = TRAIL_ALPHA
 	parent.add_child(ghost)
 	parent.move_child(ghost, 0)
@@ -32,10 +32,10 @@ static func trail(sprite: AnimatedSprite2D, parent: Node) -> void:
 
 static func impact(parent: Node, position: Vector2, direction: Vector2) -> void:
 	PixelEffect.spawn(parent, position, 0.22, PixelEffect.ABOVE, _paint_slash.bind(direction.angle()))
-	_burst(parent, position, direction, SPARK_COLOR, 12, 260.0, 45.0)
+	burst(parent, position, direction, SPARK_COLOR, 12, 260.0, 45.0)
 
 static func dust(parent: Node, position: Vector2) -> void:
-	_burst(parent, position, Vector2.UP, DUST_COLOR, 12, 90.0, 85.0)
+	burst(parent, position, Vector2.UP, DUST_COLOR, 12, 90.0, 85.0)
 
 static func warning_zone(parent: Node, position: Vector2, radius: float, duration: float) -> PixelEffect:
 	return PixelEffect.spawn(parent, position, duration, PixelEffect.BELOW, _paint_warning.bind(radius))
@@ -126,7 +126,7 @@ static func _paint_cracks(effect: PixelEffect, progress: float, radius: float, p
 			if random.randf() > (progress - 0.6) / 0.4:
 				effect.dot(point, 2 if step < 6 else 1, CRACK_COLOR)
 
-static func _burst(parent: Node, position: Vector2, direction: Vector2, color: Color, count: int, speed: float, spread: float) -> void:
+static func burst(parent: Node, position: Vector2, direction: Vector2, color: Color, count: int, speed: float, spread: float) -> void:
 	var particles := CPUParticles2D.new()
 	particles.one_shot = true
 	particles.explosiveness = 1.0

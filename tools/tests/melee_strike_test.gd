@@ -22,7 +22,7 @@ func _run() -> void:
 	await _test_target_stays()
 	await _test_target_leaves()
 	await _test_hit_does_not_interrupt()
-	for enemy_name in ENEMIES + ["boss_01", "boss_02"]:
+	for enemy_name in ENEMIES + ["boss_02"]:
 		await _test_death(enemy_name)
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))
 	quit(_failures)

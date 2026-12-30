@@ -41,9 +41,9 @@ func _build(push: Vector2) -> void:
 			_floors.append(maxf(0.0, body.end.y - seed_point.y - randf_range(-3.0, 6.0)))
 	for y in range(int(body.position.y), int(body.end.y), CELL):
 		var run_start := body.position.x
-		var run_chunk := _nearest(seeds, Vector2(run_start, y))
+		var run_chunk := _nearest(seeds, grid, body, Vector2(run_start, y))
 		for x in range(int(body.position.x) + CELL, int(body.end.x) + CELL, CELL):
-			var chunk := _nearest(seeds, Vector2(x, y)) if x < body.end.x else -1
+			var chunk := _nearest(seeds, grid, body, Vector2(x, y)) if x < body.end.x else -1
 			if chunk == run_chunk:
 				continue
 			_runs.append(Rect2(run_start, y, x - run_start, CELL))
@@ -52,11 +52,14 @@ func _build(push: Vector2) -> void:
 			run_start = x
 			run_chunk = chunk
 
-func _nearest(seeds: PackedVector2Array, point: Vector2) -> int:
-	var best := 0
-	for i in seeds.size():
-		if seeds[i].distance_squared_to(point) < seeds[best].distance_squared_to(point):
-			best = i
+func _nearest(seeds: PackedVector2Array, grid: Vector2i, body: Rect2, point: Vector2) -> int:
+	var cell := Vector2i((point - body.position) / body.size * Vector2(grid)).clamp(Vector2i.ZERO, grid - Vector2i.ONE)
+	var best := cell.y * grid.x + cell.x
+	for row in range(maxi(cell.y - 1, 0), mini(cell.y + 2, grid.y)):
+		for column in range(maxi(cell.x - 1, 0), mini(cell.x + 2, grid.x)):
+			var i := row * grid.x + column
+			if seeds[i].distance_squared_to(point) < seeds[best].distance_squared_to(point):
+				best = i
 	return best
 
 func _process(delta: float) -> void:

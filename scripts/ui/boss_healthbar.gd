@@ -13,6 +13,8 @@ func _ready() -> void:
 
 func bind_boss(boss: Node) -> void:
 	_boss = boss
+	if boss is BossBase:
+		$Bar/Label.text = boss.display_name
 	_bar.max_value = boss.max_lifepoint
 	_bar.value = boss.lifepoint
 	boss.health_changed.connect(_on_health_changed)
