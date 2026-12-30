@@ -90,7 +90,13 @@ def pack(arrays, whole=()):
         x0, y0, x1, y1 = boxes[key]
         sheet.paste(Image.fromarray(arrays[key][y0:y1, x0:x1]), (px, py))
         regions[key] = (px, py, x1 - x0, y1 - y0), (x0, y0, CELL - (x1 - x0), CELL - (y1 - y0))
-    return sheet.crop(sheet.getbbox()), regions
+    sheet = sheet.crop((0, 0, max(r[0] + r[2] for r, _ in regions.values()), sheet.height))
+    for key, ((px, py, w, h), (left, top, *_)) in regions.items():  # relecture : la planche rend bien l'image d'origine
+        again = Image.new("RGBA", (CELL, CELL))
+        again.paste(sheet.crop((px, py, px + w, py + h)), (left, top))
+        if (np.asarray(again) != arrays[key]).any():
+            raise SystemExit(f"REFUS : {key} mal rangee dans sa planche")
+    return sheet, regions
 
 
 def frames_resource(folder, regions, sheets):
