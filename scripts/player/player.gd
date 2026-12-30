@@ -490,6 +490,9 @@ func _maybe_warn_low_health(previous_lifepoint: float, lifepoint: float) -> void
 	if current_ratio <= LOW_HEALTH_RATIO and previous_ratio > LOW_HEALTH_RATIO:
 		AudioManager.play_sfx("low_health")
 
+func shake_camera(amount: float, duration: float) -> void:
+	_camera_controller.shake(amount, duration)
+
 func on_hit_dealt(damage: float, target_max_lifepoint: float) -> void:
 	_camera_controller.shake_for_damage(damage)
 	HitStop.trigger_for_damage(damage, target_max_lifepoint)

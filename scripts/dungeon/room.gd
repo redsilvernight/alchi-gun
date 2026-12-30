@@ -52,6 +52,7 @@ var _props_blocking: TileMapLayer
 var _pending_blocking_cells: Array = []
 var _pending_blocking_source_ids: Array = []
 var _pending_wall_light_cells: Array = []
+const FLOOR_Z_INDEX: int = -10
 var _pending_wall_light_color: Color = Color.WHITE
 var _wall_painter := WallTilePainter.new()
 
@@ -59,6 +60,7 @@ var _wall_painter := WallTilePainter.new()
 func _ready() -> void:
 	y_sort_enabled = true
 	_trigger.body_entered.connect(_on_trigger_body_entered)
+	_floor.z_index = FLOOR_Z_INDEX
 	_paint_floor()
 	_setup_props_decor_layer()
 	_setup_props_blocking_layer()
@@ -123,6 +125,7 @@ func _setup_props_decor_layer() -> void:
 		return
 	_props_decor = TileMapLayer.new()
 	_props_decor.name = "PropsDecor"
+	_props_decor.z_index = FLOOR_Z_INDEX
 	_props_decor.tile_set = _floor.tile_set
 	add_child(_props_decor)
 	for i in _pending_decor_cells.size():
