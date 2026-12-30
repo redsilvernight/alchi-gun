@@ -1,8 +1,11 @@
 extends SceneTree
 
-# Usage : bash tools/tests/boss_athanor_net_test.sh  (un hote et un client ENet, sans interface)
+# Usage : bash tools/tests/boss_athanor_net_test.sh  (un hote, un client et un client tardif ENet, sans interface)
 
 const BOSS := "res://scenes/enemies/boss_01.tscn"
+const BRUTE := "res://scenes/enemies/enemy_melee_brute.tscn"
+const JOIN_FLAG := "user://boss_athanor_net_join"
+const EXPECTED_LATE: Array[String] = ["boss visible", "action en cours", "metal deja au sol", "embuscade cachee", "embuscade revelee", "mort animee", "boss libere"]
 const PORT := 47813
 const TIMEOUT := 35.0
 const EXPECTED: Array[String] = [
@@ -32,6 +35,12 @@ func _run() -> void:
 	_world.add_child(spawner)
 	spawner.spawn_path = spawner.get_path_to(enemies)
 	spawner.add_spawnable_scene(BOSS)
+	spawner.add_spawnable_scene(BRUTE)
+	var is_late := OS.get_cmdline_user_args().has("late")
+	if _is_host:
+		DirAccess.remove_absolute(JOIN_FLAG)
+	while is_late and not FileAccess.file_exists(JOIN_FLAG):
+		await create_timer(0.05).timeout
 	var peer := ENetMultiplayerPeer.new()
 	if _is_host:
 		peer.create_server(PORT)
@@ -45,6 +54,9 @@ func _run() -> void:
 	if _is_host:
 		await _host(enemies)
 		quit(0)
+	elif is_late:
+		await _late_client(enemies)
+		quit(0 if _seen.size() == EXPECTED_LATE.size() else 1)
 	else:
 		await _client(enemies)
 		quit(0 if _seen.size() == EXPECTED.size() else 1)
@@ -55,6 +67,9 @@ func _host(enemies: Node2D) -> void:
 	var boss: Node2D = (load(BOSS) as PackedScene).instantiate()
 	boss.position = Vector2(300, 480)
 	enemies.add_child(boss, true)
+	var ambush: Node2D = (load(BRUTE) as PackedScene).instantiate()
+	ambush.position = Vector2(1200, 900)
+	enemies.add_child(ambush, true)
 	boss._rpc_reveal.rpc()
 	await create_timer(1.0).timeout
 	boss.active = true
@@ -62,7 +77,10 @@ func _host(enemies: Node2D) -> void:
 	await create_timer(1.0).timeout
 	boss.take_damage(boss.max_lifepoint * 0.5)
 	await _until_action(boss, &"charge")
-	await create_timer(1.0).timeout
+	FileAccess.open(JOIN_FLAG, FileAccess.WRITE).close()
+	await create_timer(2.0).timeout
+	ambush._rpc_reveal.rpc()
+	DirAccess.remove_absolute(JOIN_FLAG)
 	_player.lifepoint = _player.max_lifepoint
 	boss.take_damage(boss.max_lifepoint * 0.3)
 	await _until_action(boss, &"walk")
@@ -118,6 +136,28 @@ func _client(enemies: Node2D) -> void:
 		if not _seen.has(event):
 			print("CLIENT manque : %s" % event)
 	print("CLIENT %s (%d/%d)" % ["OK" if _seen.size() == EXPECTED.size() else "ECHEC", _seen.size(), EXPECTED.size()])
+
+func _late_client(enemies: Node2D) -> void:
+	var start := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start < TIMEOUT * 1000.0 and not _seen.has("boss libere"):
+		await process_frame
+		var boss: Node2D = enemies.get_node_or_null("Boss01")
+		if boss == null:
+			if _seen.has("mort animee"):
+				_mark("boss libere")
+			continue
+		if boss.visible:
+			_mark("boss visible")
+		if boss.phase == 2 and is_finite(boss._action_duration):
+			_mark("action en cours")
+		if boss.phase == 2 and boss._zones.any(func(zone: Variant) -> bool: return is_instance_valid(zone) and zone.is_burning()):
+			_mark("metal deja au sol")
+		var ambush: Node2D = enemies.get_node_or_null("EnemyMeleeBrute")
+		if ambush != null and not _seen.has("embuscade revelee"):
+			_mark("embuscade revelee" if ambush.visible and _seen.has("embuscade cachee") else "embuscade cachee" if not ambush.visible else "embuscade visible trop tot")
+		if boss.is_dead and String(boss.get_node("Sprite2D").animation).begins_with("death"):
+			_mark("mort animee")
+	print("CLIENT TARDIF %s %s" % ["OK" if _seen.size() == EXPECTED_LATE.size() else "ECHEC", _seen.keys()])
 
 func _mark(event: String) -> void:
 	if not _seen.has(event):

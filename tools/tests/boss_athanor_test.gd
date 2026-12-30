@@ -18,14 +18,8 @@ func _run() -> void:
 	_world = Node2D.new()
 	root.add_child(_world)
 	current_scene = _world
-	var wall := StaticBody2D.new()
-	wall.collision_layer = 16
-	var shape := CollisionShape2D.new()
-	shape.shape = RectangleShape2D.new()
-	shape.shape.size = Vector2(40, 2000)
-	wall.add_child(shape)
-	wall.position = Vector2(1300, 400)
-	_world.add_child(wall)
+	for rect: Rect2 in [Rect2(24, 0, 40, 960), Rect2(1280, 0, 40, 960), Rect2(0, 24, 1344, 40), Rect2(0, 896, 1344, 40)]:
+		_add_wall(rect)
 	_player = (load("res://scenes/player.tscn") as PackedScene).instantiate()
 	_player.name = "1"
 	_world.add_child(_player)
@@ -34,12 +28,27 @@ func _run() -> void:
 		await _test_charge(inside)
 		await _test_embers(inside)
 	await _test_wall()
+	for boss_phase: int in [1, 3]:
+		for wall: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			await _test_escape(wall, boss_phase)
+	await _test_solid_again()
+	await _test_healthbar()
 	await _test_phases()
 	await _test_big_hit()
 	await _test_trail()
 	await _test_death()
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))
 	quit(_failures)
+
+func _add_wall(rect: Rect2) -> void:
+	var wall := StaticBody2D.new()
+	wall.collision_layer = 16 + 64
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	shape.shape.size = rect.size
+	wall.add_child(shape)
+	wall.position = rect.get_center()
+	_world.add_child(wall)
 
 func _check(condition: bool, label: String) -> void:
 	print("%s %s" % ["OK   " if condition else "ECHEC", label])
@@ -139,6 +148,53 @@ func _test_wall() -> void:
 	await _until(func() -> bool: return _boss.action != &"charge")
 	_check(_boss.action == &"stunned", "charge : etourdi contre un mur")
 	_check(_boss.position.x < 1280.0, "charge : le boss reste devant le mur")
+
+func _crash_on_player(wall: Vector2, boss_phase: int) -> void:
+	var center := Vector2(672, 480)
+	_spawn(wall * Vector2(500, 330), true, center + wall * Vector2(150, 40))
+	_boss.phase = boss_phase
+	_player.position = center + wall * Vector2(545, 420 if wall == Vector2.UP else 330)
+	await _until_action(&"charge_windup")
+	await _until_action(&"stunned")
+
+func _test_escape(wall: Vector2, boss_phase: int) -> void:
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if direction == wall:
+			continue
+		for moment: StringName in [&"stunned", &"spit"]:
+			await _crash_on_player(wall, boss_phase)
+			_check(_boss._overlaps_player(), "sortie : joueur sous le boss")
+			if moment == &"spit":
+				_boss._start_spit()
+				await _until_action(&"spit")
+			await _until(func() -> bool: return Engine.time_scale == 1.0)
+			var start := _player.position
+			var input: String = {Vector2.LEFT: "move_left", Vector2.RIGHT: "move_right", Vector2.UP: "move_up", Vector2.DOWN: "move_down"}[direction]
+			Input.action_press(input)
+			await _until_frames(17)
+			Input.action_release(input)
+			var travelled := (_player.position - start).dot(direction)
+			_check(travelled >= 80.0, "sortie : phase %d, mur %s, vers %s, %s : %.0f unites en 0,28 s" % [boss_phase, wall, direction, moment, travelled])
+
+func _test_solid_again() -> void:
+	await _crash_on_player(Vector2.RIGHT, 1)
+	var start := _player.position
+	await _until_action(&"walk")
+	await _until_frames(2)
+	_check(_boss.collision_layer == 0 and _player.position.distance_to(start) < 1.0, "collision : joueur superpose ni ejecte ni bloque")
+	_player.position = Vector2(300, 300)
+	await _until_frames(3)
+	_check(_boss.collision_layer == 2, "collision : retablie une fois le joueur sorti")
+
+func _test_healthbar() -> void:
+	var healthbar: CanvasLayer = (load("res://scenes/ui/boss_healthbar.tscn") as PackedScene).instantiate()
+	_world.add_child(healthbar)
+	var boss: Node2D = (load(BOSS) as PackedScene).instantiate()
+	healthbar.bind_boss(boss)
+	_world.add_child(boss)
+	var bar: ProgressBar = healthbar.get_node("Bar")
+	_check(bar.max_value == boss.max_lifepoint and bar.value == boss.max_lifepoint, "barre de vie pleine des l'apparition")
+	boss.free()
 
 func _test_phases() -> void:
 	_spawn(Vector2(300, 0))
