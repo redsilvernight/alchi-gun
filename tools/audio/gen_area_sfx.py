@@ -3,7 +3,6 @@ import numpy as np, wave, os, math
 SR = 44100
 rng = np.random.default_rng(20260905)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wav")
-os.makedirs(OUT, exist_ok=True)
 
 
 def t(dur):
@@ -107,6 +106,7 @@ def finish(x, target_rms_db, peak_ceiling=0.89, fade=0.004):
 
 
 def save(name, x, target_rms_db):
+    os.makedirs(OUT, exist_ok=True)
     x = finish(x, target_rms_db)
     data = (np.clip(x, -1.0, 1.0) * 32767).astype("<i2")
     path = os.path.join(OUT, name + ".wav")
@@ -275,16 +275,17 @@ def electrique_loop():
     return soft_clip(mix(buzz * 0.8, tick), 1.4)
 
 
-for name, fn, target_rms_db, top in (
-    ("impact_area_feu", feu, -18.0, 9000.0),
-    ("impact_area_glace", glace, -20.0, 11000.0),
-    ("impact_area_poison", poison, -21.0, 8000.0),
-    ("impact_area_electrique", electrique, -18.0, 10000.0),
-    ("impact_area_explosif", explosif, -16.0, 8000.0),
-    ("impact_area_feu_loop", feu_loop, -26.0, 7000.0),
-    ("impact_area_poison_loop", poison_loop, -27.0, 7000.0),
-    ("impact_area_electrique_loop", electrique_loop, -25.0, 9000.0),
-    ("impact_area_electrique_bolt", electrique_bolt, -19.0, 13000.0),
-    ("impact_area_glace_grip", glace_grip, -24.0, 7000.0),
-):
-    save(name, lp(fn(), top, 2), target_rms_db)
+if __name__ == "__main__":
+    for name, fn, target_rms_db, top in (
+        ("impact_area_feu", feu, -18.0, 9000.0),
+        ("impact_area_glace", glace, -20.0, 11000.0),
+        ("impact_area_poison", poison, -21.0, 8000.0),
+        ("impact_area_electrique", electrique, -18.0, 10000.0),
+        ("impact_area_explosif", explosif, -16.0, 8000.0),
+        ("impact_area_feu_loop", feu_loop, -26.0, 7000.0),
+        ("impact_area_poison_loop", poison_loop, -27.0, 7000.0),
+        ("impact_area_electrique_loop", electrique_loop, -25.0, 9000.0),
+        ("impact_area_electrique_bolt", electrique_bolt, -19.0, 13000.0),
+        ("impact_area_glace_grip", glace_grip, -24.0, 7000.0),
+    ):
+        save(name, lp(fn(), top, 2), target_rms_db)

@@ -8,6 +8,7 @@ const SFX_2D_POOL_SIZE: int = 14
 
 const SFX_2D_MAX_DISTANCE: float = 1600.0
 const SFX_2D_ATTENUATION: float = 1.4
+const MAX_VOICES_PER_LOOP: int = 4
 
 const MUSIC_FADE_DURATION: float = 1.2
 const MUSIC_SILENT_OFFSET_DB: float = -40.0
@@ -80,6 +81,28 @@ func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0) -> void
 	player.pitch_scale = _pitch_for(key)
 	player.play()
 	_apply_duck_for(key)
+
+
+## Boucle portée par la cible, libérée avec elle ou par queue_free().
+## Renvoie null au-delà de MAX_VOICES_PER_LOOP voix pour la même clé.
+func attach_loop(key: String, target: Node2D, volume_db: float = 0.0) -> AudioStreamPlayer2D:
+	var group: StringName = "sfx_loop_" + key
+	if get_tree().get_node_count_in_group(group) >= MAX_VOICES_PER_LOOP:
+		return null
+	var stream: AudioStream = _load_sfx(key)
+	if stream == null:
+		return null
+	var player := AudioStreamPlayer2D.new()
+	player.stream = stream
+	player.bus = "SFX"
+	player.max_distance = SFX_2D_MAX_DISTANCE
+	player.attenuation = SFX_2D_ATTENUATION
+	player.volume_db = AudioMix.gain_db(key) + volume_db
+	player.pitch_scale = _pitch_for(key)
+	player.add_to_group(group)
+	target.add_child(player)
+	player.play(randf() * stream.get_length())
+	return player
 
 
 func play_music(key: String) -> void:
