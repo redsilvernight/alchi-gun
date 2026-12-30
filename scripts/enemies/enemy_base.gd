@@ -21,6 +21,8 @@ const DEATH_FREE_DELAY: float = 0.3
 
 var motion: SpriteMotion = null
 
+var _strike: AnnouncedAttack = null
+
 var _ambient_timer: float = 0.0
 
 var nav_agent: NavigationAgent2D
@@ -49,6 +51,9 @@ func _ready() -> void:
 	add_child(nav_agent)
 	nav_agent.velocity_computed.connect(_on_nav_velocity_computed)
 	add_to_group("Enemies")
+	for child in get_children():
+		if child is AnnouncedAttack:
+			_strike = child
 	_reset_ambient_timer()
 	_setup_shadow()
 	var animated_sprite := get_node_or_null("Sprite2D") as AnimatedSprite2D
@@ -124,7 +129,15 @@ func _process_pull(_delta: float) -> bool:
 	move_and_slide()
 	return true
 
+func _is_striking() -> bool:
+	return _strike != null and _strike.is_striking()
+
+func _is_busy() -> bool:
+	return _strike != null and _strike.is_busy()
+
 func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
+	if _is_busy():
+		return
 	velocity = safe_velocity
 	move_and_slide()
 

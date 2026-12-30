@@ -1,53 +1,69 @@
 [gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/0.png" id="1_south_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/1.png" id="1_south_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/2.png" id="1_south_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/3.png" id="1_south_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/4.png" id="1_south_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south/5.png" id="1_south_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/0.png" id="1_south_east_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/1.png" id="1_south_east_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/2.png" id="1_south_east_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/3.png" id="1_south_east_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/4.png" id="1_south_east_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-east/5.png" id="1_south_east_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/0.png" id="1_east_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/1.png" id="1_east_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/2.png" id="1_east_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/3.png" id="1_east_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/4.png" id="1_east_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/east/5.png" id="1_east_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/0.png" id="1_north_east_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/1.png" id="1_north_east_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/2.png" id="1_north_east_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/3.png" id="1_north_east_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/4.png" id="1_north_east_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-east/5.png" id="1_north_east_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/0.png" id="1_north_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/1.png" id="1_north_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/2.png" id="1_north_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/3.png" id="1_north_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/4.png" id="1_north_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north/5.png" id="1_north_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/0.png" id="1_north_west_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/1.png" id="1_north_west_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/2.png" id="1_north_west_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/3.png" id="1_north_west_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/4.png" id="1_north_west_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/north-west/5.png" id="1_north_west_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/0.png" id="1_west_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/1.png" id="1_west_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/2.png" id="1_west_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/3.png" id="1_west_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/4.png" id="1_west_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/west/5.png" id="1_west_5"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/0.png" id="1_south_west_0"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/1.png" id="1_south_west_1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/2.png" id="1_south_west_2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/3.png" id="1_south_west_3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/4.png" id="1_south_west_4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk/south-west/5.png" id="1_south_west_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/0.png" id="walk_south_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/1.png" id="walk_south_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/2.png" id="walk_south_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/3.png" id="walk_south_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/4.png" id="walk_south_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/5.png" id="walk_south_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/6.png" id="walk_south_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south/7.png" id="walk_south_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/0.png" id="walk_south_east_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/1.png" id="walk_south_east_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/2.png" id="walk_south_east_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/3.png" id="walk_south_east_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/4.png" id="walk_south_east_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/5.png" id="walk_south_east_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/6.png" id="walk_south_east_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-east/7.png" id="walk_south_east_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/0.png" id="walk_east_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/1.png" id="walk_east_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/2.png" id="walk_east_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/3.png" id="walk_east_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/4.png" id="walk_east_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/5.png" id="walk_east_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/6.png" id="walk_east_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/east/7.png" id="walk_east_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/0.png" id="walk_north_east_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/1.png" id="walk_north_east_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/2.png" id="walk_north_east_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/3.png" id="walk_north_east_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/4.png" id="walk_north_east_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/5.png" id="walk_north_east_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/6.png" id="walk_north_east_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-east/7.png" id="walk_north_east_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/0.png" id="walk_north_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/1.png" id="walk_north_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/2.png" id="walk_north_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/3.png" id="walk_north_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/4.png" id="walk_north_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/5.png" id="walk_north_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/6.png" id="walk_north_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north/7.png" id="walk_north_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/0.png" id="walk_north_west_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/1.png" id="walk_north_west_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/2.png" id="walk_north_west_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/3.png" id="walk_north_west_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/4.png" id="walk_north_west_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/5.png" id="walk_north_west_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/6.png" id="walk_north_west_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/north-west/7.png" id="walk_north_west_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/0.png" id="walk_west_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/1.png" id="walk_west_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/2.png" id="walk_west_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/3.png" id="walk_west_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/4.png" id="walk_west_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/5.png" id="walk_west_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/6.png" id="walk_west_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/west/7.png" id="walk_west_7"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/0.png" id="walk_south_west_0"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/1.png" id="walk_south_west_1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/2.png" id="walk_south_west_2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/3.png" id="walk_south_west_3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/4.png" id="walk_south_west_4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/5.png" id="walk_south_west_5"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/6.png" id="walk_south_west_6"]
+[ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/walk_v3/south-west/7.png" id="walk_south_west_7"]
 
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/attack/south/0.png" id="atk_south_0"]
 [ext_resource type="Texture2D" path="res://assets/enemies/erratic_v2/attack/south/1.png" id="atk_south_1"]
@@ -213,234 +229,242 @@
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_south_0")
-},
-{
+"texture": ExtResource("walk_south_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_1")
-},
-{
+"texture": ExtResource("walk_south_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_2")
-},
-{
+"texture": ExtResource("walk_south_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_3")
-},
-{
+"texture": ExtResource("walk_south_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_4")
-},
-{
+"texture": ExtResource("walk_south_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_5")
+"texture": ExtResource("walk_south_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_7")
 }],
 "loop": true,
 "name": &"walk-south",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_south_east_0")
-},
-{
+"texture": ExtResource("walk_south_east_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_east_1")
-},
-{
+"texture": ExtResource("walk_south_east_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_east_2")
-},
-{
+"texture": ExtResource("walk_south_east_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_east_3")
-},
-{
+"texture": ExtResource("walk_south_east_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_east_4")
-},
-{
+"texture": ExtResource("walk_south_east_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_east_5")
+"texture": ExtResource("walk_south_east_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_east_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_east_7")
 }],
 "loop": true,
 "name": &"walk-south-east",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_east_0")
-},
-{
+"texture": ExtResource("walk_east_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_east_1")
-},
-{
+"texture": ExtResource("walk_east_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_east_2")
-},
-{
+"texture": ExtResource("walk_east_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_east_3")
-},
-{
+"texture": ExtResource("walk_east_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_east_4")
-},
-{
+"texture": ExtResource("walk_east_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_east_5")
+"texture": ExtResource("walk_east_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_east_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_east_7")
 }],
 "loop": true,
 "name": &"walk-east",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_north_east_0")
-},
-{
+"texture": ExtResource("walk_north_east_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_east_1")
-},
-{
+"texture": ExtResource("walk_north_east_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_east_2")
-},
-{
+"texture": ExtResource("walk_north_east_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_east_3")
-},
-{
+"texture": ExtResource("walk_north_east_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_east_4")
-},
-{
+"texture": ExtResource("walk_north_east_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_east_5")
+"texture": ExtResource("walk_north_east_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_east_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_east_7")
 }],
 "loop": true,
 "name": &"walk-north-east",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_north_0")
-},
-{
+"texture": ExtResource("walk_north_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_1")
-},
-{
+"texture": ExtResource("walk_north_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_2")
-},
-{
+"texture": ExtResource("walk_north_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_3")
-},
-{
+"texture": ExtResource("walk_north_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_4")
-},
-{
+"texture": ExtResource("walk_north_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_5")
+"texture": ExtResource("walk_north_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_7")
 }],
 "loop": true,
 "name": &"walk-north",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_north_west_0")
-},
-{
+"texture": ExtResource("walk_north_west_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_west_1")
-},
-{
+"texture": ExtResource("walk_north_west_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_west_2")
-},
-{
+"texture": ExtResource("walk_north_west_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_west_3")
-},
-{
+"texture": ExtResource("walk_north_west_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_west_4")
-},
-{
+"texture": ExtResource("walk_north_west_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_north_west_5")
+"texture": ExtResource("walk_north_west_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_west_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_north_west_7")
 }],
 "loop": true,
 "name": &"walk-north-west",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_west_0")
-},
-{
+"texture": ExtResource("walk_west_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_west_1")
-},
-{
+"texture": ExtResource("walk_west_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_west_2")
-},
-{
+"texture": ExtResource("walk_west_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_west_3")
-},
-{
+"texture": ExtResource("walk_west_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_west_4")
-},
-{
+"texture": ExtResource("walk_west_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_west_5")
+"texture": ExtResource("walk_west_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_west_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_west_7")
 }],
 "loop": true,
 "name": &"walk-west",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{
 "duration": 1.0,
-"texture": ExtResource("1_south_west_0")
-},
-{
+"texture": ExtResource("walk_south_west_0")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_west_1")
-},
-{
+"texture": ExtResource("walk_south_west_1")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_west_2")
-},
-{
+"texture": ExtResource("walk_south_west_2")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_west_3")
-},
-{
+"texture": ExtResource("walk_south_west_3")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_west_4")
-},
-{
+"texture": ExtResource("walk_south_west_4")
+}, {
 "duration": 1.0,
-"texture": ExtResource("1_south_west_5")
+"texture": ExtResource("walk_south_west_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_west_6")
+}, {
+"duration": 1.0,
+"texture": ExtResource("walk_south_west_7")
 }],
 "loop": true,
 "name": &"walk-south-west",
-"speed": 8.0
+"speed": 13.7
 },
 {
 "frames": [{

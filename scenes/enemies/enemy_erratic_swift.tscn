@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c2w5867h8xa7q" path="res://scripts/enemies/enemy_erratic.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_erratic_swift.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/melee_strike.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1p6a7"]
 radius = 96.666664
@@ -37,6 +38,23 @@ sprite_frames = ExtResource("2")
 animation = &"walk-south"
 metadata/_edit_lock_ = true
 
+[node name="MeleeStrike" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.42
+lunge = 0.15
+hold = 0.18
+recover = 0.28
+cooldown = 0.8
+trigger_range = 145.0
+lunge_distance = 125.0
+contact_distance = 42.0
+holds_ground = false
+pull_back = 30.0
+crouch = 0.34
+hop_height = 36.0
+squash = 0.24
+arm_length = 36.0
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=802255527]
 position = Vector2(0, 20)
 shape = SubResource("CapsuleShape2D_legs_CapsuleShape2D_1p6a7")
@@ -51,8 +69,6 @@ shape = SubResource("CapsuleShape2D_1p6a7")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="." unique_id=1396641466]
 replication_config = SubResource("SceneReplicationConfig_1")
-
-[connection signal="body_entered" from="CollisionArea" to="." method="_on_collision_area_body_entered"]
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 128
