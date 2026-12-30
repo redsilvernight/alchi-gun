@@ -1,6 +1,6 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] | mixture=braise,huile_enflammee target=melee zoom=2
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2
 
 const CENTER := Vector2(672, 520)
 const IMPACT_OFFSET: float = 110.0
@@ -16,11 +16,11 @@ func _ready() -> void:
 		if parts.size() == 2:
 			options[parts[0]] = parts[1]
 	await get_tree().create_timer(0.5).timeout
-	_player.global_position = CENTER
+	_player.global_position = CENTER + Vector2(float(options.get("shift", "0")), 0.0)
 	if options.get("enemy", "") == "boss_01":
 		await _play_boss(options["enemy"])
 	elif options.has("enemy"):
-		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")])
+		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")))
 	elif options.has("mixture"):
 		await _play_mixture(options["mixture"].split(","), options.get("target", "melee"), float(options.get("zoom", "1")))
 	get_tree().quit()
@@ -39,15 +39,24 @@ func _spawn(scene_name: String, offset: Vector2, active: bool) -> EnemyBase:
 	enemy.active = active
 	return enemy
 
-func _play_enemy(enemy_name: String, side: Vector2) -> void:
+func request_enemy_split(scene_path: String, origin_position: Vector2, count: int, spawn_radius: float, _room: Room) -> void:
+	for i in count:
+		_spawn.call_deferred(scene_path.get_file().get_basename(), origin_position - CENTER + Vector2.RIGHT.rotated(TAU * i / count) * spawn_radius, true)
+
+func _play_enemy(enemy_name: String, offset: Vector2, hit_ratio: float) -> void:
 	var scene_name := enemy_name if enemy_name.begins_with("boss") else "enemy_" + enemy_name
-	var enemy := _spawn(scene_name, side * 200.0, false)
+	var shift: Vector2 = _player.global_position - CENTER
+	var enemy := _spawn(scene_name, offset + shift, false)
+	if enemy_name == "healer":
+		var ally := _spawn("enemy_melee_brute", offset + Vector2(-190, 0), false)
+		ally.lifepoint = ally.max_lifepoint * 0.3
 	await get_tree().create_timer(1.0).timeout
-	enemy.active = true
+	if is_instance_valid(enemy):
+		enemy.active = true
 	await get_tree().create_timer(4.0).timeout
 	for i in 2:
 		if is_instance_valid(enemy):
-			enemy.take_damage(enemy.max_lifepoint * 0.1)
+			enemy.take_damage(enemy.max_lifepoint * hit_ratio)
 		await get_tree().create_timer(0.8).timeout
 	if is_instance_valid(enemy):
 		enemy.take_damage(enemy.lifepoint)

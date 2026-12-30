@@ -35,8 +35,7 @@ func _physics_process(_delta: float) -> void:
 	if not multiplayer.is_server() or is_dead:
 		return
 	var player: Node2D = _closest_living_player()
-	var ground := global_position + GROUND_POINT
-	if player != null and GroundZone.covers(player.global_position + MeleeStrike.GROUND_OFFSET, ground, ground, trigger_radius):
+	if player != null and global_position.distance_to(player.global_position) <= trigger_radius:
 		_rpc_arm.rpc()
 
 func take_damage(_degat: float) -> void:

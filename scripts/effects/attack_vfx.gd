@@ -4,8 +4,9 @@ extends RefCounted
 const BLAST_COLORS: Array[Color] = [Color(1.0, 0.97, 0.88), Color(1.0, 0.8, 0.36), Color(0.95, 0.55, 0.16), Color(0.34, 0.29, 0.33)]
 const SMOKE_COLORS: Array[Color] = [Color(0.5, 0.45, 0.48), Color(0.34, 0.3, 0.35), Color(0.22, 0.19, 0.24)]
 const GUARD_COLOR := Color(0.82, 0.92, 1.0)
-const LEAF_COLOR := Color(0.6, 0.86, 0.46)
-const PETAL_COLOR := Color(0.98, 0.62, 0.72)
+const LEAF_COLOR := Color(0.47, 0.88, 0.36)
+const PETAL_COLOR := Color(1.0, 0.6, 0.74)
+const HEAL_OUTLINE := Color(0.14, 0.24, 0.16)
 const EXPLOSION_SFX := "impact_area_explosif"
 const SHELL_HEIGHT := 230.0
 const MUZZLE_DURATION := 0.12
@@ -29,8 +30,8 @@ static func parry(parent: Node, position: Vector2, direction: Vector2) -> void:
 	MeleeStrikeVfx.burst(parent, position + direction * 40.0, direction, GUARD_COLOR, 10, 240.0, 50.0)
 
 static func heal_bloom(parent: Node, position: Vector2) -> void:
-	MeleeStrikeVfx.burst(parent, position, Vector2.UP, LEAF_COLOR, 10, 170.0, 70.0)
-	MeleeStrikeVfx.burst(parent, position, Vector2.UP, PETAL_COLOR, 8, 130.0, 80.0)
+	PixelEffect.spawn(parent, position, 0.6, PixelEffect.ABOVE, _paint_bloom)
+	MeleeStrikeVfx.burst(parent, position, Vector2.UP, LEAF_COLOR, 12, 190.0, 80.0)
 
 static func shell(parent: Node, texture: Texture2D, from: Vector2, to: Vector2, duration: float, elapsed: float) -> Sprite2D:
 	var sprite := Sprite2D.new()
@@ -49,23 +50,29 @@ static func shell(parent: Node, texture: Texture2D, from: Vector2, to: Vector2, 
 
 static func _paint_blast(effect: PixelEffect, progress: float, radius: float, turn: float) -> void:
 	var flat := Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO)
-	var spread := 1.0 - pow(1.0 - progress, 3.0)
-	for i in 14:
-		var angle := turn + TAU * i / 14.0
-		var reach := radius * spread * (0.35 + 0.5 * absf(sin(i * 2.3)))
-		var puff := Vector2.from_angle(angle) * reach * flat + Vector2.UP * (18.0 + 60.0 * progress * absf(cos(i * 1.9)))
-		var size := roundi((1.0 - progress) * (9.0 + 4.0 * absf(sin(i * 1.3))))
-		if size <= 0:
-			continue
-		var tone := mini(int(progress * 6.0) + i % 2, 6)
-		var color: Color = BLAST_COLORS[tone] if tone < 3 else SMOKE_COLORS[(tone + i) % 3]
-		effect.dot(puff - Vector2.ONE * PixelEffect.BLOCK * (size * 0.5 + 1.0), size + 2, SMOKE_COLORS[2])
-		effect.dot(puff - Vector2.ONE * PixelEffect.BLOCK * size * 0.5, size, color)
+	var spread := lerpf(0.45, 1.0, 1.0 - pow(1.0 - progress, 3.0))
+	for pass_index in 2:
+		for i in 14:
+			var reach := radius * spread * (0.35 + 0.5 * absf(sin(i * 2.3)))
+			var puff := Vector2.from_angle(turn + TAU * i / 14.0) * reach * flat + Vector2.UP * (18.0 + 60.0 * progress * absf(cos(i * 1.9)))
+			var size := roundi((1.0 - progress) * (12.0 + 5.0 * absf(sin(i * 1.3))))
+			var tone := int(progress * 6.0) + i % 2
+			if pass_index == 0:
+				_paint_disc(effect, puff, size + 2, SMOKE_COLORS[2])
+			elif size > 0:
+				_paint_disc(effect, puff, size, BLAST_COLORS[tone] if tone < 3 else SMOKE_COLORS[(tone + i) % 3])
 	if progress > 0.5:
 		return
 	for i in 32:
 		var rim := Vector2.from_angle(turn + TAU * i / 32.0) * radius * minf(spread * 1.15, 1.0) * flat
 		effect.dot(rim, 1 + int((0.5 - progress) * 8.0), BLAST_COLORS[int(progress * 6.0)])
+
+static func _paint_disc(effect: PixelEffect, center: Vector2, size: int, color: Color) -> void:
+	var origin := (center / PixelEffect.BLOCK).round()
+	for row in size:
+		var height := row + 0.5 - size * 0.5
+		var half := roundf(sqrt(maxf(0.0, size * size * 0.25 - height * height)))
+		effect.draw_rect(Rect2((origin + Vector2(-half, row - size / 2)) * PixelEffect.BLOCK, Vector2(half * 2.0, 1.0) * PixelEffect.BLOCK), color)
 
 static func _paint_muzzle(effect: PixelEffect, progress: float, direction: Vector2, color: Color) -> void:
 	var length := roundi(lerpf(14.0, 5.0, progress))
@@ -98,29 +105,38 @@ static func _paint_guard(effect: PixelEffect, progress: float, angle: float) -> 
 		effect.dot(point, size, GUARD_COLOR if i % 3 > 0 else Color.WHITE)
 
 static func paint_aim(effect: PixelEffect, from: Vector2, direction: Vector2, length: float, is_locked: bool, clock: float) -> void:
-	var step := PixelEffect.BLOCK * (2.0 if is_locked else 5.0)
-	var flow := 0.0 if is_locked else fmod(clock * 90.0, step)
-	for i in int(length / step):
-		var point := from + direction * (i * step + flow)
+	var march := int(clock * 40.0)
+	for i in int(length / PixelEffect.BLOCK):
+		var point := from + direction * i * PixelEffect.BLOCK
 		if is_locked:
 			effect.dot(point + Vector2.DOWN * PixelEffect.BLOCK, 2, MeleeStrikeVfx.OUTLINE_COLOR)
-		effect.dot(point, 2 if is_locked else 1, MeleeStrikeVfx.WARNING_COLOR)
+			effect.dot(point, 2, MeleeStrikeVfx.WARNING_COLOR)
+		elif posmod(i - march, 9) < 5:
+			effect.dot(point, 1, MeleeStrikeVfx.WARNING_COLOR)
 
 static func paint_heal(effect: PixelEffect, from: Vector2, to: Vector2, progress: float, clock: float) -> void:
 	var path := to - from
 	var side := path.normalized().orthogonal()
 	var reach := minf(progress * 2.5, 1.0)
-	for i in 18:
-		var along := fmod(i / 18.0 + clock * 0.9, 1.0)
-		if along > reach:
-			continue
-		var point := from + path * along + side * sin(along * TAU * 1.5 + i * PI) * 13.0
-		var color := LEAF_COLOR if i % 3 > 0 else PETAL_COLOR
-		effect.dot(point - Vector2.ONE * PixelEffect.BLOCK, 4, MeleeStrikeVfx.OUTLINE_COLOR)
-		effect.dot(point, 2, color)
+	for i in 22:
+		var along := fmod(i / 22.0 + clock * 0.9, 1.0)
+		if along <= reach:
+			_paint_leaf(effect, from + path * along + side * sin(along * TAU * 1.5 + i * PI) * 14.0, i)
 	if reach < 1.0:
 		return
-	for i in 20:
-		var angle := TAU * i / 20.0 + clock * 2.0
-		var ring := to + Vector2(cos(angle) * 46.0, sin(angle) * 46.0 * MeleeStrikeVfx.GROUND_RATIO + 48.0 - 60.0 * fmod(clock * 0.8 + (i % 4) * 0.25, 1.0))
-		effect.dot(ring, 2, LEAF_COLOR if i % 2 == 0 else PETAL_COLOR)
+	for i in 14:
+		var angle := TAU * i / 14.0 + clock * 2.4
+		_paint_leaf(effect, to + Vector2(cos(angle) * 50.0, sin(angle) * 50.0 * MeleeStrikeVfx.GROUND_RATIO + 44.0 - 70.0 * fmod(clock * 0.8 + (i % 4) * 0.25, 1.0)), i)
+
+static func _paint_bloom(effect: PixelEffect, progress: float) -> void:
+	var rise := 1.0 - pow(1.0 - progress, 2.0)
+	for i in 12:
+		if progress < 0.6 or i % 3 > int(progress * 10.0) - 6:
+			_paint_leaf(effect, Vector2(cos(i * 2.4) * (26.0 + 30.0 * rise), 40.0 - rise * (50.0 + 45.0 * absf(sin(i * 1.7)))), i)
+
+static func _paint_leaf(effect: PixelEffect, at: Vector2, index: int) -> void:
+	var color := LEAF_COLOR if index % 3 > 0 else PETAL_COLOR
+	var block := PixelEffect.BLOCK
+	effect.dot(at - Vector2(2.0, 1.0) * block, 5, HEAL_OUTLINE)
+	effect.dot(at - Vector2(1.0, 0.0) * block, 3, color)
+	effect.dot(at, 1, color.lightened(0.5))
