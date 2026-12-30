@@ -26,47 +26,68 @@ func _with_ingredients(data: Dictionary) -> Dictionary:
 		data["ingredients"] = ingredients
 	return data
 
-static func from_dict(data: Dictionary) -> ImpactEffect:
+static func from_dict(data: Variant) -> ImpactEffect:
+	if not data is Dictionary:
+		return null
 	var effect: ImpactEffect = _create_from_dict(data)
 	if effect != null:
-		effect.ingredients = PackedStringArray(data.get("ingredients", []))
+		effect.ingredients = _read_ingredients(data)
 	return effect
 
 static func _create_from_dict(data: Dictionary) -> ImpactEffect:
-	match data.get("type", "none"):
+	match data.get("type"):
 		"damage":
 			var e := ImpactDamage.new()
-			e.damage = data.get("damage", 0.0)
-			e.duration = data.get("duration", 0.0)
-			e.type_alchimie = data.get("type_alchimie", Ingredient.TypeAlchimie.FEU)
+			e.damage = _read_number(data, "damage")
+			e.duration = _read_number(data, "duration")
+			e.type_alchimie = _read_type(data, "type_alchimie", Ingredient.TypeAlchimie.FEU)
 			return e
 		"area":
 			var e := ImpactArea.new()
-			e.damage = data.get("damage", 0.0)
-			e.radius = data.get("radius", 0.0)
-			e.duration = data.get("duration", 0.0)
-			e.type_alchimie = data.get("type_alchimie", Ingredient.TypeAlchimie.FEU)
+			e.damage = _read_number(data, "damage")
+			e.radius = _read_number(data, "radius")
+			e.duration = _read_number(data, "duration")
+			e.type_alchimie = _read_type(data, "type_alchimie", Ingredient.TypeAlchimie.FEU)
 			return e
 		"heal":
 			var e := ImpactHeal.new()
-			e.amount = data.get("amount", 0.0)
+			e.amount = _read_number(data, "amount")
 			return e
 		"pull":
 			var e := ImpactPull.new()
-			e.radius = data.get("radius", 0.0)
-			e.duration = data.get("duration", 0.0)
-			e.pull_strength = data.get("pull_strength", 0.0)
+			e.radius = _read_number(data, "radius")
+			e.duration = _read_number(data, "duration")
+			e.pull_strength = _read_number(data, "pull_strength")
 			return e
 		"composite":
 			var e := ImpactComposite.new()
-			var sous_effets: Array[ImpactEffect] = []
-			for sous_data in data.get("effects", []):
-				sous_effets.append(ImpactEffect.from_dict(sous_data))
-			e.effets = sous_effets
-			e.type_dominant = data.get("type_dominant", -1)
+			var effects_data: Variant = data.get("effects")
+			if effects_data is Array:
+				for sub_data in effects_data:
+					var sub_effect: ImpactEffect = ImpactEffect.from_dict(sub_data)
+					if sub_effect != null:
+						e.effets.append(sub_effect)
+			e.type_dominant = _read_type(data, "type_dominant", -1)
 			return e
 		_:
 			return null
+
+static func _read_number(data: Dictionary, key: String) -> float:
+	var value: Variant = data.get(key)
+	return value if (value is float or value is int) and is_finite(value) else 0.0
+
+static func _read_type(data: Dictionary, key: String, fallback: int) -> int:
+	var value: Variant = data.get(key)
+	return value if value is int and value >= 0 and value < Ingredient.TypeAlchimie.size() else fallback
+
+static func _read_ingredients(data: Dictionary) -> PackedStringArray:
+	var ids: PackedStringArray = []
+	var value: Variant = data.get("ingredients")
+	if value is Array or value is PackedStringArray:
+		for id in value:
+			if id is String:
+				ids.append(id)
+	return ids
 
 const DOT_TICK_INTERVAL: float = 0.5
 
