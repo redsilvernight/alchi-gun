@@ -3,7 +3,7 @@
 repo=$(cd "$(dirname "$0")/../../.." && pwd -W)
 comfy=/e/Softwares/ComfyUI-0.35.0/ComfyUI_windows_portable
 out="$repo/Infos/refonte_file"; mkdir -p "$out"
-cd "$comfy" && ./python_embeded/python.exe -s ComfyUI/main.py --windows-standalone-build --disable-auto-launch > "$out/comfy.log" 2>&1 &
+( cd "$comfy" && exec ./python_embeded/python.exe -s ComfyUI/main.py --windows-standalone-build --disable-auto-launch > "$out/comfy.log" 2>&1 ) &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT
 for _ in $(seq 1 120); do curl -s -m 2 http://127.0.0.1:8188/system_stats > /dev/null && break; sleep 2; done

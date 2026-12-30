@@ -2,7 +2,7 @@
 
 Chaque image prend puis rend le verrou GPU partage (tools/capture/gpu_lock.sh). Une planche par groupe.
 """
-import argparse, io, json, os, re, sys, time, urllib.request, uuid
+import argparse, io, json, os, sys, time, urllib.request, uuid
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -22,13 +22,7 @@ def jobs():
     for group in data["groups"]:
         for name, prompt in group["items"].items():
             for seed in group["seeds"]:
-                yield group["name"], name, seed, STYLE + prompt, group.get("refs")
-    for path in sorted((ROOT / "resources/Ingredients").glob("*.tres")):
-        text = path.read_text(encoding="utf-8")
-        field = lambda key: (re.search(rf'^{key} = "(.*?)"', text, re.M | re.S) or [None, ""])[1]
-        prompt = f"Small alchemy ingredient icon, bold readable silhouette, vivid accent colour: {field('nom')}. {field('description')}"
-        for seed in data["ingredient_seeds"]:
-            yield "ingredients", path.stem, seed, STYLE + prompt, None
+                yield group["name"], name, seed, (STYLE if "style" not in group else group["style"]) + prompt, group.get("refs")
 
 def upload(path):
     image = Image.open(ROOT / path).convert("RGBA")

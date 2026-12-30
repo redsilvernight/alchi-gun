@@ -77,22 +77,6 @@
    }
   },
   {
-   "name": "sols",
-   "seeds": [
-    51,
-    52,
-    53,
-    54
-   ],
-   "items": {
-    "alchimie": "seamless top-down floor of worn brown stone slabs with faint engraved circles, low contrast, flat lighting, fills the whole image",
-    "cave": "seamless top-down dark wet cave floor, slate and brown earth, low contrast, flat lighting, fills the whole image",
-    "crypte": "seamless top-down crypt floor of cold grey slabs, low contrast, flat lighting, fills the whole image",
-    "pierre": "seamless top-down old laboratory floor of olive grey stone tiles with moss in the joints, low contrast, flat lighting, fills the whole image",
-    "hub": "seamless top-down floor of dark worn oak planks with iron nails, low contrast, flat lighting, fills the whole image"
-   }
-  },
-  {
    "name": "ui",
    "seeds": [
     61,
@@ -207,10 +191,86 @@
     "crosse": "worn leather and wood gun grip part",
     "chargeur": "brass revolving flask magazine part"
    }
+  },
+  {
+   "name": "icones",
+   "seeds": [
+    141,
+    142,
+    143
+   ],
+   "style": "16-bit pixel art inventory icon, large crisp square pixels, dark 1 pixel outline, 3 to 4 flat tones, light from top left, one single small object filling the frame, plain flat light grey background, no text, no frame, no shadow, no pedestal, no box. Object: ",
+   "items": {
+    "arc_voltaique": "two copper electrodes joined by a bright yellow electric arc",
+    "baril_poudre": "small wooden powder keg with a lit fuse",
+    "baume_regenerant": "round open jar of soft green healing balm",
+    "bave_toxique": "thick dripping blob of toxic green slime",
+    "bile_de_vitriol": "teardrop glass vial of yellow green acid",
+    "bille_rebondissante": "shiny turquoise rubber ball with a white highlight",
+    "braise": "single glowing orange ember coal",
+    "brume_polaire": "curling cloud of pale blue freezing mist",
+    "cendre_ardente": "heap of grey ash with glowing orange cracks",
+    "cendre_vive": "pinch of pale ash flakes with bright sparks",
+    "charge_sismique": "heavy iron spiked charge with cracked earth pattern",
+    "coeur_phenix": "flaming golden red heart with small wings",
+    "coulee_de_lave": "drop of molten orange lava with black crust",
+    "crachat_acide": "splash of bright lime acid",
+    "cristal_givre": "hexagonal pale blue frost crystal",
+    "dard_viperin": "curved snake fang dripping green venom",
+    "eclair_zeus": "golden jagged lightning bolt",
+    "eclat_cryogene": "sharp cluster of cyan ice shards",
+    "eclat_meteore": "dark meteorite chunk with orange glowing veins",
+    "eclat_shrapnel": "jagged twisted steel shrapnel piece",
+    "ecorce_brulante": "curled piece of tree bark with burning edges",
+    "essence_vitale": "round flask of glowing pink red life essence",
+    "etincelle_vive": "four pointed bright yellow spark",
+    "flamme_follette": "small teardrop will-o-wisp flame with a mischievous curl",
+    "gel_eternel": "solid cube of deep blue ice",
+    "grenade_artisanale": "round handmade iron bomb wrapped in rope with a fuse",
+    "griffe_orage": "curved dark claw crackling with yellow electricity",
+    "huile_enflammee": "tilted oil bottle with a burning rag",
+    "larme_banquise": "teardrop shaped blue ice gem",
+    "magma_rampant": "crawling blob of red magma with dark scales",
+    "moisissure_noire": "patch of black fuzzy mould with purple dots",
+    "nectar_ambroisie": "golden chalice full of honey nectar",
+    "nerf_foudre": "coiled yellow nerve fibre with sparks",
+    "noyau_gravitationnel": "dark violet sphere with a bent ring around it",
+    "noyau_instable": "cracked red orange sphere about to burst",
+    "orage_captif": "glass jar containing a tiny dark storm cloud and lightning",
+    "pollen_curatif": "yellow flower releasing green pollen dots",
+    "poudre_fulminante": "tied paper pouch of silver flash powder",
+    "poudre_instable": "open pouch of red gunpowder with sparks",
+    "poussiere_diamant_gele": "small pile of glittering pale blue diamond dust",
+    "racine_apaisante": "twisted pale green medicinal root",
+    "resine_conductrice": "amber resin drop with a copper wire inside",
+    "rosee_bienfaisante": "green leaf holding a large clear dew drop",
+    "sang_hydre": "vial of dark green blood with a serpent shaped stopper",
+    "seve_de_vie": "broken twig dripping bright green sap",
+    "souffle_hivernal": "swirl of white wind with snowflakes",
+    "spore_corrosive": "yellow green spiky spore ball",
+    "spore_pourpre": "purple mushroom cap releasing spores",
+    "statique_residuelle": "grey wool tuft with tiny yellow static sparks",
+    "tempete_polaire": "small blue tornado with ice shards",
+    "tison_ardent": "burnt wooden stick with a glowing red tip",
+    "venin_necrosant": "black vial with a purple skull shaped cork"
+   }
+  },
+  {
+   "name": "sols_v2",
+   "seeds": [
+    151,
+    152,
+    153,
+    154
+   ],
+   "style": "Flat orthographic top-down texture, camera straight down, 16-bit pixel art, large crisp square pixels, low contrast, even flat lighting, pattern covers the entire image edge to edge, empty ground only, no object, no furniture, no border, no text. Texture: ",
+   "items": {
+    "alchimie": "worn slate grey and dull brown stone slabs, a few faint scratches",
+    "cave": "dark packed earth and slate gravel, a few small cracks",
+    "crypte": "cold dark grey stone slabs, thin joints",
+    "pierre": "muted olive grey stone tiles with a little moss in the joints",
+    "hub": "dark worn oak planks, horizontal, small iron nails"
+   }
   }
- ],
- "ingredient_seeds": [
-  91,
-  92
  ]
 }
