@@ -63,6 +63,6 @@ func _play_mixture(names: PackedStringArray) -> void:
 		"trajectory": Bullet.TrajectoryType.LINEAR, "shooter_id": 1,
 		"bounce_count": MixtureToEffect.extraire_bounce_count(mixture),
 		"impact_effect_data": MixtureToEffect.convertir(mixture).to_dict(),
-		"from_position": CENTER + Vector2(40, 0), "direction": Vector2.RIGHT,
+		"from_position": CENTER + Vector2(110, 0), "direction": Vector2.RIGHT,
 	})
 	await get_tree().create_timer(4.0).timeout
