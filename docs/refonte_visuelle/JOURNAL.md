@@ -16,6 +16,8 @@
 - 2026-12-30, brute acceptée par le reviewer après un cycle de corrections (`b7344d9`). À refaire avant le rapport : `brute_face.gif`, `brute_dos.gif` (ancienne marche).
 - 2026-12-30, L'Athanor : vie 180 → 200, plus de dégât de contact, charge 12, braise 10, métal fondu 6. Dans la marge autorisée (±20 %).
 - 2026-12-30, impacts de mixture annoncés aux clients par RPC serveur (`bullet.gd`) : le client en manquait la plupart.
+- 2026-12-30, concepts retenus dans la file locale (`concepts/`, références de forme, jamais livrés tels quels) : La Cornue = panse de verre sur pattes de laiton et bec verseur en laiton (`cornue_corps`), avec le long col courbé et les fissures de `cornue_col_fissures` mais SANS tête d'oiseau (trop littérale) ; L'Ouroboros = tête aveugle à dents de laiton, segments gris sourd cerclés de laiton gravé.
+- 2026-12-30, L'Athanor refusé en première review (joueur coincé contre un mur, boss invisible pour un client tardif), corrigé en `0a30587`, seconde review en cours.
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
