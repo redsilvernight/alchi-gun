@@ -1,0 +1,82 @@
+{
+  "source": "assets/enemies/melee_swarm_v2/attack/{direction}/0.png",
+  "sortie": "assets/enemies/melee_swarm_v2/walk_v3",
+  "sprite_frames": "resources/sprite_frames/enemy_melee_swarm.tres",
+  "images": 6, "vitesse": 220, "echelle": 1.4, "appui": 0.33,
+  "tassement": [1, 2, -1, -1],
+  "directions": {
+    "south": {
+      "avant": [0, 6], "levee": 6, "balancement": 1, "roulis": 1,
+      "axe": 46, "demi_largeur": 18, "epaules": 30, "hanches": 54,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [29, 39, 0, 99], "polygone": [[42,18],[49,18],[53,22],[53,33],[49,39],[42,39],[39,33],[39,22]]},
+        {"nom": "bras_g", "role": "bras", "z": 2, "phase": 0, "course": [1, 4], "articulations": [40, 58], "polygone": [[28,39],[35,39],[35,42],[31,50],[33,55],[33,64],[24,64],[23,55],[26,45]]},
+        {"nom": "bras_d", "role": "bras", "z": 2, "phase": 0.5, "course": [-1, 4], "articulations": [40, 58], "polygone": [[58,39],[64,38],[66,50],[67,56],[67,64],[58,64],[59,50],[60,46]]},
+        {"nom": "jambe_g", "role": "jambe", "z": -1, "phase": 0, "hanche_x": 39, "articulations": [54, 62, 69], "polygone": [[35,53],[37,50],[42,54],[43,56],[41,62],[43,69],[41,74],[32,74],[34,66]]},
+        {"nom": "jambe_d", "role": "jambe", "z": -1, "phase": 0.5, "hanche_x": 54, "articulations": [55, 62, 69], "polygone": [[49,55],[54,52],[57,55],[58,60],[55,66],[60,70],[60,74],[50,74],[49,62]]}
+      ]
+    },
+    "south-east": {
+      "avant": [6.4, 3.4], "levee": 5, "flexion": 2, "balancement": 0.8, "roulis": 1,
+      "axe": 46, "demi_largeur": 16, "epaules": 30, "hanches": 54,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [26, 38, 0, 52], "polygone": [[50,19],[57,19],[62,25],[62,33],[58,39],[54,40],[49,36],[46,29],[46,24]]},
+        {"nom": "bras_g", "role": "bras", "z": 2, "phase": 0, "course": [5, 2], "articulations": [43, 59], "polygone": [[28,42],[35,42],[33,48],[32,53],[35,56],[35,65],[26,65],[26,45]]},
+        {"nom": "bras_d", "role": "bras", "z": -2, "phase": 0.5, "course": [4, 2], "articulations": [42, 54], "polygone": [[57,41],[61,40],[66,50],[66,58],[59,58],[59,50],[56,45]]},
+        {"nom": "jambe_g", "role": "jambe", "z": -1, "phase": 0, "hanche_x": 40, "articulations": [54, 64, 71], "polygone": [[36,51],[43,51],[46,55],[45,63],[41,66],[44,77],[34,77],[36,62]]},
+        {"nom": "jambe_d", "role": "jambe", "z": -2, "phase": 0.5, "levee": 2, "hanche_x": 53, "articulations": [53, 61, 66], "polygone": [[51,52],[58,51],[61,58],[55,64],[58,67],[58,72],[48,72],[49,62],[50,57]]}
+      ]
+    },
+    "east": {
+      "avant": [9, 0], "levee": 6, "flexion": 3,
+      "axe": 44, "demi_largeur": 12, "epaules": 30, "hanches": 54,
+      "pieces": [
+        {"nom": "effacer", "polygone": [[34,58],[40,60],[39,65],[42,66],[42,71],[29,71],[32,60]]},
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [26, 34, 0, 54], "polygone": [[49,16],[56,16],[64,22],[64,30],[61,37],[55,37],[50,30],[46,30],[45,22]]},
+        {"nom": "bras", "role": "bras", "z": 2, "phase": 0, "course": [7, 2], "articulations": [41, 60], "fond": [40, 51, 0, 48], "polygone": [[45,40],[51,40],[50,48],[58,54],[61,60],[59,65],[54,65],[54,58],[46,51]]},
+        {"nom": "jambe", "role": "jambe", "z": 1, "phase": 0, "articulations": [54, 63, 71], "fond": [50, 58, 0, 44], "polygone": [[39,53],[45,50],[50,59],[50,64],[47,69],[53,73],[53,77],[39,77],[43,66],[42,61],[37,57]]},
+        {"nom": "jambe_loin", "role": "jambe", "z": -2, "phase": 0.5, "copie": "jambe", "decalage": [1, -2], "articulations": [52, 61, 69]},
+        {"nom": "bras_loin", "role": "bras", "z": -3, "phase": 0.5, "copie": "bras", "decalage": [4, -2], "course": [7, 2], "articulations": [39, 58]}
+      ]
+    },
+    "north-east": {
+      "avant": [6.4, -3.4], "levee": 5, "flexion": 2, "balancement": 0.8, "roulis": 1,
+      "axe": 46, "demi_largeur": 16, "epaules": 30, "hanches": 56,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": -1, "polygone": [[45,16],[53,16],[58,21],[58,31],[54,33],[51,29],[43,27],[40,26],[40,21]]},
+        {"nom": "bras_d", "role": "bras", "z": 2, "phase": 0.5, "course": [5, -3], "articulations": [42, 58], "fond": [41, 47, 0, 52], "polygone": [[50,42],[55,40],[56,45],[62,51],[66,56],[65,62],[60,62],[58,55],[52,49]]},
+        {"nom": "jambe_g", "role": "jambe", "z": -2, "phase": 0, "hanche_x": 38, "articulations": [58, 63, 67], "polygone": [[35,57],[40,57],[40,62],[45,64],[43,67],[38,71],[33,71],[35,62]]},
+        {"nom": "jambe_d", "role": "jambe", "z": 1, "phase": 0.5, "hanche_x": 49, "articulations": [57, 64, 71], "fond": [50, 58, 0, 50], "polygone": [[45,57],[50,52],[55,60],[54,65],[51,67],[58,69],[58,73],[46,76],[45,70],[48,62],[47,58]]}
+      ]
+    },
+    "north": {
+      "avant": [0, -6], "levee": 6, "balancement": 1, "roulis": 1,
+      "axe": 46, "demi_largeur": 18, "epaules": 30, "hanches": 57,
+      "pieces": [
+        {"nom": "tete", "role": "tete", "z": -1, "polygone": [[43,15],[50,15],[57,22],[57,28],[35,28],[35,22]]},
+        {"nom": "bras_g", "role": "bras", "z": 2, "phase": 0, "course": [1, -4], "articulations": [43, 55], "polygone": [[28,42],[35,42],[33,48],[34,58],[25,60],[25,50]]},
+        {"nom": "bras_d", "role": "bras", "z": 2, "phase": 0.5, "course": [-1, -4], "articulations": [42, 55], "polygone": [[59,40],[64,40],[67,52],[67,60],[60,60],[60,50],[58,44]]},
+        {"nom": "jambe_g", "role": "jambe", "z": -1, "phase": 0, "hanche_x": 39, "articulations": [58, 65, 71], "polygone": [[35,57],[43,57],[41,61],[43,76],[37,76],[32,70],[35,63]]},
+        {"nom": "jambe_d", "role": "jambe", "z": -1, "phase": 0.5, "hanche_x": 54, "articulations": [58, 65, 71], "polygone": [[50,58],[59,55],[59,61],[56,67],[60,71],[57,76],[51,76],[50,62]]}
+      ]
+    },
+    "west": {
+      "avant": [-9, 0], "levee": 6, "flexion": -3,
+      "axe": 48, "demi_largeur": 12, "epaules": 30, "hanches": 56,
+      "pieces": [
+        {"nom": "effacer", "polygone": [[53,58],[58,58],[62,66],[62,71],[51,70],[50,64],[54,64]]},
+        {"nom": "tete", "role": "tete", "z": 3, "fond": [28, 35, 40, 99], "polygone": [[34,18],[41,18],[46,23],[46,30],[42,35],[36,38],[29,37],[27,28],[29,23]]},
+        {"nom": "bras", "role": "bras", "z": 2, "phase": 0, "course": [-7, 2], "articulations": [41, 62], "fond": [39, 53, 43, 99], "polygone": [[43,40],[49,40],[48,50],[44,53],[41,57],[39,60],[37,66],[33,67],[31,60],[42,51]]},
+        {"nom": "jambe", "role": "jambe", "z": 1, "phase": 0, "articulations": [57, 65, 71], "fond": [54, 59, 44, 99], "polygone": [[41,58],[47,57],[52,55],[53,60],[49,63],[53,69],[53,73],[46,77],[39,77],[39,72],[46,69],[43,64]]},
+        {"nom": "jambe_loin", "role": "jambe", "z": -2, "phase": 0.5, "copie": "jambe", "decalage": [-1, -2], "articulations": [55, 63, 69]},
+        {"nom": "bras_loin", "role": "bras", "z": -3, "phase": 0.5, "copie": "bras", "decalage": [-4, -2], "course": [-7, 2], "articulations": [39, 60]}
+      ]
+    }
+  },
+  "reflets": {
+    "south-west": {"de": "south-east", "decalage": [1, 0], "pieces": {
+      "jambe_g": {"polygone": [[46,51],[54,51],[55,60],[55,68],[58,70],[58,77],[47,77],[49,66],[46,58]]}}},
+    "north-west": {"de": "north-east", "decalage": [2, 0], "pieces": {
+      "bras_d": {"polygone": [[41,40],[37,40],[35,44],[26,52],[26,61],[33,61],[35,55],[41,49],[43,42]]}}}
+  }
+}
