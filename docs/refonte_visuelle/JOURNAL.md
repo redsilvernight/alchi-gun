@@ -13,3 +13,4 @@
 - Renouveler ou non PixelLab.
 - 2026-12-30, consigne humaine : économiser le quota en enchaînant les générations locales. `tools/sprites/queue/run.sh` traite une file FLUX.2 reprenable (257 images : concepts, accessoires, sols, UI, projectiles, ingrédients) ; sorties hors Git dans `Infos/refonte_file/`, une planche par groupe. Tri humain ou Claude sur planche, rien n'entre dans le jeu sans réduction en grille et capture.
 - 2026-12-30, review de la brute : refusée (dégât si attirée, corps différent entre marche et attaque, rouge ambigu). Corrections en cours. Le rouge plein est réservé à l'alerte.
+- 2026-12-30, brute acceptée par le reviewer après un cycle de corrections (`b7344d9`). À refaire avant le rapport : `brute_face.gif`, `brute_dos.gif` (ancienne marche).
