@@ -11,4 +11,7 @@ description = "Sécrétion visqueuse et corrosive qui ronge lentement la chair a
 type_alchimie = 2
 degats_base = 2.0
 duree_base = 6.0
+motif = 2
+particule = 3
+couleur_matiere = Color(0.2, 0.55, 0.38, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"
