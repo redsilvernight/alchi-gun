@@ -12,26 +12,24 @@ func _ready() -> void:
 	super()
 	state_machine = EnemyStateMachine.new(EnemyStateIdle.new(self, EnemyStateChase.new(self)))
 	sprite.play()
-	health_changed.connect(_on_health_changed)
-	died.connect(_on_death_animation)
 
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	if is_dead:
 		return
-	if not _process_pull(delta) and not _is_striking():
+	if not _process_pull(delta) and not _is_striking() and not _is_holding_ground():
 		state_machine.physics_process(delta)
 	_update_facing(velocity)
 
 func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
-	if not _is_striking():
+	if not _is_striking() and not _is_holding_ground():
 		super(safe_velocity)
 
 func _update_facing(direction: Vector2) -> void:
 	if _is_striking():
 		return
-	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("hit")) and sprite.is_playing():
+	if sprite.animation.begins_with("attack") and sprite.is_playing():
 		return
 	if direction.length() < 0.001:
 		return
@@ -42,6 +40,9 @@ func _update_facing(direction: Vector2) -> void:
 
 func _is_striking() -> bool:
 	return _strike != null and _strike.is_striking()
+
+func _is_holding_ground() -> bool:
+	return _strike != null and _strike.is_in_contact()
 
 func _update_target() -> void:
 	target = _closest_living_player()
@@ -59,18 +60,3 @@ func _play_attack_animation(direction: Vector2) -> void:
 	if direction.length() < 0.001:
 		return
 	sprite.play(StringName("attack-" + FacingDirection.label_for(direction)))
-
-func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
-	if lifepoint <= 0:
-		return
-	if sprite.animation.begins_with("attack") or _is_striking():
-		return
-	sprite.play(StringName("hit-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _on_death_animation() -> void:
-	sprite.play(StringName("death-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _die_and_free() -> void:
-	await sprite.animation_finished
-	if is_instance_valid(self):
-		queue_free()
