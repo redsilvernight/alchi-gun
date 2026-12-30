@@ -51,7 +51,7 @@ Branches aujourd'hui, avec les cles existantes : `zone_sfx` des quatre familles,
 ## Commandes
 - Planches : `python tools/sprites/vfx/make_fire.py [apercu.png]` (`make_ice.py`, `make_poison.py`, `make_electric.py`, `make_blast.py`), puis import Godot `--headless --path . --import` (reecrit `project.godot` : ne pas le commiter).
 - Donnees : `bash tools/tests/mixture_data_test.sh` (`reference` : recalcule les valeurs de main).
-- Reseau : `bash tools/tests/mixture_net_test.sh`
+- Reseau : `bash tools/tests/mixture_net_test.sh` (port 47829 ; ne pas le lancer dans deux worktrees a la fois)
 - Affichage, signatures et base commune : `bash tools/tests/mixture_visual_test.sh`
 - Performance : `bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf` ; premier tir : `first` ; alertes : `alert <dossier> [ingredient]` ; planche des signatures : `board <dossier> <type>` (0 feu, 1 glace, 2 poison, 3 electrique, 5 explosif) ; familles comparees : `compare <dossier>`
 - Capture : `bash tools/capture/gpu_lock.sh bash tools/capture/capture.sh sortie.gif mixture=huile_enflammee target=melee [zoom=2]`

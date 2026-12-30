@@ -2,7 +2,7 @@ extends Node
 
 # Usage : bash tools/tests/mixture_net_test.sh  (un hote, un client et un client tardif ENet dans scenes/game.tscn, sans interface)
 
-const PORT: int = 47823
+const PORT: int = 47829
 const TIMEOUT: float = 75.0
 const SHOTS_PER_MIXTURE: int = 4
 const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"]]
