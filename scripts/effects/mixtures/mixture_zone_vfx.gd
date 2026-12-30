@@ -4,10 +4,14 @@ extends Node2D
 const GROW_TIME: float = 0.22
 const FADE_TIME: float = 0.5
 const TONGUE_GROW_TIME: float = 0.09
-const BAND_COUNT: int = 3
+const MIN_BANDS: int = 3
+const MAX_BANDS: int = 6
+const BAND_HEIGHT: float = 60.0
+const CHARACTER_FOOT: float = 45.0
 const MAX_RIM: int = 18
 const MAX_INNER: int = 18
 const MAX_EMBERS: int = 12
+const MAX_HEAVY_EMBERS: int = 5
 const STATUS_INTERVAL: float = 0.25
 const DAMAGE_REFERENCE: float = 30.0
 const SFX_INTENSITY_RANGE_DB: float = 6.0
@@ -60,38 +64,37 @@ func _build() -> void:
 	_ground.setup(_signature, _radius, false)
 	_ground.position.y = -floor_anchor.position.y
 	floor_anchor.add_child(_ground)
-	for i in BAND_COUNT:
+	for i in clampi(roundi(_radius * 2.0 / BAND_HEIGHT), MIN_BANDS, MAX_BANDS):
 		var band := PixelSprites.new()
 		band.setup(_signature)
-		band.position.y = snappedf(_band_floor(i), PixelSprites.PIXEL)
 		add_child(band)
 		_bands.append(band)
+	for i in _bands.size():
+		var band_floor: float = -_radius + 2.0 * _radius * (i + 1) / _bands.size()
+		_bands[i].position.y = snappedf(maxf(band_floor - CHARACTER_FOOT, floor_anchor.position.y + PixelSprites.PIXEL), PixelSprites.PIXEL)
 	_place_tongues()
 	_refresh()
-
-func _band_floor(index: int) -> float:
-	return -_radius + 2.0 * _radius * (index + 1) / BAND_COUNT
 
 func _place_tongues() -> void:
 	match _signature.main_motif():
 		Ingredient.Motif.COULANT:
-			_place_rim(0.35)
-			for blob in _ground.blobs:
-				_add_tongue(Vector2(blob.x, blob.y + blob.z * 0.4), 1 if blob.z > 13.0 else 0)
-			for i in 4:
-				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * 0.24, randi_range(0, 1))
+			for i in range(0, _ground.blobs.size(), 2):
+				var blob: Vector3 = _ground.blobs[i]
+				_add_tongue(Vector2(blob.x, blob.y + blob.z * 0.4), 1 if i % 4 == 0 else 0)
+			for i in 2:
+				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * 0.22, 0)
 		Ingredient.Motif.DANSANT:
 			for i in 6:
 				var tongue := _add_tongue(Vector2.from_angle(TAU * i / 6.0) * _radius * (0.8 if i % 2 == 0 else 0.42), 1 if i % 2 == 0 else 0)
 				tongue.orbit_speed = 1.5 if i % 2 == 0 else -2.3
 		Ingredient.Motif.MASSIF:
-			_place_rim(0.45)
-			for i in 9:
-				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.4) / 9.0) * 0.78, 2 if i < 3 else 1)
+			_place_rim(0.3)
+			for i in 7:
+				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.6) / 7.0) * 0.78, 2 if i % 3 == 0 else 1)
 		_:
-			_place_rim(0.8)
-			for i in mini(roundi(_radius / 9.0), MAX_INNER):
-				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * sqrt(randf()) * 0.75, 1 if i % 3 == 0 else 0)
+			_place_rim(0.5)
+			for i in mini(roundi(_radius / 13.0), MAX_INNER):
+				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * sqrt(randf()) * 0.75, 1 if i % 4 == 0 else 0)
 
 func _place_rim(density: float) -> void:
 	var count: int = mini(roundi(TAU * _radius / 36.0 * density), MAX_RIM)
@@ -171,6 +174,8 @@ func _hop(tongue: Tongue, at_age: float) -> float:
 
 func _draw_embers() -> void:
 	var count: int = clampi(roundi(_radius / 12.0), 5, MAX_EMBERS)
+	if _signature.main_motif() != Ingredient.Motif.ECLATS:
+		count = mini(count, MAX_HEAVY_EMBERS)
 	for i in count:
 		var cycle: float = 0.9 + 0.13 * (i % 4)
 		var local_time: float = _age - i * 0.11
@@ -192,4 +197,4 @@ func _draw_at(sprite: StringName, frame: int, at: Vector2, foot_y: float) -> voi
 	band.add(sprite, frame, at - band.position)
 
 func _band_at(foot_y: float) -> PixelSprites:
-	return _bands[clampi(floori((foot_y + _radius) / (2.0 * _radius) * BAND_COUNT), 0, BAND_COUNT - 1)]
+	return _bands[clampi(floori((foot_y + _radius) / (2.0 * _radius) * _bands.size()), 0, _bands.size() - 1)]

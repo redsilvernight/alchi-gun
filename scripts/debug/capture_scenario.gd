@@ -48,10 +48,13 @@ func _play_enemy(enemy_name: String) -> void:
 	await get_tree().create_timer(1.8).timeout
 
 func _play_mixture(names: PackedStringArray, target_name: String) -> void:
-	for offset in [Vector2(270, 0), Vector2(255, -100), Vector2(265, 95)]:
+	for offset in [Vector2(180, 0), Vector2(165, -100), Vector2(175, 95)]:
 		var target := _spawn("enemy_" + target_name, offset, false)
 		target.max_lifepoint = 500.0
 		target.lifepoint = 500.0
+	$"../HazardPuddle".queue_free()
+	_player.global_position = CENTER + Vector2(-190, 0)
+	get_viewport().get_camera_2d().offset.x = 170.0
 	await get_tree().create_timer(1.0).timeout
 	var ingredients: Array[Ingredient] = []
 	for ingredient_name in names:
@@ -62,6 +65,6 @@ func _play_mixture(names: PackedStringArray, target_name: String) -> void:
 		"trajectory": Bullet.TrajectoryType.LINEAR, "shooter_id": 1,
 		"bounce_count": MixtureToEffect.extraire_bounce_count(mixture),
 		"impact_effect_data": MixtureToEffect.convertir(mixture).to_dict(),
-		"from_position": CENTER + Vector2(110, 0), "direction": Vector2.RIGHT,
+		"from_position": CENTER + Vector2(-80, 0), "direction": Vector2.RIGHT,
 	})
 	await get_tree().create_timer(4.0).timeout

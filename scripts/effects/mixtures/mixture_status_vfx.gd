@@ -72,8 +72,6 @@ func _draw_tongues(step: int) -> void:
 			size -= 1
 		if size >= 0:
 			add_standing(TONGUES[size], step + i * 3, TONGUE_SPOTS[i] * _body)
-		if is_massive and i % 2 == 0:
-			add(&"particle_4", i / 2, TONGUE_SPOTS[i] * _body + Vector2(0.0, 3.0))
 
 func _draw_wisps(step: int) -> void:
 	for i in 2:
@@ -90,4 +88,4 @@ func _draw_loose_particles() -> void:
 		var at := Vector2((i - 1) * _body.x * 0.36, -_body.y * (0.1 + 0.5 * ratio))
 		if signature.main_motif() == Ingredient.Motif.COULANT:
 			at.y = _body.y * (-0.2 + 0.7 * ratio * ratio)
-		add(StringName("particle_%d" % signature.motif_at(i)), int(ratio * 4.0), at)
+		add(StringName("particle_%d" % signature.motif_at(i)), 1 + int(ratio * 3.0), at)

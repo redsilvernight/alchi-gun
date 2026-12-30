@@ -30,8 +30,8 @@ func _make_blobs() -> void:
 	blobs.append(Vector3(0.0, 0.0, radius * 0.3))
 	var turn: float = randf() * TAU
 	for i in range(1, BLOB_COUNT):
-		var offset: Vector2 = Vector2.from_angle(turn + TAU * i / (BLOB_COUNT - 1)) * radius * randf_range(0.48, 0.78)
-		blobs.append(Vector3(offset.x, offset.y, radius * randf_range(0.09, 0.17)))
+		var offset: Vector2 = Vector2.from_angle(turn + TAU * (i + randf_range(-0.35, 0.35)) / (BLOB_COUNT - 1)) * radius * randf_range(0.42, 0.8)
+		blobs.append(Vector3(offset.x, offset.y, radius * randf_range(0.07, 0.19)))
 
 func _draw() -> void:
 	draw_rect(Rect2(-Vector2.ONE * radius, Vector2.ONE * radius * 2.0), Color.WHITE)

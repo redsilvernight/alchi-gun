@@ -62,7 +62,7 @@ func spawn_visual(tree: SceneTree, source_position: Vector2, _target: Node = nul
 		return
 	var signature: MixtureSignature = get_signature()
 	if signature.is_styled():
-		MixtureImpactVfx.play_impact(tree.current_scene, source_position, signature, radius)
+		MixtureImpactVfx.play_impact(tree.current_scene, source_position, signature, 0.0 if duration > 0.0 else radius)
 		MixtureZoneVfx.play_zone(tree.current_scene, source_position, signature, radius, duration, damage)
 		return
 	var vfx: Node2D = (load(AREA_VFX_SCENE) as PackedScene).instantiate()

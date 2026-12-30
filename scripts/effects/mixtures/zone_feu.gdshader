@@ -72,7 +72,7 @@ int oil(vec2 cell, float dither) {
 int wisps(vec2 cell, float depth, float angle, float dither) {
 	float arm = fract(angle * 3.0 + depth * 1.1 - age * 0.55);
 	if (arm < 0.16 * depth + 0.03) {
-		return arm < 0.05 ? 5 : 4;
+		return arm < 0.06 ? 9 : 4;
 	}
 	if (arm < 0.24 * depth + 0.05) {
 		return 2;
@@ -101,18 +101,18 @@ int lava(vec2 cell, float depth) {
 			}
 		}
 	}
-	float heat = 0.05 * sin(age * 2.5 - depth * 7.0) + 0.14 * smoothstep(0.55, 1.0, depth);
+	float heat = 0.04 * sin(age * 2.5 - depth * 7.0) + 0.1 * smoothstep(0.55, 1.0, depth);
 	float seam = second - nearest - heat;
-	if (seam < 0.05) {
+	if (seam < 0.02) {
 		return 5;
 	}
-	if (seam < 0.12) {
+	if (seam < 0.07) {
 		return 4;
 	}
-	if (seam < 0.19) {
+	if (seam < 0.13) {
 		return 3;
 	}
-	if (seam < 0.25) {
+	if (seam < 0.2) {
 		return 1;
 	}
 	return to_nearest.x + to_nearest.y > 0.18 ? 9 : 8;

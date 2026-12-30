@@ -142,11 +142,11 @@ def particle(motif, frame):
         if s > 2:
             img[o + s - 1, o:o + s] = 3
     elif motif == 1:
-        img = ball(10, 10, 5, 5.5, [4.2, 3.6, 3.0, 2.2][frame], [9, 8, 8])
+        img = ball(10, 10, 5, 5.5, [3.4, 3.0, 2.5, 1.9][frame], [9, 8, 8])
         img = outline(img)
         img[0 + frame // 2:3, 4:6] = 4
     elif motif == 2:
-        img = tongue(10, 10, frame / 4, [(0.5, 1.0, 0.38, 0.0)])
+        img = tongue(10, 10, frame / 4, [(0.48, 1.0, 0.3, 0.0)])
     else:
         img = ball(10, 10, 5, 5, [4.2, 3.9, 3.4, 2.8][frame], [9, 8, 8], 0.18, frame * 1.3)
         img = outline(img)

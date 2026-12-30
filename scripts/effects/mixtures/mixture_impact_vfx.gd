@@ -4,7 +4,7 @@ extends PixelSprites
 const DIRECT_HIT_RADIUS: float = 66.0
 const BURST_FRAME_TIME: float = 0.055
 const SHOCK_TIME: float = 0.2
-const PARTICLE_COUNT: int = 16
+const PARTICLE_COUNT: int = 12
 const ACCENT_COUNT: int = 6
 const MUZZLE_COUNT: int = 7
 const LIFETIME: float = 0.85
@@ -23,14 +23,16 @@ var _burst_visible: bool = false
 var _is_muzzle: bool = false
 var _shock: MixtureGround
 
-static func play_impact(parent: Node, at: Vector2, p_signature: MixtureSignature, radius: float) -> void:
+static func play_impact(parent: Node, at: Vector2, p_signature: MixtureSignature, shock_radius: float) -> void:
 	var vfx := _spawn(parent, at, p_signature)
 	vfx._burst_visible = true
-	vfx._shock = MixtureGround.new()
-	vfx._shock.setup(p_signature, radius, true)
-	vfx.add_child(vfx._shock)
-	for i in PARTICLE_COUNT:
-		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.7) / PARTICLE_COUNT), randf_range(90.0, 290.0), p_signature.motif_at(i))
+	if shock_radius > 0.0:
+		vfx._shock = MixtureGround.new()
+		vfx._shock.setup(p_signature, shock_radius, true)
+		vfx.add_child(vfx._shock)
+	var count: int = PARTICLE_COUNT / 2 if p_signature.main_motif() == Ingredient.Motif.DANSANT else PARTICLE_COUNT
+	for i in count:
+		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.7) / count), randf_range(150.0, 360.0), p_signature.motif_at(i))
 	vfx._refresh()
 
 static func play_accent(parent: Node, at: Vector2, p_signature: MixtureSignature) -> void:
@@ -61,9 +63,7 @@ func _throw(direction: Vector2, speed: float, motif: int) -> void:
 	particle.lift = randf_range(90.0, 190.0)
 	particle.life = randf_range(0.35, 0.6)
 	if motif == Ingredient.Motif.MASSIF:
-		particle.velocity *= 0.75
-		particle.lift *= 1.5
-		particle.life = randf_range(0.6, LIFETIME)
+		particle.life = randf_range(0.4, 0.65)
 	elif motif == Ingredient.Motif.DANSANT:
 		particle.velocity *= 0.5
 		particle.life = randf_range(0.5, LIFETIME)
@@ -90,7 +90,7 @@ func _refresh() -> void:
 		_shock.update(_age, 1.0 - pow(1.0 - ratio, 2.0), clampf(2.0 - _age / SHOCK_TIME, 0.0, 1.0))
 	if _burst_visible:
 		_draw_burst(step)
-	for i in _particles.size():
+	for i in _particles.size() if step > 0 or not _burst_visible else 0:
 		_draw_particle(_particles[i], i)
 	if _is_muzzle and step < 4:
 		add(&"star", step, Vector2.ZERO)
