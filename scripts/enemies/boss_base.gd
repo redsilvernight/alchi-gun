@@ -199,7 +199,7 @@ func _animate() -> void:
 
 func _flash_hit() -> void:
 	var player := _closest_living_player()
-	motion.hit(player.global_position.direction_to(global_position) if player != null else Vector2.ZERO, HIT_STRENGTH)
+	motion.hit(player.global_position.direction_to(global_position) if player != null else Vector2.ZERO, SpriteMotion.RECOIL_DISTANCE, HIT_STRENGTH)
 	if _hit_pose_age >= HIT_POSE_INTERVAL:
 		_hit_pose_age = 0.0
 

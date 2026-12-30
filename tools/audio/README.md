@@ -45,3 +45,14 @@ Le script génère les fichiers audio suivants dans le dossier `wav` :
 - `impact_area_glace_grip.wav`
 
 Chaque fichier est un fichier audio WAV mono, à 44100 Hz, avec un niveau RMS spécifique selon le type d'effet.
+
+## Sons de la refonte (gen_refonte_sfx.py)
+
+Brute, Athanor et feu. Demande `numpy` et `ffmpeg`. Ecrit directement les `.ogg` dans `assets/audio/sfx/`, puis controle cretes, attaques, fins et raccord de boucle.
+
+```bash
+python tools/audio/gen_refonte_sfx.py <dossier temporaire> [cle ...]
+python tools/audio/gen_refonte_sfx.py --check
+```
+
+Moments d'appel et niveaux : `docs/refonte_visuelle/SONS.md`.

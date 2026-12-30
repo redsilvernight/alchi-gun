@@ -17,7 +17,7 @@ Référence validée : `Infos/refonte_pixel/melee_avant_apres.gif` (local, check
 | Retour | 0,25 à 0,45 s | retour par paliers à la pose de repos |
 
 - Dégâts décidés par le serveur, à la fin de la frappe, seulement si la cible est encore dans la zone annoncée.
-- Coup reçu : recul de 6 à 10 px, flash blanc puis rouge, écrasement ; ne coupe jamais une attaque annoncée.
+- Coup reçu : recul de 6 à 10 px, flash blanc, écrasement, sans rouge (réservé à l'alerte ; seul le héros passe du blanc au rouge) ; ne coupe jamais une attaque annoncée.
 - Mort : le corps de la créature elle-même se brise en morceaux de ses propres pixels. Pas d'image d'un autre corps.
 - Apparition : montée étirée depuis le sol, poussière, tassement.
 

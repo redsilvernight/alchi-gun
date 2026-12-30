@@ -10,6 +10,7 @@ const DASH_INVULN_DURATION: float = 0.22
 const DASH_TRAIL_INTERVAL: float = 0.03
 const DASH_TRAIL_FADE_DURATION: float = 0.18
 const LOW_HEALTH_RATIO: float = 0.3
+const HIT_RECOIL_DISTANCE: float = 16.0
 @export var hud_scene: PackedScene = preload("res://scenes/HUD/hud.tscn")
 @export var inventory_screen_scene: PackedScene = preload("res://scenes/ui/inventory_screen.tscn")
 @export var alchemy_crafting_scene: PackedScene = preload("res://scenes/ui/alchemy_crafting.tscn")
@@ -21,6 +22,7 @@ const LOW_HEALTH_RATIO: float = 0.3
 @onready var inventory: Inventory = $Inventory
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var sprite: AnimatedSprite2D = $Sprite2D
+@onready var _motion := SpriteMotion.new(sprite, SpriteMotion.FLASH_RED)
 @onready var _light: PointLight2D = $PlayerLight
 @onready var water_fire_indicator: PlayerFireIndicator = $WaterFireIndicator
 @onready var mixture_fire_indicator: PlayerFireIndicator = $MixtureFireIndicator
@@ -54,6 +56,7 @@ func _ready() -> void:
 	super()
 	_last_known_lifepoint = max_lifepoint
 	add_to_group("Players")
+	add_child(_motion)
 	_camera_controller = PlayerCameraController.new(player_camera)
 	_spectator = PlayerSpectator.new(self, player_camera)
 	_light.visible = Settings.dynamic_lighting
@@ -481,6 +484,16 @@ func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
 	if sprite.animation.begins_with("attack"):
 		return
 	sprite.play(StringName("hit-" + FacingDirection.label_for(last_aim_direction)))
+
+func _flash_hit() -> void:
+	var push := Vector2.ZERO
+	var closest_distance := INF
+	for enemy: Node2D in get_tree().get_nodes_in_group("Enemies"):
+		var distance := global_position.distance_squared_to(enemy.global_position)
+		if not enemy.is_dead and distance < closest_distance:
+			closest_distance = distance
+			push = enemy.global_position.direction_to(global_position)
+	_motion.hit(push, HIT_RECOIL_DISTANCE)
 
 func _maybe_warn_low_health(previous_lifepoint: float, lifepoint: float) -> void:
 	if max_lifepoint <= 0.0:

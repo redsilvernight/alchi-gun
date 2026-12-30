@@ -196,7 +196,7 @@ func _break_open() -> void:
 
 func _charge_tick() -> void:
 	if floori(_action_time / GHOST_INTERVAL) != floori(_previous_time / GHOST_INTERVAL):
-		MeleeStrikeVfx.trail(_sprite, get_parent(), AthanorVfx.TRAIL)
+		MeleeStrikeVfx.trail(_sprite, get_parent(), Vector2.ZERO, 1.0, AthanorVfx.TRAIL)
 		MeleeStrikeVfx.dust(get_parent(), ground_position())
 	if multiplayer.is_server():
 		global_position = _charge_start.move_toward(_charge_end, charge_speed * _action_time)

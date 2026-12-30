@@ -1,9 +1,9 @@
 class_name MeleeStrikeVfx
 extends RefCounted
 
-const TRAIL_COLOR := Color(0.72, 0.68, 0.86)
-const TRAIL_ALPHA := 0.45
-const TRAIL_FADE := 0.18
+const TRAIL_COLOR := Color(0.27, 0.13, 0.46)
+const TRAIL_ALPHA := 0.85
+const TRAIL_FADE := 0.24
 const SLASH_COLOR := Color(1.0, 0.97, 0.88)
 const SLASH_FADE_COLOR := Color(1.0, 0.55, 0.3)
 const OUTLINE_COLOR := Color(0.24, 0.12, 0.12)
@@ -16,16 +16,16 @@ const WARNING_COLOR := Color(1.0, 0.3, 0.2)
 const GROUND_RATIO := 0.6
 const SHAKE_RANGE := 600.0
 
-static func trail(sprite: AnimatedSprite2D, parent: Node, color := TRAIL_COLOR) -> void:
+static func trail(sprite: AnimatedSprite2D, parent: Node, offset: Vector2, strength: float, color := TRAIL_COLOR) -> void:
 	var ghost := Sprite2D.new()
 	ghost.texture = SpriteMotion.current_texture(sprite)
 	ghost.texture_filter = sprite.texture_filter
 	ghost.material = SpriteMotion.flat_material(color)
-	ghost.modulate.a = TRAIL_ALPHA
+	ghost.modulate.a = TRAIL_ALPHA * strength
+	ghost.z_index = PixelEffect.BELOW
 	parent.add_child(ghost)
-	parent.move_child(ghost, 0)
 	ghost.global_transform = sprite.global_transform
-	ghost.global_position.y -= 1.0
+	ghost.global_position += offset
 	var tween := ghost.create_tween()
 	tween.tween_property(ghost, "modulate:a", 0.0, TRAIL_FADE)
 	tween.tween_callback(ghost.queue_free)
@@ -48,10 +48,8 @@ static func ground_slam(parent: Node, position: Vector2, radius: float) -> void:
 			player.shake_camera(7.0, 0.24)
 
 static func flash(target: CanvasItem) -> void:
-	var tween := target.create_tween()
 	target.modulate = Color(3.0, 3.0, 3.0)
-	tween.tween_property(target, "modulate", Color(1.6, 0.4, 0.4), 0.08).set_delay(0.06)
-	tween.tween_property(target, "modulate", Color.WHITE, 0.14)
+	target.create_tween().tween_property(target, "modulate", Color.WHITE, 0.14).set_delay(0.06)
 
 static func _paint_slash(effect: PixelEffect, progress: float, angle: float) -> void:
 	var is_fresh := progress < 0.55

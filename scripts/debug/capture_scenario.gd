@@ -1,8 +1,9 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute | mixture=braise,huile_enflammee
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] | mixture=braise,huile_enflammee
 
 const CENTER := Vector2(672, 520)
+const SIDES := {"est": Vector2.RIGHT, "ouest": Vector2.LEFT, "nord": Vector2.UP, "sud": Vector2.DOWN}
 
 func _ready() -> void:
 	super()
@@ -16,7 +17,7 @@ func _ready() -> void:
 	if options.get("enemy", "") == "boss_01":
 		await _play_boss(options["enemy"])
 	elif options.has("enemy"):
-		await _play_enemy(options["enemy"])
+		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")])
 	elif options.has("mixture"):
 		await _play_mixture(options["mixture"].split(","))
 	get_tree().quit()
@@ -35,9 +36,9 @@ func _spawn(scene_name: String, offset: Vector2, active: bool) -> EnemyBase:
 	enemy.active = active
 	return enemy
 
-func _play_enemy(enemy_name: String) -> void:
+func _play_enemy(enemy_name: String, side: Vector2) -> void:
 	var scene_name := enemy_name if enemy_name.begins_with("boss") else "enemy_" + enemy_name
-	var enemy := _spawn(scene_name, Vector2(200, 0), false)
+	var enemy := _spawn(scene_name, side * 200.0, false)
 	await get_tree().create_timer(1.0).timeout
 	enemy.active = true
 	await get_tree().create_timer(4.0).timeout
@@ -117,6 +118,6 @@ func _play_mixture(names: PackedStringArray) -> void:
 		"trajectory": Bullet.TrajectoryType.LINEAR, "shooter_id": 1,
 		"bounce_count": MixtureToEffect.extraire_bounce_count(mixture),
 		"impact_effect_data": MixtureToEffect.convertir(mixture).to_dict(),
-		"from_position": CENTER + Vector2(40, 0), "direction": Vector2.RIGHT,
+		"from_position": CENTER + Vector2(110, 0), "direction": Vector2.RIGHT,
 	})
 	await get_tree().create_timer(4.0).timeout
