@@ -9,6 +9,7 @@ uniform float progress = 0.0;
 uniform float clock = 0.0;
 uniform float cooling = 0.0;
 uniform bool active = false;
+uniform bool acid = false;
 
 const vec3 OUTLINE = vec3(0.24, 0.12, 0.12);
 const vec3 WARNING = vec3(1.0, 0.3, 0.2);
@@ -16,6 +17,10 @@ const vec3 CRUST = vec3(0.2, 0.1, 0.1);
 const vec3 EMBER = vec3(0.78, 0.2, 0.08);
 const vec3 LAVA = vec3(1.0, 0.45, 0.1);
 const vec3 CORE = vec3(1.0, 0.82, 0.36);
+const vec3 ACID_DEEP = vec3(0.07, 0.19, 0.12);
+const vec3 ACID_BODY = vec3(0.14, 0.34, 0.17);
+const vec3 ACID_LIGHT = vec3(0.26, 0.52, 0.22);
+const vec3 ACID_RIM = vec3(0.66, 0.84, 0.35);
 
 varying vec2 local;
 varying vec2 world;
@@ -42,6 +47,19 @@ float depth(vec2 cell) {
 bool is_rim(vec2 cell, float width) {
 	return depth(cell + vec2(width, 0.0)) < 0.0 || depth(cell - vec2(width, 0.0)) < 0.0
 		|| depth(cell + vec2(0.0, width)) < 0.0 || depth(cell - vec2(0.0, width)) < 0.0;
+}
+
+vec3 acid_color(vec2 cell, vec2 at) {
+	float swirl = noise(at * vec2(0.02, 0.034) + vec2(floor(clock * 6.0) * 0.03, 0.0));
+	vec3 color = swirl > 0.6 ? ACID_LIGHT : (swirl > 0.36 ? ACID_BODY : ACID_DEEP);
+	vec2 bubble = floor(at / vec2(26.0, 18.2));
+	vec2 center = (bubble + 0.3 + 0.4 * vec2(hash(bubble), hash(bubble + 7.0))) * vec2(26.0, 18.2);
+	float age = fract(clock * 0.9 + hash(bubble + 3.0));
+	float ring = distance(at, center) - 9.0 * age;
+	if (hash(bubble + 11.0) > 0.45 && age < 0.85 && abs(ring) < block * 0.7) {
+		color = ACID_RIM;
+	}
+	return is_rim(cell, block) ? ACID_DEEP : (is_rim(cell, block * 2.0) ? ACID_RIM : color);
 }
 
 void vertex() {
@@ -85,8 +103,11 @@ void fragment() {
 		} else if (is_rim(cell, block * 3.0)) {
 			color.rgb = CORE;
 		}
+		if (acid) {
+			color.rgb = acid_color(cell, (floor(world / block) + 0.5) * block);
+		}
 		if (cooling > 0.0) {
-			color.rgb = mix(CRUST, EMBER, step(cooling, 0.3) * step(0.55, heat));
+			color.rgb = acid ? color.rgb : mix(CRUST, EMBER, step(cooling, 0.3) * step(0.55, heat));
 			color.a = step(cooling, hash(big_cell));
 		}
 	}

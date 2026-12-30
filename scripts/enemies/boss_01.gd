@@ -1,10 +1,7 @@
 extends BossBase
 
 const PIXEL_SCALE := 2.6
-const WALL_MASK := 92
 const PASSABLE_ACTIONS: Array[StringName] = [&"charge", &"charge_recover", &"stunned", &"spit_windup", &"spit"]
-const WALL_CLEARANCE := 4.0
-const ROOM_MARGIN := 110.0
 const MOUTH_OPEN: Dictionary[String, Vector2] = {
 	"east": Vector2(51, -12), "south-east": Vector2(38, 0), "south": Vector2(0, 8), "south-west": Vector2(-38, 0),
 	"west": Vector2(-51, -12), "north-west": Vector2(-38, -41), "north": Vector2(0, -50), "north-east": Vector2(38, -41),
@@ -17,7 +14,6 @@ const SPIT_DURATION := 0.43
 const SPIT_RELEASE_TIME := 0.07
 const COLLAPSE_TIME := 0.6
 const GHOST_INTERVAL := 0.05
-const WARNING_TINT := Color(1.0, 0.3, 0.2, 0.7)
 
 @export_group("Charge")
 @export var charge_damage := 12.0
@@ -101,12 +97,6 @@ func _attack() -> void:
 	_start(&"charge_windup", windup, facing)
 	_rpc_zone.rpc(ground_position(), _charge_end + GROUND_OFFSET, charge_radius, windup + travel.length() / charge_speed, 0.0, 0.0, 0.0)
 
-func _clear_travel(travel: Vector2) -> Vector2:
-	var query := _body_query(WALL_MASK)
-	query.motion = travel
-	var free_ratio := get_world_2d().direct_space_state.cast_motion(query)[0]
-	return travel if free_ratio >= 1.0 else travel.limit_length(maxf(0.0, travel.length() * free_ratio - WALL_CLEARANCE))
-
 func _start_charge() -> void:
 	var from := global_position + GROUND_OFFSET
 	var duration := _charge_start.distance_to(_charge_end) / charge_speed
@@ -167,17 +157,13 @@ func _on_action_tick() -> void:
 				_shake(4.0, 0.12)
 				AthanorVfx.embers(get_parent(), _mouth_position(), facing, 10, 320.0, 35.0)
 				if multiplayer.is_server():
-					_rpc_embers.rpc(_landing_points(), ember_damage * _damage_multiplier)
+					_rpc_embers.rpc(_landing_points(ember_count_by_phase[phase - 1]), ember_damage * _damage_multiplier)
 		&"stunned":
 			if _passed(0.3) or _passed(0.7):
 				AthanorVfx.smoke(get_parent(), global_position + CHIMNEY * Vector2(1.0, 0.7), 1.1)
 		&"phase2", &"phase3":
 			if _passed(PHASE_BREAK_TIME):
 				_break_open()
-
-func _warn_with_tint() -> void:
-	var progress := _action_time / _action_duration
-	motion.set_tint(WARNING_TINT if progress > 0.6 and progress < 0.85 and int(_action_time * 20.0) % 2 == 0 else Color.TRANSPARENT)
 
 func _roar() -> void:
 	AthanorVfx.roar(get_parent(), global_position + Vector2(0.0, -40.0))
@@ -204,26 +190,6 @@ func _charge_tick() -> void:
 
 func _mouth_position() -> Vector2:
 	return ground_position() + MOUTH_OPEN[FacingDirection.label_for(facing)] * PIXEL_SCALE
-
-func _landing_points() -> PackedVector2Array:
-	var points := PackedVector2Array()
-	for player: Node2D in get_tree().get_nodes_in_group("Players"):
-		if not player.is_dead:
-			points.append(player.global_position + GROUND_OFFSET)
-	if points.is_empty():
-		return points
-	var center := points[0]
-	var extra := maxi(0, ember_count_by_phase[phase - 1] - points.size())
-	var start_angle := randf() * TAU
-	for i in extra:
-		var ring := Vector2.from_angle(start_angle + TAU * i / extra) * randf_range(165.0, 230.0)
-		points.append(_inside_room(center + ring * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO + 0.15)))
-	return points
-
-func _inside_room(point: Vector2) -> Vector2:
-	var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
-	var corner := (global_position / room_size).floor() * room_size
-	return point.clamp(corner + Vector2.ONE * ROOM_MARGIN, corner + room_size - Vector2.ONE * ROOM_MARGIN)
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_embers(points: PackedVector2Array, damage: float) -> void:

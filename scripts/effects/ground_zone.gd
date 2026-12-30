@@ -37,6 +37,9 @@ static func spawn(parent: Node, from: Vector2, to: Vector2, radius: float, warni
 	zone._update_shader()
 	return zone
 
+func set_acid(is_acid: bool) -> void:
+	_material.set_shader_parameter("acid", is_acid)
+
 static func covers(point: Vector2, from: Vector2, to: Vector2, radius: float) -> bool:
 	var flatten := Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO)
 	var local := (point - from) / flatten
