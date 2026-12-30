@@ -21,6 +21,8 @@
 - 2026-12-30, L'Athanor accepté (`0a30587`). Fusion dans la branche commune différée : sa branche contient le Feu, refusé en première review (alertes cachées sous les zones, ennemis illisibles, signatures trop proches, base incomplète). Les deux entreront ensemble.
 - 2026-12-30, lot témoin accepté et fusionné (`cd30750`). Sept tests de `tools/tests` verts sur la branche commune (lancés ensemble, `boss_athanor_test` prend environ 3 min). Grande flamme de lave réduite (taille 2 → 1) sur avis du reviewer.
 - 2026-12-30, suite prévue : ennemis (`refonte-ennemis`), La Cornue, 7 familles, Ouroboros, décors et UI. Deux agents au plus à la fois pour ménager le quota ; captures par le verrou GPU.
+- 2026-12-31, marches et attaques acceptées par le reviewer (`584e96b`), fusionnées dans la branche commune. Corrigé ensuite : plus de frappe dans le dos, projectile ennemi ambre au lieu du rouge d'alerte, test réseau dont l'hôte se coupait trop tôt. Reste : gonflement du diviseur (0,5 s) non montré au client tardif, massue du swarm de face, GIF à refilmer.
+- 2026-12-31, bomber, phantom et swift ne blessaient jamais (signal cassé sur main) ; ils infligent 12, 5 et 3, les valeurs déjà présentes dans leurs données. À confirmer par l'humain en jouant.
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
