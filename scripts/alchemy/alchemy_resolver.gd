@@ -22,6 +22,9 @@ static func resoudre(ingredients: Array[Ingredient]) -> Mixture:
 		effet.degats += ingredient.degats_base
 		effet.duree += ingredient.duree_base
 		effet.zone += ingredient.zone_base
+		var id: String = ingredient.get_id()
+		if id != "" and not effet.ingredients.has(id):
+			effet.ingredients.append(id)
 
 	var total: int = ingredients.size()
 	for type in effets_par_type.keys():

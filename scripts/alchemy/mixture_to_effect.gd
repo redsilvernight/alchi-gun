@@ -10,10 +10,13 @@ static func convertir(mixture: Mixture) -> ImpactEffect:
 		if type == Ingredient.TypeAlchimie.REBOND:
 			continue
 		var effet_par_type: Mixture.EffetParType = mixture.get_effet(type)
-		effets.append(_creer_impact(type, effet_par_type))
+		var effet: ImpactEffect = _creer_impact(type, effet_par_type)
+		effet.ingredients = effet_par_type.ingredients
+		effets.append(effet)
 
 	var composite := ImpactComposite.new()
 	composite.effets = effets
+	composite.type_dominant = mixture.type_dominant
 
 	return composite
 

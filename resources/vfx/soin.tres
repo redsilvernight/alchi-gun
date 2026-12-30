@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="MixtureFamilyStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/mixtures/mixture_family_style.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+palette = PackedColorArray(0, 0, 0, 0, 0.200, 0.071, 0.122, 1, 0.612, 0.184, 0.333, 1, 0.910, 0.400, 0.561, 1, 0.498, 0.839, 0.416, 1, 0.776, 0.961, 0.604, 1, 1.000, 0.957, 0.965, 1, 0.416, 0.333, 0.376, 1)
