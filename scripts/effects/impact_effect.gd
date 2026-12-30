@@ -6,8 +6,26 @@ var ingredients: PackedStringArray = []
 func apply(_target: Node, _source_position: Vector2, _shooter_id: int = 0) -> void:
 	pass
 
-func spawn_visual(_tree: SceneTree, _source_position: Vector2, _target: Node = null) -> void:
-	pass
+func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
+	var signature: MixtureSignature = get_signature()
+	if tree == null or tree.current_scene == null or not signature.is_styled():
+		return
+	var radius: float = get_radius()
+	var duration: float = get_visual_duration()
+	var shock_radius: float = MixtureImpactVfx.DIRECT_HIT_RADIUS
+	if radius > 0.0:
+		shock_radius = 0.0 if duration > 0.0 else radius
+	MixtureImpactVfx.play_impact(tree.current_scene, source_position, signature, shock_radius)
+	if radius > 0.0:
+		MixtureZoneVfx.play_zone(tree.current_scene, source_position, signature, radius, duration, get("damage") if "damage" in self else 0.0)
+	else:
+		MixtureStatusVfx.attach(target, signature, duration)
+
+func get_radius() -> float:
+	return get("radius") if "radius" in self else 0.0
+
+func get_visual_duration() -> float:
+	return get("duration") if "duration" in self else 0.0
 
 func get_type_alchimie() -> int:
 	return -1
@@ -16,7 +34,8 @@ func get_signature() -> MixtureSignature:
 	return MixtureSignature.of(get_type_alchimie(), ingredients)
 
 func get_impact_sfx() -> String:
-	return ""
+	var style: MixtureFamilyStyle = get_signature().style
+	return style.impact_sfx if style != null and get_radius() <= 0.0 else ""
 
 func spawn_projectile_visual(bullet: Bullet) -> void:
 	MixtureProjectileVfx.attach(bullet, get_signature(), [])

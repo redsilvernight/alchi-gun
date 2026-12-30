@@ -20,6 +20,19 @@ enum Motif {
 	MASSIF
 }
 
+enum Particule {
+	AUTO,
+	ECLAT,
+	GOUTTE,
+	FLAMME,
+	ROCHE,
+	ECHARDE,
+	FLOCON,
+	BULLE,
+	ETOILE,
+	PLAQUE
+}
+
 const DIR: String = "res://resources/Ingredients/"
 
 @export var nom: String = ""
@@ -32,6 +45,7 @@ const DIR: String = "res://resources/Ingredients/"
 
 @export_group("Signature")
 @export var motif: Motif = Motif.AUTO
+@export var particule: Particule = Particule.AUTO
 @export var couleur_matiere: Color = Color.TRANSPARENT
 @export var hauteur_son: float = 0.0
 

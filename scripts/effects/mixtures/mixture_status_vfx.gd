@@ -4,9 +4,8 @@ extends PixelSprites
 const FADE_TIME: float = 0.45
 const WIDE_BODY: float = 60.0
 const DEFAULT_BODY: Vector2 = Vector2(48.0, 96.0)
-const TONGUE_SPOTS: Array[Vector2] = [
-	Vector2(-0.42, 0.42), Vector2(0.44, 0.4), Vector2(0.05, 0.5), Vector2(-0.36, -0.02), Vector2(0.38, -0.08),
-]
+const EDGE_GAP: float = 10.0
+const WISP_GAP: float = 27.0
 
 var _target: Node2D
 var _body: Vector2 = DEFAULT_BODY
@@ -41,7 +40,6 @@ func _stop_loop() -> void:
 		_loop = null
 
 func _measure_body() -> void:
-	z_index = 1
 	scale = Vector2.ONE / _target.global_scale
 	var shape: CollisionShape2D = _target.get_node_or_null("Hurtbox/CollisionShape2D")
 	if shape != null and shape.shape != null:
@@ -75,25 +73,44 @@ func _is_fading() -> bool:
 
 func _draw_accents() -> void:
 	for i in 4:
-		add_accent(TONGUE_SPOTS[i] * _body, 1.0 + _remaining / FADE_TIME)
+		add_accent(_edge_spot(i), 1.0 + _remaining / FADE_TIME)
+
+# Autour du corps, jamais dessus : pieds, au-dessus de la tete, puis bords.
+func _edge_spot(index: int) -> Vector2:
+	var side: float = _body.x * 0.5 + EDGE_GAP
+	match index:
+		0:
+			return Vector2(-side, _body.y * 0.5)
+		1:
+			return Vector2(side, _body.y * 0.5)
+		2:
+			return Vector2(0.0, -_body.y * 0.5)
+		3:
+			return Vector2(-side, _body.y * 0.05)
+		_:
+			return Vector2(side, -_body.y * 0.05)
 
 func _draw_tongues(step: int) -> void:
 	var is_massive: bool = signature.main_motif() == Ingredient.Motif.MASSIF
-	for i in TONGUE_SPOTS.size():
-		var size: int = 1 if _body.x >= WIDE_BODY and (i < 3 or is_massive) else 0
-		if _is_fading() or _age < i * 0.05:
-			size -= 1
-		if size >= 0:
-			add_standing(TONGUES[size], step + i * 3, TONGUE_SPOTS[i] * _body)
-		elif _is_fading():
+	for i in 5:
+		var spot: Vector2 = _edge_spot(i)
+		if _is_fading():
 			var fade: float = -_remaining / FADE_TIME
-			add(&"puff", 2 + int(fade * 4.0), TONGUE_SPOTS[i] * _body - Vector2(0.0, 12.0 + fade * 40.0))
+			add(&"puff", 2 + int(fade * 4.0), spot - Vector2(0.0, 12.0 + fade * 40.0))
+		elif _age < i * 0.05:
+			continue
+		elif i < 2 and is_massive and _body.x >= WIDE_BODY:
+			add_standing(&"tongue_m", step + i * 3, spot)
+		elif i < 2 or _body.x >= WIDE_BODY:
+			add_standing(&"tongue_s", step + i * 3, spot)
+		else:
+			add_standing(&"particle_3", step + i, spot)
 
 func _draw_wisps(step: int) -> void:
 	for i in 2:
-		var turn: float = _age * 4.2 + PI * i
-		var at := Vector2(cos(turn) * (_body.x * 0.5 + 12.0), sin(turn) * 12.0 - _body.y * (0.12 + 0.2 * i))
-		add(&"puff", 3, at - Vector2(-sin(turn), 0.0) * 21.0)
+		var side: float = (_body.x * 0.5 + WISP_GAP) * (1.0 if i == 0 else -1.0)
+		var at := Vector2(side, sin(_age * 4.2 + PI * i) * _body.y * 0.35)
+		add(&"puff", 3, at + Vector2(0.0, -cos(_age * 4.2 + PI * i) * 21.0))
 		add(&"particle_3" if _is_fading() else &"body_3", step + i, at)
 
 func _draw_loose_particles() -> void:
@@ -101,7 +118,9 @@ func _draw_loose_particles() -> void:
 		return
 	for i in 3:
 		var ratio: float = fmod(_age * 1.3 + i * 0.37, 1.0)
-		var at := Vector2((i - 1) * _body.x * 0.36, -_body.y * (0.1 + 0.5 * ratio))
-		if signature.main_motif() == Ingredient.Motif.COULANT:
-			at.y = _body.y * (-0.2 + 0.7 * ratio * ratio)
-		add(StringName("particle_%d" % signature.motif_at(i)), 1 + int(ratio * 3.0), at)
+		var at := Vector2((i - 1) * (_body.x * 0.5 + EDGE_GAP), _body.y * (0.2 - 0.6 * ratio))
+		if i == 1:
+			at.y = -_body.y * 0.5 - EDGE_GAP - 40.0 * ratio
+		elif signature.main_motif() == Ingredient.Motif.COULANT:
+			at.y = _body.y * (-0.3 + 0.8 * ratio * ratio)
+		add(signature.particle_at(i), 1 + int(ratio * 3.0), at)

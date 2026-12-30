@@ -98,13 +98,22 @@ func _rpc_equip(part_path: String) -> void:
 
 func set_mixture_ingredients_networked(ingredient_paths: Array[String]) -> void:
 	if is_inside_tree():
-		_rpc_set_mixture_ingredients.rpc(ingredient_paths, mixture_impact_effect.to_dict() if mixture_impact_effect != null else {})
+		_rpc_set_mixture_ingredients.rpc(ingredient_paths, _mixture_effect_data())
 	else:
 		mixture_ingredient_paths = ingredient_paths
 		mixture_changed.emit(ingredient_paths)
 
+func send_mixture_to(peer_id: int) -> void:
+	if not mixture_ingredient_paths.is_empty():
+		_rpc_set_mixture_ingredients.rpc_id(peer_id, mixture_ingredient_paths, _mixture_effect_data())
+
+func _mixture_effect_data() -> Dictionary:
+	return mixture_impact_effect.to_dict() if mixture_impact_effect != null else {}
+
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_set_mixture_ingredients(ingredient_paths: Array[String], effect_data: Dictionary) -> void:
+	if multiplayer.get_remote_sender_id() > 1:
+		return
 	if not multiplayer.is_server():
 		mixture_impact_effect = ImpactEffect.from_dict(effect_data)
 	mixture_ingredient_paths = ingredient_paths

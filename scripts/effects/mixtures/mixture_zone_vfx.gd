@@ -39,7 +39,8 @@ var _tongues: Array[Tongue] = []
 static func play_zone(parent: Node, at: Vector2, signature: MixtureSignature, radius: float, duration: float, damage: float) -> void:
 	var intensity: float = clampf(damage / DAMAGE_REFERENCE, 0.25, 1.0)
 	var volume_db: float = -SFX_INTENSITY_RANGE_DB * (1.0 - intensity)
-	AudioManager.play_sfx_at(signature.style.zone_sfx, at, volume_db, signature.pitch)
+	if signature.style.zone_sfx != "":
+		AudioManager.play_sfx_at(signature.style.zone_sfx, at, volume_db, signature.pitch)
 	if duration <= 0.0:
 		return
 	var zone := MixtureZoneVfx.new()
@@ -51,19 +52,12 @@ static func play_zone(parent: Node, at: Vector2, signature: MixtureSignature, ra
 	zone.global_position = at.snappedf(PixelSprites.PIXEL)
 	zone._build()
 
-static func floor_sort_offset(at: Vector2, radius: float) -> float:
-	var room_top: float = floorf(at.y / Room.ROOM_HEIGHT_PX) * Room.ROOM_HEIGHT_PX
-	return maxf(at.y - radius, room_top + 1.0) - at.y
-
 func _build() -> void:
 	y_sort_enabled = true
-	var floor_anchor := Node2D.new()
-	floor_anchor.position.y = floor_sort_offset(global_position, _radius)
-	add_child(floor_anchor)
 	_ground = MixtureGround.new()
 	_ground.setup(_signature, _radius, false)
-	_ground.position.y = -floor_anchor.position.y
-	floor_anchor.add_child(_ground)
+	_ground.z_index = MixtureGround.LAYER
+	add_child(_ground)
 	for i in clampi(roundi(_radius * 2.0 / BAND_HEIGHT), MIN_BANDS, MAX_BANDS):
 		var band := PixelSprites.new()
 		band.setup(_signature)
@@ -71,7 +65,7 @@ func _build() -> void:
 		_bands.append(band)
 	for i in _bands.size():
 		var band_floor: float = -_radius + 2.0 * _radius * (i + 1) / _bands.size()
-		_bands[i].position.y = snappedf(maxf(band_floor - CHARACTER_FOOT, floor_anchor.position.y + PixelSprites.PIXEL), PixelSprites.PIXEL)
+		_bands[i].position.y = snappedf(band_floor - CHARACTER_FOOT, PixelSprites.PIXEL)
 	_place_tongues()
 	_refresh()
 
@@ -190,7 +184,7 @@ func _draw_embers() -> void:
 			at = foot + Vector2((i % 3 - 1) * 26.0 * ratio, -sin(ratio * PI) * 48.0)
 		elif motif == Ingredient.Motif.COULANT:
 			at = foot + Vector2((i % 3 - 1) * 14.0 * ratio, -sin(ratio * PI) * 26.0)
-		_draw_at(StringName("particle_%d" % motif), int(ratio * 4.0), at, foot.y)
+		_draw_at(_signature.particle_at(i), int(ratio * 4.0), at, foot.y)
 
 func _draw_at(sprite: StringName, frame: int, at: Vector2, foot_y: float) -> void:
 	var band: PixelSprites = _band_at(foot_y)

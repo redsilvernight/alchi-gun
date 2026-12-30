@@ -1,11 +1,12 @@
 extends Node
 
-# Usage : bash tools/tests/mixture_net_test.sh  (un hote et un client ENet dans scenes/game.tscn, sans interface)
+# Usage : bash tools/tests/mixture_net_test.sh  (un hote, un client et un client tardif ENet dans scenes/game.tscn, sans interface)
 
 const PORT: int = 47823
 const TIMEOUT: float = 45.0
 const SHOTS_PER_MIXTURE: int = 4
 const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"]]
+const RECIPE: Array[String] = ["res://resources/Ingredients/braise.tres"]
 const ENEMY: Dictionary = {"scene_path": "res://scenes/enemies/enemy_melee.tscn", "position": Vector2(930, 480)}
 
 var _game: Node
@@ -20,6 +21,9 @@ var _announced_events: Dictionary = {}
 func _ready() -> void:
 	var is_host: bool = OS.get_cmdline_user_args().has("host")
 	_game = (load("res://scenes/game.tscn") as PackedScene).instantiate()
+	var is_late: bool = OS.get_cmdline_user_args().has("late")
+	if is_late:
+		await get_tree().create_timer(12.0).timeout
 	var peer := ENetMultiplayerPeer.new()
 	if is_host:
 		peer.create_server(PORT)
@@ -27,14 +31,19 @@ func _ready() -> void:
 		peer.create_client("127.0.0.1", PORT)
 	multiplayer.multiplayer_peer = peer
 	await (multiplayer.peer_connected if is_host else multiplayer.connected_to_server)
-	if not is_host:
-		await get_tree().create_timer(0.5).timeout
-	get_tree().root.add_child.call_deferred(_game)
-	await _game.ready
+	if is_late:
+		get_tree().root.add_child(_game)
+	else:
+		if not is_host:
+			await get_tree().create_timer(0.5).timeout
+		get_tree().root.add_child.call_deferred(_game)
+		await _game.ready
 	get_tree().current_scene = _game
 	_game.child_entered_tree.connect(_on_effect_added.bind(is_host))
 	if is_host:
 		await _host()
+	elif is_late:
+		await _late()
 	else:
 		await _client()
 	get_tree().quit(mini(_failures.size(), 1))
@@ -56,7 +65,7 @@ func _host() -> void:
 	var damage_of: Dictionary[String, float] = {}
 	var weapon: Weapon = _game.players.get_node("1").weapon
 	weapon.mixture_impact_effect = _effect(["braise"])
-	weapon.set_mixture_ingredients_networked([Ingredient.DIR + "braise.tres"] as Array[String])
+	weapon.set_mixture_ingredients_networked(RECIPE)
 	for names in MIXTURES:
 		for i in SHOTS_PER_MIXTURE:
 			var effect: ImpactEffect = _effect(names)
@@ -71,6 +80,9 @@ func _host() -> void:
 	print("HOTE vie de l'ennemi %.2f, attendue %.2f" % [_enemy.lifepoint, expected])
 	if not is_equal_approx(_enemy.lifepoint, expected):
 		_failures.append("degats de l'hote")
+	if weapon.mixture_ingredient_paths != RECIPE:
+		_failures.append("recette imposee par un client")
+		print("HOTE ECHEC : recette imposee par un client")
 	_announce_result.rpc(_enemy.lifepoint, _seen)
 	await get_tree().create_timer(1.0).timeout
 
@@ -80,6 +92,9 @@ func _announce_result(p_lifepoint: float, events: Dictionary) -> void:
 	_announced_health = p_lifepoint
 
 func _client() -> void:
+	(func() -> void:
+		await get_tree().create_timer(6.0).timeout
+		_game.players.get_node("1").weapon.set_mixture_ingredients_networked([] as Array[String])).call()
 	var start: int = Time.get_ticks_msec()
 	var known_health: Array[float] = [0.0]
 	while _announced_health == 0.0 and Time.get_ticks_msec() - start < TIMEOUT * 1000.0:
@@ -116,8 +131,28 @@ func _client() -> void:
 		_failures.append("son de tir de la mixture inconnu du client")
 	if _enemy == null or not is_equal_approx(_enemy.lifepoint, _announced_health):
 		_failures.append("vie differente de l'hote")
+	_check_intruder()
 	print("CLIENT voit : %s" % _seen)
 	print("CLIENT %s %s" % ["OK" if _failures.is_empty() else "ECHEC", _failures])
+
+# Un client ne peut pas imposer de recette aux autres : l'hote garde la sienne (verifiee dans _host).
+func _check_intruder() -> void:
+	var weapon: Weapon = _game.players.get_node("1").weapon
+	if weapon.mixture_ingredient_paths != RECIPE:
+		_failures.append("recette de l'hote changee")
+
+func _late() -> void:
+	var start: int = Time.get_ticks_msec()
+	var recipe: Array[String] = []
+	while recipe != RECIPE and Time.get_ticks_msec() - start < 8000:
+		await get_tree().process_frame
+		if _game.players.has_node("1"):
+			recipe = _game.players.get_node("1").weapon.mixture_ingredient_paths
+	if recipe != RECIPE:
+		_failures.append("recette inconnue")
+	elif _game.players.get_node("1").weapon.mixture_impact_effect.get_signature() != MixtureSignature.of(0, PackedStringArray(["braise"])):
+		_failures.append("signature de la recette inconnue")
+	print("CLIENT TARDIF %s %s" % ["OK" if _failures.is_empty() else "ECHEC", _failures])
 
 func _expect(event: String, minimum: int) -> void:
 	if _seen.get(event, 0) < minimum:

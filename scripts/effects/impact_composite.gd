@@ -10,7 +10,9 @@ func apply(target: Node, source_position: Vector2, shooter_id: int = 0) -> void:
 
 func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
 	var dominant: ImpactEffect = _get_dominant()
-	var has_styled_dominant: bool = dominant != null and dominant.get_signature().is_styled()
+	var has_styled_dominant: bool = get_signature().is_styled()
+	if dominant == null and has_styled_dominant:
+		super(tree, source_position, target)
 	for effet in effets:
 		if effet == dominant or not has_styled_dominant:
 			effet.spawn_visual(tree, source_position, target)
@@ -21,10 +23,10 @@ func _spawn_accent(effet: ImpactEffect, tree: SceneTree, source_position: Vector
 	if tree == null or tree.current_scene == null:
 		return
 	var signature: MixtureSignature = effet.get_signature()
-	var duration: float = effet.get("duration") if "duration" in effet else 0.0
+	var duration: float = effet.get_visual_duration()
 	MixtureImpactVfx.play_accent(tree.current_scene, source_position, signature)
-	if "radius" in effet:
-		MixtureAccentRingVfx.play(tree.current_scene, source_position, signature, effet.get("radius"), duration)
+	if effet.get_radius() > 0.0:
+		MixtureAccentRingVfx.play(tree.current_scene, source_position, signature, effet.get_radius(), duration)
 	else:
 		MixtureStatusVfx.attach(target, signature, duration)
 
@@ -36,7 +38,7 @@ func _get_dominant() -> ImpactEffect:
 
 func get_signature() -> MixtureSignature:
 	var dominant: ImpactEffect = _get_dominant()
-	return dominant.get_signature() if dominant != null else super()
+	return dominant.get_signature() if dominant != null else MixtureSignature.of(type_dominant, ingredients)
 
 func get_impact_sfx() -> String:
 	var dominant: ImpactEffect = _get_dominant()

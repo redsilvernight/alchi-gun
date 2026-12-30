@@ -20,6 +20,11 @@ const SPRITES: Dictionary = {
 	&"particle_2": [290, 10, 10, 4],
 	&"particle_3": [300, 10, 10, 4],
 	&"particle_4": [310, 10, 10, 4],
+	&"particle_5": [320, 10, 10, 4],
+	&"particle_6": [330, 10, 10, 4],
+	&"particle_7": [340, 10, 10, 4],
+	&"particle_8": [350, 10, 10, 4],
+	&"particle_9": [360, 10, 10, 4],
 }
 const TONGUES: Array[StringName] = [&"tongue_s", &"tongue_m", &"tongue_l"]
 

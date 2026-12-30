@@ -10,7 +10,6 @@ var _radius: float = 0.0
 var _duration: float = 0.0
 var _age: float = 0.0
 var _drawn_step: int = -1
-var _sort_offset: float = 0.0
 
 static func play(parent: Node, at: Vector2, p_signature: MixtureSignature, radius: float, duration: float) -> void:
 	var ring := MixtureAccentRingVfx.new()
@@ -18,8 +17,8 @@ static func play(parent: Node, at: Vector2, p_signature: MixtureSignature, radiu
 	ring._radius = radius
 	ring._duration = maxf(duration, MIN_DURATION)
 	parent.add_child(ring)
-	ring._sort_offset = snappedf(MixtureZoneVfx.floor_sort_offset(at, radius), PIXEL) + PIXEL
-	ring.global_position = at.snappedf(PIXEL) + Vector2(0.0, ring._sort_offset)
+	ring.z_index = MixtureGround.LAYER + 1
+	ring.global_position = at.snappedf(PIXEL)
 
 func _process(delta: float) -> void:
 	_age += delta
@@ -35,4 +34,4 @@ func _process(delta: float) -> void:
 	var opacity: float = 1.0 - clampf((_age - _duration) / FADE_TIME, 0.0, 1.0)
 	var count: int = clampi(roundi(TAU * _radius / 60.0), 6, MAX_COUNT)
 	for i in count:
-		add_accent(Vector2.from_angle(TAU * i / count) * reach - Vector2(0.0, _sort_offset), opacity)
+		add_accent(Vector2.from_angle(TAU * i / count) * reach, opacity)

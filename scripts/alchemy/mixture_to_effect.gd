@@ -17,6 +17,9 @@ static func convertir(mixture: Mixture) -> ImpactEffect:
 	var composite := ImpactComposite.new()
 	composite.effets = effets
 	composite.type_dominant = mixture.type_dominant
+	var rebound: Mixture.EffetParType = mixture.get_effet(Ingredient.TypeAlchimie.REBOND)
+	if rebound != null:
+		composite.ingredients = rebound.ingredients
 
 	return composite
 

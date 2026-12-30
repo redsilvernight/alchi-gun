@@ -93,8 +93,8 @@ func _draw_puff(puff: Puff) -> void:
 	if puff.index % 4 == 1 and not _accents.is_empty():
 		_accents[(puff.index / 4) % _accents.size()].add_accent(at, 1.6 - ratio * 1.6)
 	var motif: int = signature.motif_at(puff.index / 3)
-	if puff.index % 3 == 0 and motif != Ingredient.Motif.ECLATS:
+	if puff.index % 3 == 0:
 		var fall: float = 42.0 * ratio * ratio if motif != Ingredient.Motif.DANSANT else -18.0 * ratio
-		add(StringName("particle_%d" % motif), int(ratio * 4.0), puff.at + Vector2(0.0, fall))
+		add(signature.particle_at(puff.index / 3), int(ratio * 4.0), puff.at + Vector2(0.0, fall))
 		return
 	add(&"puff", int(ratio * 6.0), at)

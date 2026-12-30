@@ -226,6 +226,10 @@ func _remaining_time(stream: AudioStream, position: float) -> float:
 	return maxf(stream.get_length() - position, 0.0)
 
 
+func preload_sfx(key: String) -> bool:
+	return _load_sfx(key) != null
+
+
 func _load_sfx(key: String) -> AudioStream:
 	if _sfx_cache.has(key):
 		return _sfx_cache[key]

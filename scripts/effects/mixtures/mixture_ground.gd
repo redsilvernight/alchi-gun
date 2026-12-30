@@ -1,6 +1,8 @@
 class_name MixtureGround
 extends Node2D
 
+# Au-dessus du decor (Room.FLOOR_Z_INDEX), sous les alertes ennemies (PixelEffect.BELOW).
+const LAYER: int = -5
 const BLOB_COUNT: int = 10
 
 var radius: float = 0.0

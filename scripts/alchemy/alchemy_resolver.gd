@@ -43,15 +43,10 @@ static func resoudre(ingredients: Array[Ingredient]) -> Mixture:
 	return mixture
 
 
+# Egalite : le premier type verse l'emporte, pour que l'hote et les clients trouvent le meme.
 static func _determiner_type_dominant(occurrences: Dictionary) -> Ingredient.TypeAlchimie:
-	var max_count: int = 0
+	var dominant: Ingredient.TypeAlchimie = occurrences.keys()[0]
 	for type in occurrences.keys():
-		if occurrences[type] > max_count:
-			max_count = occurrences[type]
-
-	var candidats: Array = []
-	for type in occurrences.keys():
-		if occurrences[type] == max_count:
-			candidats.append(type)
-
-	return candidats[randi() % candidats.size()]
+		if occurrences[type] > occurrences[dominant]:
+			dominant = type
+	return dominant

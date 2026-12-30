@@ -15,6 +15,7 @@ class Particle:
 	var lift: float
 	var life: float
 	var motif: int
+	var sprite: StringName
 
 var _particles: Array[Particle] = []
 var _age: float = 0.0
@@ -32,20 +33,20 @@ static func play_impact(parent: Node, at: Vector2, p_signature: MixtureSignature
 		vfx.add_child(vfx._shock)
 	var count: int = PARTICLE_COUNT / 2 if p_signature.main_motif() == Ingredient.Motif.DANSANT else PARTICLE_COUNT
 	for i in count:
-		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.7) / count), randf_range(150.0, 360.0), p_signature.motif_at(i))
+		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.7) / count), randf_range(150.0, 360.0), i)
 	vfx._refresh()
 
 static func play_accent(parent: Node, at: Vector2, p_signature: MixtureSignature) -> void:
 	var vfx := _spawn(parent, at, p_signature)
 	for i in ACCENT_COUNT:
-		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.5) / ACCENT_COUNT), randf_range(130.0, 230.0), p_signature.main_motif())
+		vfx._throw(Vector2.from_angle(TAU * (i + randf() * 0.5) / ACCENT_COUNT), randf_range(130.0, 230.0), 0)
 	vfx._refresh()
 
 static func play_muzzle(parent: Node, at: Vector2, direction: Vector2, p_signature: MixtureSignature) -> void:
 	var vfx := _spawn(parent, at, p_signature)
 	vfx._is_muzzle = true
 	for i in MUZZLE_COUNT:
-		vfx._throw(direction.rotated(randf_range(-0.45, 0.45)), randf_range(80.0, 330.0), p_signature.main_motif())
+		vfx._throw(direction.rotated(randf_range(-0.45, 0.45)), randf_range(80.0, 330.0), 0)
 	vfx._refresh()
 
 static func _spawn(parent: Node, at: Vector2, p_signature: MixtureSignature) -> MixtureImpactVfx:
@@ -56,8 +57,10 @@ static func _spawn(parent: Node, at: Vector2, p_signature: MixtureSignature) -> 
 	vfx.global_position = at.snappedf(PIXEL)
 	return vfx
 
-func _throw(direction: Vector2, speed: float, motif: int) -> void:
+func _throw(direction: Vector2, speed: float, index: int) -> void:
+	var motif: int = signature.motif_at(index)
 	var particle := Particle.new()
+	particle.sprite = signature.particle_at(index)
 	particle.motif = motif
 	particle.velocity = direction * speed
 	particle.lift = randf_range(90.0, 190.0)
@@ -126,16 +129,16 @@ func _draw_particle(particle: Particle, index: int) -> void:
 	match particle.motif:
 		Ingredient.Motif.COULANT:
 			if height > 0.0 or ratio < 0.3:
-				add(&"particle_2", int(ratio * 3.0), travel - Vector2(0.0, height))
+				add(particle.sprite, int(ratio * 3.0), travel - Vector2(0.0, height))
 			else:
 				add_standing(&"tongue_s", _drawn_step + index * 3, travel)
 		Ingredient.Motif.DANSANT:
 			var spiral: Vector2 = travel.rotated(ratio * 2.2)
-			add(&"particle_3", _drawn_step + index, spiral - Vector2(0.0, ratio * 55.0), 2.0 - ratio * 1.6)
+			add(particle.sprite, _drawn_step + index, spiral - Vector2(0.0, ratio * 55.0), 2.0 - ratio * 1.6)
 		Ingredient.Motif.MASSIF:
 			var bounce: float = absf(sin(minf(ratio * 1.5, 1.0) * TAU)) * 60.0 * (1.0 - ratio)
-			add(&"particle_4", int(ratio * 4.0), travel - Vector2(0.0, bounce))
+			add(particle.sprite, int(ratio * 4.0), travel - Vector2(0.0, bounce))
 		_:
 			var at: Vector2 = travel - Vector2(0.0, height)
-			add(&"particle_1", int(ratio * 4.0), at)
-			add(&"particle_1", int(ratio * 4.0) + 1 if ratio < 0.7 else 3, at - particle.velocity * 0.03)
+			add(particle.sprite, int(ratio * 4.0), at)
+			add(particle.sprite, int(ratio * 4.0) + 1 if ratio < 0.7 else 3, at - particle.velocity * 0.03)

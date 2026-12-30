@@ -1,37 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-const float PIXEL = 3.0;
-const float BAYER[16] = { 0.03, 0.53, 0.16, 0.66, 0.78, 0.28, 0.91, 0.41, 0.22, 0.72, 0.09, 0.59, 0.97, 0.47, 0.84, 0.34 };
-
-uniform vec4 palette[10];
-uniform vec3 blobs[10];
-uniform float radius = 100.0;
-uniform float grow = 1.0;
-uniform float life = 1.0;
-uniform float age = 0.0;
-uniform float noise_offset = 0.0;
-uniform int motif = 1;
-uniform bool ring_only = false;
-
-varying vec2 local;
-
-void vertex() {
-	local = VERTEX;
-}
-
-float hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
+#include "zone_common.gdshaderinc"
 
 int embers(vec2 cell, float depth, float dither) {
 	vec2 p = cell + noise_offset;
@@ -43,7 +13,7 @@ int embers(vec2 cell, float depth, float dither) {
 	if (crack < 0.075 && char_density > 0.45) {
 		return 2;
 	}
-	return char_density > 0.45 + dither * 0.45 ? 7 : 0;
+	return char_density > 0.45 + dither * 0.45 ? 8 : 0;
 }
 
 int oil(vec2 cell, float dither) {
@@ -118,49 +88,17 @@ int lava(vec2 cell, float depth) {
 	return to_nearest.x + to_nearest.y > 0.18 ? 9 : 8;
 }
 
-int rim(float edge, float angle, float dither) {
-	float arc = angle * 6.2832 * radius / PIXEL;
-	float flicker = noise(vec2(arc * 0.22, age * 5.0 + noise_offset));
-	float thickness = 2.6 + 4.5 * flicker * flicker;
-	if (motif == 3 && fract(arc / 14.0 + age * 0.9) > 0.6) {
-		thickness = 1.9;
-	} else if (motif == 4) {
-		thickness += 1.5;
+int pattern(vec2 cell, float depth, float angle, float dither) {
+	if (motif == 2) {
+		return oil(cell, dither);
 	}
-	if (edge < 1.0) {
-		return 1;
+	if (motif == 3) {
+		return wisps(cell, depth, angle, dither);
 	}
-	if (edge < thickness) {
-		return edge < 2.0 ? 5 : (edge < thickness * 0.6 ? 4 : 3);
+	if (motif == 4) {
+		return lava(cell, depth);
 	}
-	return edge < thickness + 1.0 ? 2 : 0;
+	return embers(cell, depth, dither);
 }
 
-void fragment() {
-	vec2 cell = floor(local / PIXEL) + 0.5;
-	float reach = radius * grow;
-	float dist = length(cell) * PIXEL;
-	ivec2 dither_cell = ivec2(cell + 512.0) % ivec2(4);
-	float dither = BAYER[dither_cell.y * 4 + dither_cell.x];
-	if (dist > reach || hash(floor(cell * 0.5) + noise_offset) > life) {
-		discard;
-	}
-	float angle = atan(cell.y, cell.x) / 6.2832 + 0.5;
-	int level = rim((reach - dist) / PIXEL, angle, dither);
-	if (level == 0 && !ring_only) {
-		float depth = dist / radius;
-		if (motif == 2) {
-			level = oil(cell, dither);
-		} else if (motif == 3) {
-			level = wisps(cell, depth, angle, dither);
-		} else if (motif == 4) {
-			level = lava(cell, depth);
-		} else {
-			level = embers(cell, depth, dither);
-		}
-	}
-	if (level == 0) {
-		discard;
-	}
-	COLOR = vec4(palette[level].rgb, 1.0);
-}
+#include "zone_fragment.gdshaderinc"
