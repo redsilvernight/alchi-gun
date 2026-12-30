@@ -51,6 +51,10 @@ contact_distance = 78.0
 pull_back = 26.0
 squash = 0.24
 zone_radius = 74.0
+arm_length = 73.0
+max_advance = 72.0
+windup_sfx = "enemy_brute_windup"
+slam_sfx = "enemy_brute_slam"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=640583942]
 position = Vector2(1.5385, 0)

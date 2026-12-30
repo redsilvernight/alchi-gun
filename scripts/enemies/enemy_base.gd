@@ -139,6 +139,12 @@ func _maybe_play_ambient_sound() -> void:
 func _get_hit_sfx_key() -> String:
 	return "hit_enemy"
 
+static func has_sfx(key: String) -> bool:
+	return key != "" and [".ogg", ".wav"].any(func(extension: String) -> bool: return ResourceLoader.exists(AudioManager.SFX_DIR + key + extension))
+
+func _get_death_sfx_key() -> String:
+	return "creature_shatter" if motion != null and has_sfx("creature_shatter") else super()
+
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_reveal() -> void:
 	visible = true

@@ -5,6 +5,7 @@ extends SceneTree
 const BRUTE := "res://scenes/enemies/enemy_melee_brute.tscn"
 const PORT := 47811
 const TIMEOUT := 20.0
+const EXPECTED := 7
 
 var _world: Node2D
 var _player: Node2D
@@ -41,7 +42,7 @@ func _run() -> void:
 		await _host(enemies)
 	else:
 		await _client(enemies)
-	quit(0 if _seen.size() >= (0 if _is_host else 6) else 1)
+	quit(0 if _seen.size() >= (0 if _is_host else EXPECTED) else 1)
 
 func _host(enemies: Node2D) -> void:
 	await root.multiplayer.peer_connected
@@ -52,7 +53,12 @@ func _host(enemies: Node2D) -> void:
 	brute._rpc_reveal.rpc()
 	await create_timer(0.6).timeout
 	brute.active = true
-	await create_timer(3.0).timeout
+	var strike: Node = brute.get_node("MeleeStrike")
+	while not strike.is_striking():
+		await process_frame
+	await create_timer(0.3).timeout
+	brute.apply_pull(Vector2(125, 0), 50.0, 0.3)
+	await create_timer(3.6).timeout
 	brute.take_damage(1.0)
 	await create_timer(0.5).timeout
 	brute.take_damage(brute.lifepoint)
@@ -60,6 +66,7 @@ func _host(enemies: Node2D) -> void:
 	print("HOTE vie du joueur %s / %s" % [_player.lifepoint, _player.max_lifepoint])
 
 func _client(enemies: Node2D) -> void:
+	var was_winding_up := false
 	var start := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - start < TIMEOUT * 1000.0 and not _seen.has("creature liberee"):
 		await process_frame
@@ -69,7 +76,10 @@ func _client(enemies: Node2D) -> void:
 				_mark("creature liberee")
 			continue
 		var strike: Node = brute.get_node("MeleeStrike")
+		if was_winding_up and not strike.is_striking() and not is_instance_valid(strike._warning) and not brute.is_dead:
+			_mark("frappe annulee par l'attraction")
 		if strike.is_striking():
+			was_winding_up = strike._time < strike.windup
 			_mark("elan annonce" if strike._time < strike.windup else "frappe")
 			if is_instance_valid(strike._warning):
 				_mark("zone au sol")
@@ -77,7 +87,7 @@ func _client(enemies: Node2D) -> void:
 			_mark("degats repliques")
 		if brute.is_dead and not brute.get_node("Sprite2D").visible and enemies.get_children().any(func(node: Node) -> bool: return node is SpriteShatter):
 			_mark("mort")
-	print("CLIENT %s (%d/6)" % ["OK" if _seen.size() == 6 else "ECHEC", _seen.size()])
+	print("CLIENT %s (%d/%d)" % ["OK" if _seen.size() == EXPECTED else "ECHEC", _seen.size(), EXPECTED])
 
 func _mark(event: String) -> void:
 	if not _seen.has(event):

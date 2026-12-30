@@ -11,5 +11,5 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR.rgb = mix(mix(COLOR.rgb, tint.rgb, tint.a), flash.rgb, flash.a);
+	COLOR.rgb = mix(mix(COLOR.rgb, flash.rgb, flash.a), tint.rgb, tint.a);
 }
