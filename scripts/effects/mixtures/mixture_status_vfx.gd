@@ -1,7 +1,7 @@
 class_name MixtureStatusVfx
 extends PixelSprites
 
-const FADE_TIME: float = 0.25
+const FADE_TIME: float = 0.45
 const WIDE_BODY: float = 60.0
 const DEFAULT_BODY: Vector2 = Vector2(48.0, 96.0)
 const TONGUE_SPOTS: Array[Vector2] = [
@@ -72,6 +72,9 @@ func _draw_tongues(step: int) -> void:
 			size -= 1
 		if size >= 0:
 			add_standing(TONGUES[size], step + i * 3, TONGUE_SPOTS[i] * _body)
+		elif _is_fading():
+			var fade: float = -_remaining / FADE_TIME
+			add(&"puff", 2 + int(fade * 4.0), TONGUE_SPOTS[i] * _body - Vector2(0.0, 12.0 + fade * 40.0))
 
 func _draw_wisps(step: int) -> void:
 	for i in 2:
