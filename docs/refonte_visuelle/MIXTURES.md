@@ -10,7 +10,7 @@
 1. Planche : copier `tools/sprites/vfx/make_fire.py`, garder les cases de `PixelSprites.SPRITES` (memes positions, tailles, nombres d'images), dessiner en indices de palette 0 a 9. Sortie `assets/effects/mixtures/<famille>.png`.
 2. Palette dans `resources/vfx/<famille>.tres` : 8 couleurs (0 transparent, 1 contour, 2 sombre a 6 clair, 7 fumee). Les indices 8 et 9 (matiere de l'ingredient, claire) sont ajoutes par `MixtureSignature`.
 3. Shader de zone : copier `zone_feu.gdshader`, garder les uniformes (`palette`, `blobs`, `radius`, `grow`, `life`, `age`, `motif`, `ring_only`, `noise_offset`) et `PIXEL` ; une fonction par motif.
-4. Remplir `sheet`, `zone_shader` et les sons existants dans le `.tres`. `sheet` active la famille ; sans elle, l'ancien visuel reste.
+4. Remplir dans le `.tres` : `sheet`, `zone_shader`, `fire_sfx` (tir), `impact_sfx` (impact sans zone), `status_loop_sfx` (fichier en boucle, porte par `attach_loop`), `zone_sfx`, `zone_loop_sfx`. Son vide : ancien son ou silence. `mixture_data_test.sh` verifie les cles. `sheet` active la famille ; sans elle, l'ancien visuel reste.
 5. SOIN et ATTRACTION : `impact_heal.gd` et `impact_pull.gd` n'appellent pas encore les effets communs ; imiter `spawn_visual` de `impact_area.gd`. REBOND n'a pas d'effet dans `MixtureToEffect` : seulement un nombre de rebonds.
 6. Formes propres au feu a adapter si besoin : langues dressees de `MixtureZoneVfx` et de `MixtureStatusVfx`.
 

@@ -23,6 +23,9 @@ static func attach(bullet: Bullet, p_signature: MixtureSignature, accents: Array
 	if not p_signature.is_styled():
 		return
 	bullet.impact_sfx_pitch = p_signature.pitch
+	var impact_sfx: String = bullet.impact_effect.get_impact_sfx()
+	if impact_sfx != "":
+		bullet.impact_sfx_key = impact_sfx
 	var sprite: CanvasItem = bullet.get_node_or_null("Sprite2D")
 	if sprite != null:
 		sprite.visible = false

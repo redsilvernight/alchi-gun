@@ -38,6 +38,10 @@ func get_signature() -> MixtureSignature:
 	var dominant: ImpactEffect = _get_dominant()
 	return dominant.get_signature() if dominant != null else super()
 
+func get_impact_sfx() -> String:
+	var dominant: ImpactEffect = _get_dominant()
+	return dominant.get_impact_sfx() if dominant != null else super()
+
 func spawn_projectile_visual(bullet: Bullet) -> void:
 	var accents: Array[MixtureSignature] = []
 	var dominant: ImpactEffect = _get_dominant()

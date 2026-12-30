@@ -21,6 +21,7 @@ const MALFORMED: Array = [
 
 class Dummy extends Node2D:
 	var max_lifepoint: float = 1.0
+	var is_dead: bool = false
 	func take_damage(_amount: float) -> void:
 		pass
 
@@ -36,6 +37,8 @@ func _ready() -> void:
 	_check_round_trip()
 	_check_old_data()
 	_check(await _check_malformed() == MALFORMED.size(), "donnees malformees jouees jusqu'au bout")
+	_check_sound_keys()
+	await _check_sounds()
 	print("DONNEES %s" % ("OK" if _failures == 0 else "ECHEC (%d)" % _failures))
 	get_tree().quit(mini(_failures, 1))
 
@@ -105,6 +108,52 @@ func _check_malformed() -> int:
 	_check(is_instance_valid(target), "cible intacte")
 	print("%d donnees malformees jouees" % played)
 	return played
+
+func _check_sound_keys() -> void:
+	var count: int = 0
+	for path in MixtureFamilyStyle.PATHS:
+		var style: MixtureFamilyStyle = load(path)
+		for property in style.get_property_list():
+			var property_name: String = property["name"]
+			if not property_name.ends_with("_sfx") or style.get(property_name) == "":
+				continue
+			count += 1
+			var stream: AudioStream = AudioManager._load_sfx(style.get(property_name))
+			_check(stream != null, "son introuvable : %s de %s" % [property_name, path])
+			_check(property_name != "status_loop_sfx" or (stream != null and stream.get("loop") == true), "son de statut sans boucle : %s" % path)
+	_check(count >= 5, "sons du feu declares")
+	print("%d cles sonores verifiees" % count)
+
+func _check_sounds() -> void:
+	for names in [["braise"], ["huile_enflammee"]]:
+		var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
+		bullet.setup(0.0, 0.0, 5.0)
+		bullet.impact_sfx_key = "impact_mixture"
+		bullet.set_impact_effect(MixtureToEffect.convertir(_resolve(names)))
+		add_child(bullet)
+		bullet.launch(Vector2.ZERO, Vector2.RIGHT)
+		_check(bullet.impact_sfx_key == ("impact_feu" if names[0] == "braise" else "impact_mixture"), "son d'impact : %s" % names[0])
+		bullet.queue_free()
+	var signature: MixtureSignature = MixtureSignature.of(Ingredient.TypeAlchimie.FEU, PackedStringArray(["braise"]))
+	await get_tree().create_timer(1.0).timeout
+	_check(_loop_count() == 0, "aucune boucle au depart")
+	for ending in ["fin du statut", "mort", "cible liberee"]:
+		var target := Dummy.new()
+		add_child(target)
+		MixtureStatusVfx.attach(target, signature, 0.3)
+		MixtureStatusVfx.attach(target, signature, 0.3)
+		await get_tree().create_timer(0.1).timeout
+		_check(_loop_count() == 1, "une seule boucle pendant le statut (%s)" % ending)
+		if ending == "mort":
+			target.is_dead = true
+		elif ending == "cible liberee":
+			target.queue_free()
+		await get_tree().create_timer(0.3 if ending == "fin du statut" else 0.1).timeout
+		_check(_loop_count() == 0, "boucle liberee : %s" % ending)
+	print("boucle de statut verifiee")
+
+func _loop_count() -> int:
+	return get_tree().get_node_count_in_group("sfx_loop_status_feu_loop")
 
 func _check(is_valid: bool, label: String) -> void:
 	if not is_valid:

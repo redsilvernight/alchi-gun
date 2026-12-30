@@ -15,6 +15,9 @@ const PATHS: Array[String] = [
 @export var palette: PackedColorArray
 @export var sheet: Texture2D
 @export var zone_shader: Shader
+@export var fire_sfx: String = ""
+@export var impact_sfx: String = ""
+@export var status_loop_sfx: String = ""
 @export var zone_sfx: String = ""
 @export var zone_loop_sfx: String = ""
 @export var zone_loop_interval: float = 0.6

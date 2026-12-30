@@ -17,6 +17,6 @@ if [ "${1:-}" = reference ]; then
   exit
 fi
 log=$(timeout 90 "$godot" --headless --path "$repo" "res://$test.tscn" 2>&1); code=$?
-echo "$log" | grep -E 'ECHEC|OK|melanges|malformees|SCRIPT ERROR|Parse Error|^ERROR' -A1 | head -40
+echo "$log" | grep -E 'ECHEC|OK|melanges|malformees|verifiee|SCRIPT ERROR|Parse Error|^ERROR' -A1 | head -40
 grep -q 'SCRIPT ERROR\|Parse Error' <<< "$log" && exit 1
 exit "$code"

@@ -12,6 +12,10 @@ func apply(target: Node, _source_position: Vector2, _shooter_id: int = 0) -> voi
 func get_type_alchimie() -> int:
 	return type_alchimie
 
+func get_impact_sfx() -> String:
+	var style: MixtureFamilyStyle = get_signature().style
+	return style.impact_sfx if style != null else ""
+
 func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
 	var signature: MixtureSignature = get_signature()
 	if tree == null or tree.current_scene == null or not signature.is_styled():

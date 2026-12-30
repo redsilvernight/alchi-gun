@@ -15,6 +15,9 @@ func get_type_alchimie() -> int:
 func get_signature() -> MixtureSignature:
 	return MixtureSignature.of(get_type_alchimie(), ingredients)
 
+func get_impact_sfx() -> String:
+	return ""
+
 func spawn_projectile_visual(bullet: Bullet) -> void:
 	MixtureProjectileVfx.attach(bullet, get_signature(), [])
 

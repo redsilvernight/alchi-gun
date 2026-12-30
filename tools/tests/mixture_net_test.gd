@@ -10,6 +10,7 @@ const ENEMY: Dictionary = {"scene_path": "res://scenes/enemies/enemy_melee.tscn"
 
 var _game: Node
 var _enemy: EnemyBase
+var _has_heard_loop: bool = false
 var _last_status: MixtureSignature
 var _seen: Dictionary[String, int] = {}
 var _failures: PackedStringArray = []
@@ -54,6 +55,8 @@ func _host() -> void:
 	await get_tree().create_timer(3.0).timeout
 	var damage_of: Dictionary[String, float] = {}
 	var weapon: Weapon = _game.players.get_node("1").weapon
+	weapon.mixture_impact_effect = _effect(["braise"])
+	weapon.set_mixture_ingredients_networked([Ingredient.DIR + "braise.tres"] as Array[String])
 	for names in MIXTURES:
 		for i in SHOTS_PER_MIXTURE:
 			var effect: ImpactEffect = _effect(names)
@@ -93,6 +96,7 @@ func _client() -> void:
 		var status: MixtureStatusVfx = _enemy.get_node_or_null("MixtureStatus0")
 		if status != null:
 			_seen_status(status.signature)
+			_has_heard_loop = _has_heard_loop or status._loop != null
 	for names in MIXTURES:
 		var id: String = names[0]
 		_expect("tir " + id, SHOTS_PER_MIXTURE)
@@ -105,6 +109,11 @@ func _client() -> void:
 	for event in _announced_events:
 		if _announced_events[event] != _seen.get(event, 0):
 			_failures.append("%s : %d chez l'hote, %d chez le client" % [event, _announced_events[event], _seen.get(event, 0)])
+	if not _has_heard_loop or get_tree().get_node_count_in_group("sfx_loop_status_feu_loop") > 0:
+		_failures.append("boucle de statut absente ou restee")
+	var known_effect: ImpactEffect = _game.players.get_node("1").weapon.mixture_impact_effect
+	if known_effect == null or known_effect.get_signature().style.fire_sfx != "fire_mixture_feu":
+		_failures.append("son de tir de la mixture inconnu du client")
 	if _enemy == null or not is_equal_approx(_enemy.lifepoint, _announced_health):
 		_failures.append("vie differente de l'hote")
 	print("CLIENT voit : %s" % _seen)

@@ -13,6 +13,7 @@ var _body: Vector2 = DEFAULT_BODY
 var _remaining: float = 0.0
 var _age: float = 0.0
 var _drawn_step: int = -1
+var _loop: AudioStreamPlayer2D
 
 static func attach(target: Node, p_signature: MixtureSignature, duration: float) -> void:
 	if duration <= 0.0 or not (target is Node2D) or not target.has_method("take_damage"):
@@ -28,6 +29,16 @@ static func attach(target: Node, p_signature: MixtureSignature, duration: float)
 	if status.signature != p_signature:
 		status.setup(p_signature)
 	status._remaining = maxf(status._remaining, duration)
+	status._start_loop()
+
+func _start_loop() -> void:
+	if _loop == null and signature.style != null and signature.style.status_loop_sfx != "":
+		_loop = AudioManager.attach_loop(signature.style.status_loop_sfx, self, 0.0, signature.pitch)
+
+func _stop_loop() -> void:
+	if _loop != null:
+		_loop.queue_free()
+		_loop = null
 
 func _measure_body() -> void:
 	z_index = 1
@@ -42,6 +53,8 @@ func _process(delta: float) -> void:
 	if _remaining <= -FADE_TIME or _target.get("is_dead"):
 		queue_free()
 		return
+	if _is_fading():
+		_stop_loop()
 	var step: int = int(_age / STEP)
 	if step == _drawn_step:
 		return

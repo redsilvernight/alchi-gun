@@ -98,13 +98,15 @@ func _rpc_equip(part_path: String) -> void:
 
 func set_mixture_ingredients_networked(ingredient_paths: Array[String]) -> void:
 	if is_inside_tree():
-		_rpc_set_mixture_ingredients.rpc(ingredient_paths)
+		_rpc_set_mixture_ingredients.rpc(ingredient_paths, mixture_impact_effect.to_dict() if mixture_impact_effect != null else {})
 	else:
 		mixture_ingredient_paths = ingredient_paths
 		mixture_changed.emit(ingredient_paths)
 
 @rpc("any_peer", "call_local", "reliable")
-func _rpc_set_mixture_ingredients(ingredient_paths: Array[String]) -> void:
+func _rpc_set_mixture_ingredients(ingredient_paths: Array[String], effect_data: Dictionary) -> void:
+	if not multiplayer.is_server():
+		mixture_impact_effect = ImpactEffect.from_dict(effect_data)
 	mixture_ingredient_paths = ingredient_paths
 	mixture_changed.emit(ingredient_paths)
 	if is_multiplayer_authority():
@@ -161,6 +163,13 @@ func _resolve_active_mixture() -> Mixture:
 
 func can_fire_mixture_locally() -> bool:
 	return can_fire_mixture and tank != null and current_mixture_ammo >= tank.mixture_cost_per_shot
+
+func play_mixture_fire_sfx() -> void:
+	var signature: MixtureSignature = mixture_impact_effect.get_signature() if mixture_impact_effect != null else null
+	if signature == null or signature.style == null or signature.style.fire_sfx == "":
+		AudioManager.play_sfx("fire_mixture")
+		return
+	AudioManager.play_sfx(signature.style.fire_sfx, 0.0, signature.pitch)
 
 func is_water_fire_rate_ready() -> bool:
 	return can_fire_water and water_cooldown_accum >= 1.0 / water_fire_rate
