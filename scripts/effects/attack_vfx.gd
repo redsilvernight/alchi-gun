@@ -89,10 +89,16 @@ static func _paint_muzzle(effect: PixelEffect, progress: float, direction: Vecto
 			effect.dot(axis * step * PixelEffect.BLOCK, 1, color)
 
 static func _paint_splash(effect: PixelEffect, progress: float, color: Color) -> void:
-	for ray in 8:
-		var axis := Vector2.from_angle(ray * TAU / 8.0)
-		for step in range(int(progress * 8.0), 5 + int(progress * 7.0) - (ray % 2) * 2):
-			effect.dot(axis * step * PixelEffect.BLOCK, 2 if progress < 0.4 else 1, BLAST_COLORS[0] if step < 3 else color)
+	var size := 3 if progress < 0.6 else 2
+	for is_outline: bool in [true, false]:
+		for ray in 8:
+			var axis := Vector2.from_angle(ray * TAU / 8.0)
+			for step in range(int(progress * 8.0), 6 + int(progress * 7.0) - (ray % 2) * 3):
+				var point := axis * step * PixelEffect.BLOCK
+				if is_outline:
+					effect.dot(point - Vector2.ONE * PixelEffect.BLOCK, size + 2, MeleeStrikeVfx.OUTLINE_COLOR)
+				else:
+					effect.dot(point, size, BLAST_COLORS[0] if step < 4 else color)
 
 static func _paint_guard(effect: PixelEffect, progress: float, angle: float) -> void:
 	var size := 4 - int(progress * 4.0)
@@ -106,13 +112,15 @@ static func _paint_guard(effect: PixelEffect, progress: float, angle: float) -> 
 
 static func paint_aim(effect: PixelEffect, from: Vector2, direction: Vector2, length: float, is_locked: bool, clock: float) -> void:
 	var march := int(clock * 40.0)
-	for i in int(length / PixelEffect.BLOCK):
-		var point := from + direction * i * PixelEffect.BLOCK
-		if is_locked:
-			effect.dot(point + Vector2.DOWN * PixelEffect.BLOCK, 2, MeleeStrikeVfx.OUTLINE_COLOR)
-			effect.dot(point, 2, MeleeStrikeVfx.WARNING_COLOR)
-		elif posmod(i - march, 9) < 5:
-			effect.dot(point, 1, MeleeStrikeVfx.WARNING_COLOR)
+	for is_outline: bool in [true, false]:
+		for i in int(length / PixelEffect.BLOCK):
+			if not is_locked and posmod(i - march, 10) > 5:
+				continue
+			var point := from + direction * i * PixelEffect.BLOCK
+			if is_outline:
+				effect.dot(point - Vector2.ONE * PixelEffect.BLOCK, 4, MeleeStrikeVfx.OUTLINE_COLOR)
+			else:
+				effect.dot(point, 2, MeleeStrikeVfx.WARNING_COLOR)
 
 static func paint_heal(effect: PixelEffect, from: Vector2, to: Vector2, progress: float, clock: float) -> void:
 	var path := to - from

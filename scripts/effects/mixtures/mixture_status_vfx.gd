@@ -80,6 +80,9 @@ func _process(delta: float) -> void:
 	if not signature.is_styled():
 		_draw_accents()
 		return
+	if signature.style.motion == MixtureFamilyStyle.Motion.BLOOM and not _is_fading():
+		_draw_care(step)
+		return
 	match signature.main_motif():
 		Ingredient.Motif.DANSANT:
 			_draw_wisps(step)
@@ -143,6 +146,92 @@ func _draw_wisps(step: int) -> void:
 		var at := Vector2(side, sin(age * 4.2 + PI * i) * _body.y * 0.35)
 		add(&"puff", 3, at + Vector2(0.0, -cos(age * 4.2 + PI * i) * 21.0))
 		add(&"particle_3" if _is_fading() else signature.body, step + i, at)
+
+# Un soin par ingredient : la forme et le trajet different, pas seulement la couleur.
+func _draw_care(step: int) -> void:
+	var side: float = _body.x * 0.5 + WISP_GAP
+	var foot: float = _body.y * 0.5
+	match signature.variant:
+		1:
+			_care_rain(side, foot)
+		2:
+			_care_beads(step, side, foot)
+		3:
+			_care_wings(step, side, foot)
+		4:
+			_care_whirl(step, side, foot)
+		5:
+			_care_fan(step, side, foot)
+		7:
+			_care_roots(step)
+		8:
+			_care_crosses(side, foot)
+		_:
+			_draw_wisps(step)
+			_draw_loose_particles()
+
+# Rosee : grosses gouttes qui tombent et s'ecrasent au sol.
+func _care_rain(side: float, foot: float) -> void:
+	for i in 4:
+		var ratio: float = fmod(_age * 1.7 + i * 0.27, 1.0)
+		var x: float = (side + 27.0 * (i / 2)) * (1.0 if i % 2 == 0 else -1.0)
+		if ratio < 0.75:
+			add(signature.body, 0, Vector2(x, lerpf(-foot * 1.7, foot - 15.0, pow(ratio / 0.75, 2.0))))
+			continue
+		var splash: float = (ratio - 0.75) / 0.25
+		for way: float in [-1.0, 1.0]:
+			add(signature.particle_at(0), 1 + int(splash * 3.0), Vector2(x + way * 24.0 * splash, foot - 30.0 * sin(splash * PI)))
+
+# Seve : deux chapelets de perles qui grimpent sans quitter leur ligne.
+func _care_beads(step: int, side: float, foot: float) -> void:
+	for i in 5:
+		var ratio: float = fmod(_age * 0.9 + i / 5.0, 1.0)
+		for way: float in [-1.0, 1.0]:
+			add(signature.particle_at(0), 0, Vector2(way * (side - 15.0), lerpf(foot, -foot * 1.2, ratio)))
+	add(signature.body, step / 2, Vector2(0.0, -foot - 42.0))
+
+# Coeur de phenix : deux ailes de coeurs qui battent, un coeur au-dessus de la tete.
+func _care_wings(step: int, side: float, foot: float) -> void:
+	var flap: float = sin(_age * 15.0)
+	for way: float in [-1.0, 1.0]:
+		for i in 4:
+			add(signature.particle_at(0), 0 if i < 3 else 1, Vector2(way * (side - 12.0 + i * 21.0), -foot * 0.2 - i * 21.0 * flap))
+	add(signature.body, step / 2, Vector2(0.0, -foot - 36.0 - 6.0 * flap))
+
+# Baume : ronde de feuilles autour des pieds, qui se resserre.
+func _care_whirl(step: int, side: float, foot: float) -> void:
+	var reach: float = 1.5 - 0.5 * minf(_age / 0.6, 1.0)
+	for i in 7:
+		var turn: float = _age * 7.0 + TAU * i / 7.0
+		var at := Vector2(cos(turn) * side * reach, foot + 9.0 + sin(turn) * 30.0)
+		if sin(turn) > 0.3 or absf(at.x) >= _body.x * 0.5 + 15.0:
+			add(signature.body if i % 3 < 2 else signature.particle_at(0), step / 2, at)
+
+# Pollen : grains souffles en eventail depuis les flancs.
+func _care_fan(step: int, side: float, foot: float) -> void:
+	for i in 10:
+		var ratio: float = fmod(_age * 1.4 + i * 0.3, 1.0)
+		var way: float = 1.0 if i % 2 == 0 else -1.0
+		var ray: Vector2 = Vector2.from_angle(-1.35 + 0.45 * (i / 2)) * Vector2(way, 1.0)
+		add(signature.particle_at(0), int(ratio * 3.0), Vector2(way * (side - 21.0), 0.0) + ray * 84.0 * ratio)
+	add(signature.body, step, Vector2(0.0, -foot - 42.0))
+
+# Racine : un plant de chaque cote, qui pousse une fois et reste debout.
+func _care_roots(step: int) -> void:
+	for i in 2:
+		add_standing(&"tongue_l", mini(step / 2, 5), Vector2((_body.x * 0.5 + 48.0) * (1.0 if i == 0 else -1.0), _body.y * 0.5 + 6.0))
+		add_standing(signature.body, step / 3, Vector2((_body.x * 0.5 + 45.0) * (1.0 if i == 0 else -1.0), _body.y * 0.5 + 45.0))
+
+# Essence vitale : croix qui montent droit, en escalier, au rythme d'un battement.
+func _care_crosses(side: float, foot: float) -> void:
+	for i in 6:
+		var ratio: float = fmod(_age * 1.1 + (i % 3) / 3.0, 1.0)
+		var x: float = (side + 6.0) * (1.0 if i < 3 else -1.0)
+		var y: float = foot - floorf(ratio * 5.0) * foot * 0.5
+		if ratio < 0.35 or ratio > 0.8:
+			add(signature.particle_at(0), 0, Vector2(x, y))
+		else:
+			add(signature.body, int(_age * 12.0), Vector2(x, y))
 
 func _draw_loose_particles() -> void:
 	if _is_fading():

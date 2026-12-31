@@ -21,6 +21,8 @@ SHADES = {  # teintes d'effet
     "froid": lambda r, g, b: (b >= r) & (r > 100),
     "etoile": lambda r, g, b: (np.minimum(np.minimum(r, g), b) > 150) | (np.minimum(np.minimum(r, g), b) > 120) & (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b) < 20),
     "feu": lambda r, g, b: (r > 170) & (b < 90),
+    "chair": lambda r, g, b: (r > 150) & (g > 110) & (r > b + 32),
+    "lame": lambda r, g, b: (r > 110) & ((r - g > 30) | (np.minimum(g, b) > 160)),
     "bleu": lambda r, g, b: b > r + 15,
 }
 
@@ -170,6 +172,19 @@ class Cleaner:
                 other = shift(other, *args[2]) if len(args) > 2 else aligned(a, other, m, np.zeros_like(m))
                 a[m] = other[m]
                 opened |= m & (a[..., 3] == 0)
+            elif op == "image":  # image entiere reprise ailleurs
+                a = self.donor(label, args[0]).copy()
+            elif op == "colle":  # morceau pose par-dessus, sans rien effacer ; decalage donne
+                other = self.donor(label, args[0]).copy()
+                other[~zone(a.shape, args[1])] = 0
+                other = shift(other, *args[2])
+                a[other[..., 3] > 0] = other[other[..., 3] > 0]
+            elif op == "derriere":  # morceau glisse derriere le corps ; decalage donne
+                other = self.donor(label, args[0]).copy()
+                other[~zone(a.shape, args[1])] = 0
+                other = shift(other, *args[2])
+                free = (a[..., 3] == 0) & (other[..., 3] > 0)
+                a[free] = other[free]
             elif op == "halo":  # aplat derriere le corps, atteint depuis l'exterieur
                 m = a[..., 3] == 0
                 colour = np.isin(a[..., 0], [c[0] for c in args[0]]) & np.isin(a[..., 1], [c[1] for c in args[0]]) & np.isin(a[..., 2], [c[2] for c in args[0]])
@@ -210,6 +225,7 @@ class Cleaner:
 
 
 SMALL = lambda box: ("teinte", box, "blanc")
+CLUB = [(17, 25), (24, 25), (34, 36), (30, 40), (17, 33)]  # massue du swarm de face, image 3
 OPS = {
     "range_v2": {
         **{("south", i): [("piece", 4, (25, 34, 38, 47))] for i in (1, 2, 5)},
@@ -226,6 +242,12 @@ OPS = {
         ("north", 5): [("vide", (0, 40, 20, 68)), ("vide", (0, 40, 30, 68), "blanc"), ("vide", (0, 40, 33, 48)), ("vide", (0, 57, 27, 68))],
     },
     "melee_swarm_v2": {
+        ("south", 1): [("derriere", 3, CLUB, (9, 7))],
+        ("south", 2): [("derriere", 3, CLUB, (5, 4))],
+        ("south-east", 5): [("vide", (0, 0, 92, 92), "blanc")],
+        ("west", 5): [("vide", [(60, 32), (78, 32), (78, 38), (62, 45), (59, 43)]), ("vide", (17, 54, 32, 66))],
+        ("north", 4): [("vide", (16, 44, 26, 56))],
+        ("north", 5): [("vide", (18, 45, 36, 53)), ("vide", (36, 48, 39, 53)), ("teinte", (34, 43, 48, 54), "lame", 3)],
         ("east", 2): [("piece", 3, (33, 46, 47, 58)), ("vide", (18, 41, 27, 52)), ("teinte", (24, 30, 34, 50), "froid")],
         ("east", 3): [("vide", [(6, 20), (14, 22), (24, 37), (31, 45), (31, 51), (26, 50), (17, 41), (6, 29)])],
         ("east", 4): [("vide", (10, 12, 31, 30)), ("vide", [(31, 20), (50, 28), (50, 30), (44, 31), (36, 30), (31, 30)]), ("teinte", (55, 24, 66, 32), "froid")],
@@ -255,9 +277,17 @@ OPS = {
     "shield_v2": {
         ("south", 4): [("teinte", (32, 40, 40, 52), "blanc", 3), ("piece", 6, (24, 32, 32, 58))],
         ("south", 5): [("teinte", (36, 20, 72, 64), "blanc", 3), ("teinte", (20, 36, 37, 60), "blanc")],
-        ("north-east", 4): [("bois", 3, (0, 0, 34, 60), (50, 18, 64, 66))],
-        ("north-east", 5): [("bois", 3, (0, 0, 38, 26), (50, 18, 64, 66))],
+        ("north-west", 4): [("colle", 3, (0, 0, 28, 84), (4, 1))],
+        ("north-west", 5): [("image", 4)],
+        ("north-west", 6): [("image", 3)],
+        ("south-east", 1): [("teinte", (36, 44, 50, 62), "chair", 0)],
+        ("south-east", 2): [("teinte", (36, 44, 50, 62), "chair", 0)],
+        **{("south-east", i): [("vide", (10, 36, edge, 55)), ("teinte", (36, 44, 50, 62), "chair", 0)] for i, edge in ((3, 33), (4, 32), (5, 32), (6, 27))},
+        ("north-east", 4): [("image", "north-west/4")],
+        ("north-east", 5): [("image", "north-west/4")],
         ("west", 3): [("vide", (54, 37, 70, 43))],
+        **{("east", i): [("image", f"west/{i}")] for i in (3, 4, 5)},
+        **{("south-west", i): [("image", f"south-east/{i}")] for i in (3, 4, 5)},
     },
     "ranged_turret_v2": {
         ("south", 4): [("piece", 3, (22, 34, 62, 49))],

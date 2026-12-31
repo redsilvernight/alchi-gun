@@ -48,7 +48,6 @@ contact_distance = 74.0
 pull_back = 20.0
 crouch = 0.08
 hop_height = 8.0
-strike_frame = 3
 arm_length = 60.0
 max_advance = 20.0
 

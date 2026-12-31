@@ -39,8 +39,11 @@ script = ExtResource("strike")
 windup = 0.45
 aim_frame = 0
 fire_frame = 0
-recoil = 10.0
+recoil = 16.0
+pull_back = 15.0
+crouch = 0.18
 flash_color = Color(1, 0.62, 0.26, 1)
+aim_sfx = "enemy_ranged_aim"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=152510588]
 position = Vector2(2, 6)

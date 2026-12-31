@@ -5,6 +5,7 @@ const WALL_MASK := 92
 const WALL_CLEARANCE := 4.0
 const GHOST_INTERVAL := 0.05
 const PULL_BACK := 14.0
+const WINDUP_SFX := "enemy_charger_windup"
 const LUNGE_SFX := "enemy_charger_dash"
 const CRASH_SFX := "enemy_charger_crash"
 const STAND_UP_TIME := 0.35
@@ -73,6 +74,7 @@ func _rpc_charge(from: Vector2, to: Vector2, direction: Vector2, hits_wall: bool
 	var lane := GroundZone.spawn(_enemy.get_parent(), from + GROUND_OFFSET, to + GROUND_OFFSET, lane_radius, windup + _dash_time())
 	lane._time = elapsed
 	_warning = lane
+	_play_warning_sfx(WINDUP_SFX, elapsed)
 
 func _animate() -> void:
 	var dash_end := windup + _dash_time()

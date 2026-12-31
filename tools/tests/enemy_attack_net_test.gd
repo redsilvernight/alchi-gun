@@ -4,7 +4,7 @@ extends Node
 
 const PORT := 47823
 const TIMEOUT := 45.0
-const LATE_ENEMIES: Array[String] = ["ranged_sniper", "charger", "melee_juggernaut", "ranged_artillery", "mine"]
+const LATE_ENEMIES: Array[String] = ["ranged_sniper", "charger", "melee_juggernaut", "ranged_artillery", "mine", "splitter"]
 const ENEMIES: Dictionary[String, Vector2] = {
 	"ranged_sniper": Vector2(450, 0), "ranged_gunner": Vector2(160, 0), "ranged_artillery": Vector2(400, 0), "charger": Vector2(200, 0),
 	"erratic_phantom": Vector2(100, 0), "erratic_bomber": Vector2(65, 0), "erratic_swift": Vector2(120, 0), "melee_swarm": Vector2(65, 0),
@@ -135,7 +135,9 @@ func _start_locally(_peer_id: int, attackers: Array[Node2D]) -> void:
 	for enemy in attackers:
 		enemy.active = true
 		var strike: AnnouncedAttack = enemy._strike
-		if strike == null:
+		if enemy.has_method("_rpc_split"):
+			enemy._rpc_split()
+		elif strike == null:
 			enemy._rpc_arm()
 		elif strike is ChargeDash:
 			strike._rpc_charge(enemy.position, enemy.position + Vector2(200, 0), Vector2.RIGHT, false)
@@ -201,14 +203,16 @@ func _late_client() -> bool:
 	var most_alerts := 0
 	var is_visible := false
 	var is_striking := 0
+	var has_swollen := false
 	for frame in 90:
 		await get_tree().process_frame
 		var enemies := _enemies.get_children().filter(func(node: Node) -> bool: return node is EnemyBase)
 		is_visible = is_visible or (enemies.size() == LATE_ENEMIES.size() and enemies.all(func(enemy: EnemyBase) -> bool: return enemy.visible))
 		most_alerts = maxi(most_alerts, _alerts())
+		has_swollen = has_swollen or enemies.any(func(enemy: EnemyBase) -> bool: return enemy.has_method("_rpc_split") and enemy._has_split and enemy._strike._sprite.scale.x > enemy._strike._rest_scale.x * 1.1)
 		is_striking = maxi(is_striking, enemies.filter(func(enemy: EnemyBase) -> bool: return enemy._is_striking()).size())
-	var is_ok := is_visible and most_alerts == 4 and is_striking == 3
-	print("CLIENT TARDIF %s : ennemis visibles %s, %d alertes sur 4, %d attaques en cours sur 3" % ["OK" if is_ok else "ECHEC", is_visible, most_alerts, is_striking])
+	var is_ok := is_visible and most_alerts == 4 and is_striking == 3 and has_swollen
+	print("CLIENT TARDIF %s : ennemis visibles %s, %d alertes sur 4, %d attaques en cours sur 3, diviseur gonfle %s" % ["OK" if is_ok else "ECHEC", is_visible, most_alerts, is_striking, has_swollen])
 	return is_ok
 
 func _mark(event: String) -> void:

@@ -5,7 +5,8 @@ render_mode unshaded;
 
 // Couronne de feuilles tournees vers l'allie, bord clair et adouci par trame.
 int rim(float edge, float angle, float dither) {
-	float leaves = angle * floor(radius / 5.0) + age * 0.6;
+	int kind = variant % 3;
+	float leaves = angle * floor(radius / (kind == 1 ? 5.0 : 9.0)) + age * (kind == 2 ? -1.2 : 0.6);
 	float side = fract(leaves) - 0.5;
 	float leaf = 7.0 * (1.0 - pow(abs(side) * 2.0, 1.4));
 	if (edge < 1.0) {
@@ -13,6 +14,14 @@ int rim(float edge, float angle, float dither) {
 	}
 	if (edge < 2.5) {
 		return 6;
+	}
+	if (kind == 2) {
+		float bead = length(vec2(side * 9.0, edge - 6.5));
+		return bead < 1.3 ? 6 : (bead < 2.8 ? 9 : (bead < 3.8 ? 1 : 0));
+	}
+	if (kind == 0) {
+		float petal = 2.5 + 8.0 * sqrt(1.0 - pow(abs(side) * 2.0, 2.0));
+		return edge < petal - 1.5 ? (abs(side) > 0.4 ? 2 : 3) : (edge < petal ? 6 : 0);
 	}
 	if (edge < leaf) {
 		return abs(side) < 0.08 ? 6 : (side < 0.0 ? 5 : 4);

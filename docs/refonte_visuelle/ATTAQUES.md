@@ -23,7 +23,7 @@ Dégâts, portées, vitesses et vie des scènes inchangés. Seule la cadence né
 
 - Le joueur est invulnérable 1 s après un coup : une rafale ne le touche qu'une fois, gunner et turret font donc moins de dégâts par seconde qu'avant sur une cible immobile.
 - Un obus déjà tiré tombe même si l'artilleur meurt : sa zone reste affichée jusqu'à l'impact.
-- Images évitées par le code : éclats blancs de `range` (image 0 seule), arcs du shield (images 4 et 5), éclair de la turret (image 4).
-- Images gênantes encore visibles : objet blanc de `melee_swarm` de profil, halos de `erratic_swift` au sud-ouest, lueur de la main du healer de profil. `enemy_bullet.png` est rouge orangé, proche de l'alerte.
+- Images évitées par le code : éclats blancs de `range` (image 0 seule), éclair de la turret (image 4).
+- Images gênantes encore visibles : halos de `erratic_swift` au sud-ouest, lueur de la main du healer de profil. `enemy_bullet.png` est rouge orangé, proche de l'alerte.
 
 Mesure (`mixture_game.sh attacks`, 40 ennemis de 18 sortes, 12 à 16 attaques en cours) : 5,9 et 7,5 ms par image, soit 170 et 134 images/s, contre 263 et 231 au repos ; 99e centile 12,3 ms, maximum 20,9 ms, poste chargé par d'autres processus. Tests : `enemy_attack_test.sh`, `enemy_attack_net_test.sh`.

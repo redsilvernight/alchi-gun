@@ -1,12 +1,12 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2 | mixture=bille_rebondissante target=none shift=300 aim=-45 (degres) | hero=marche|tir|coup|mort|resume [zoom=1.6]
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud|sud-est|sud-ouest] [distance=200] [hit=0.1] [shift=0] [zoom=1.6] | mixture=braise,huile_enflammee target=melee zoom=2 | mixture=bille_rebondissante target=none shift=300 aim=-45 (degres) | hero=marche|tir|coup|mort|resume [zoom=1.6]
 
 const CENTER := Vector2(672, 520)
 const IMPACT_OFFSET: float = 110.0
 const EXTINCTION_MARGIN: float = 1.6
 const PLAYER_OFFSET: float = -90.0
-const SIDES := {"est": Vector2.RIGHT, "ouest": Vector2.LEFT, "nord": Vector2.UP, "sud": Vector2.DOWN}
+const SIDES := {"est": Vector2.RIGHT, "ouest": Vector2.LEFT, "nord": Vector2.UP, "sud": Vector2.DOWN, "sud-est": Vector2(0.71, 0.71), "sud-ouest": Vector2(-0.71, 0.71)}
 
 var _is_mortal := false
 
@@ -24,7 +24,7 @@ func _ready() -> void:
 	if options.get("enemy", "").begins_with("boss"):
 		await _play_boss(options["enemy"])
 	elif options.has("enemy"):
-		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")))
+		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")), float(options.get("zoom", "0")))
 	elif options.has("hero"):
 		await _play_hero(options["hero"], float(options.get("zoom", "1.6")))
 	elif options.has("mixture"):
@@ -49,7 +49,12 @@ func request_enemy_split(scene_path: String, origin_position: Vector2, count: in
 	for i in count:
 		_spawn.call_deferred(scene_path.get_file().get_basename(), origin_position - CENTER + Vector2.RIGHT.rotated(TAU * i / count) * spawn_radius, true)
 
-func _play_enemy(enemy_name: String, offset: Vector2, hit_ratio: float) -> void:
+func _play_enemy(enemy_name: String, offset: Vector2, hit_ratio: float, zoom: float) -> void:
+	room.get_node("HazardPuddle").queue_free()
+	if zoom > 0.0:
+		for hud in hud_container.get_children():
+			hud.visible = false
+		_frame_room(_player.global_position + offset * 0.4, zoom)
 	var scene_name := enemy_name if enemy_name.begins_with("boss") else "enemy_" + enemy_name
 	var shift: Vector2 = _player.global_position - CENTER
 	var enemy := _spawn(scene_name, offset + shift, false)
@@ -191,7 +196,7 @@ func _play_mixture(names: PackedStringArray, target_name: String, zoom: float, s
 		"trajectory": Bullet.TrajectoryType.LINEAR, "shooter_id": 1,
 		"bounce_count": MixtureToEffect.extraire_bounce_count(mixture),
 		"impact_effect_data": MixtureToEffect.convertir(mixture).to_dict(),
-		"from_position": _player.global_position + Vector2.from_angle(aim) * 40.0, "direction": Vector2.from_angle(aim),
+		"from_position": _player.global_position, "direction": Vector2.from_angle(aim),
 	})
 	await get_tree().create_timer(EXTINCTION_MARGIN + longest).timeout
 

@@ -19,7 +19,7 @@ const COVER_CASES: Dictionary[int, Array] = {
 	1: ["eclat_cryogene", "larme_banquise", "brume_polaire", "gel_eternel"],
 	2: ["venin_necrosant", "sang_hydre", "spore_pourpre", "bile_de_vitriol"],
 	3: ["eclair_zeus", "nerf_foudre", "griffe_orage", "orage_captif"],
-	4: ["baume_regenerant", "seve_de_vie", "nectar_ambroisie", "racine_apaisante"],
+	4: ["baume_regenerant", "seve_de_vie", "nectar_ambroisie", "racine_apaisante", "rosee_bienfaisante", "coeur_phenix", "pollen_curatif", "essence_vitale"],
 	5: ["grenade_artisanale", "poudre_fulminante", "noyau_instable", "charge_sismique"],
 	6: ["bille_rebondissante"],
 	7: ["noyau_gravitationnel"],
@@ -250,6 +250,10 @@ func _check_families() -> void:
 	await _fire([MixtureSignature._family(6)[0], MixtureSignature._family(0)[0]], 6)
 	_check(_seen.get("impact", 0) == 1, "egalite : le premier type verse domine")
 	print("8 types joues")
+	await _check_muzzle_start()
+	_check_impact_covers()
+	_check_care_shapes()
+	_check_shot_outlines()
 	_check_heal_target()
 	_check_bounce_poses()
 
@@ -271,6 +275,103 @@ func _check_heal_target() -> void:
 		_check(not is_enemy or shooter.get_node("MixtureStatus4").signature == signature, "signature du soin")
 		target.free()
 		shooter.free()
+
+# Le tir est dessine au canon du heros puis rejoint sa trajectoire ; la balle elle-meme part du meme point.
+func _check_muzzle_start() -> void:
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2(1, 1).normalized()]:
+		var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
+		bullet.setup(0.0, 400.0, 5.0)
+		bullet.shooter_id = 1
+		bullet.set_impact_effect(ImpactEffect.from_dict({"type": "damage", "ingredients": ["braise"]}))
+		add_child(bullet)
+		bullet.launch(Vector2.ZERO, direction)
+		var vfx: MixtureProjectileVfx = get_children().filter(func(node: Node) -> bool: return node is MixtureProjectileVfx and node._bullet == bullet)[0]
+		var muzzle: Vector2 = HeroMotion.muzzle_offset(direction)
+		_check(bullet.global_position == Vector2.ZERO, "depart de la balle deplace")
+		_check(vfx._head_position().distance_to(muzzle) < 1.0, "mixture dessinee hors du canon : %s" % direction)
+		_check(get_children().any(func(node: Node) -> bool: return node is MixtureImpactVfx and node._is_muzzle and node.global_position.distance_to(muzzle) < 4.0), "eclair hors du canon : %s" % direction)
+		await get_tree().create_timer(0.5).timeout
+		_check(vfx._head_position().distance_to(bullet.global_position) < 0.01, "decalage du canon non resorbe")
+		bullet.free()
+		vfx.free()
+
+# L'eclair d'impact et ses eclats passent sous la cible et sous les alertes ; seule l'etoile d'une image est devant.
+func _check_impact_covers() -> void:
+	for path: String in ["res://scenes/enemies/enemy_melee.tscn", "res://scenes/enemies/enemy_melee_juggernaut.tscn"]:
+		_check_impact_cover(path)
+
+func _check_impact_cover(path: String) -> void:
+	var worst: float = 0.0
+	var alert: PixelEffect = MeleeStrikeVfx.warning_zone(self, Vector2(70, 0), 50.0, 1.0)
+	for type: int in COVER_CASES:
+		var sheet: Image = MixtureFamilyStyle.of(type).sheet.get_image()
+		for id: String in COVER_CASES[type]:
+			var enemy: Node2D = _still(path)
+			var body: Dictionary = _body_blocks(enemy)
+			MixtureImpactVfx.play_impact(self, Vector2.ZERO, MixtureSignature.of(type, PackedStringArray([id])), 66.0)
+			var vfx: MixtureImpactVfx = get_child(-1)
+			_check(_depth(vfx._burst) < mini(_depth(alert), _depth(enemy)), "eclair d'impact devant la cible ou une alerte : %s" % id)
+			for step in 10:
+				vfx._age = step * MixtureImpactVfx.BURST_FRAME_TIME
+				vfx._refresh()
+				_check(step == 1 or vfx._targets.is_empty(), "eclats devant une alerte : %s, image %d" % [id, step])
+				var painted: Dictionary = {}
+				_paint(vfx, sheet, body, enemy, painted)
+				worst = maxf(worst, float(painted.size()) / body.size())
+				_check(step == 1 or float(painted.size()) / body.size() <= MAX_COVER, "cible couverte a %d %% par l'impact : %s, image %d" % [100.0 * painted.size() / body.size(), id, step])
+			vfx.free()
+			enemy.free()
+	alert.free()
+	print("%s couvert au plus a %d %% par un impact" % [path.get_file(), worst * 100.0])
+
+# Huit soins, huit figures : part commune des blocs peints, sans regarder la couleur.
+func _check_care_shapes() -> void:
+	var shapes: Dictionary[String, Dictionary] = {}
+	var sheet: Image = MixtureFamilyStyle.of(4).sheet.get_image()
+	for id: String in COVER_CASES[4]:
+		var hero: Node2D = _still("res://scenes/player.tscn")
+		MixtureStatusVfx.attach(hero, MixtureSignature.of(4, PackedStringArray([id])), 60.0)
+		var status: MixtureStatusVfx = hero.get_node("MixtureStatus4")
+		var blocks: Dictionary = {}
+		for step in 12:
+			status._process(PixelSprites.STEP)
+			for i in status._targets.size():
+				var source: Rect2i = status._sources[i]
+				for y in source.size.y:
+					for x in source.size.x:
+						if sheet.get_pixel(source.position.x + x, source.position.y + y).a > 0.5:
+							blocks[Vector3i(Vector2i(status._targets[i].position / PixelSprites.PIXEL).x + x, Vector2i(status._targets[i].position / PixelSprites.PIXEL).y + y, step)] = true
+		shapes[id] = blocks
+		hero.free()
+	var closest: float = 0.0
+	for a: String in shapes:
+		for b: String in shapes:
+			if a < b:
+				var common: float = _overlap(shapes[a], shapes[b])
+				closest = maxf(closest, common)
+				_check(common < 0.4, "soins semblables a %d %% : %s / %s" % [common * 100.0, a, b])
+	print("soins : au plus %d %% de blocs couverts en commun" % (closest * 100.0))
+
+func _overlap(a: Dictionary, b: Dictionary) -> float:
+	var common: int = a.keys().filter(func(block: Variant) -> bool: return b.has(block)).size()
+	return float(common) / (a.size() + b.size() - common)
+
+func _check_shot_outlines() -> void:
+	for pair: Array in [["huile_enflammee", "magma_rampant"], ["braise", "cendre_ardente"]]:
+		var outlines: Array[Dictionary] = []
+		for id: String in pair:
+			var signature := MixtureSignature.of(0, PackedStringArray([id]))
+			var place: Array = PixelSprites.SPRITES[signature.body]
+			var image: Image = signature.style.sheet.get_image()
+			var blocks: Dictionary = {}
+			for y in place[2]:
+				for x in place[1]:
+					if image.get_pixel(x, place[0] + y).a > 0.5:
+						blocks[Vector2i(x, y)] = true
+			outlines.append(blocks)
+		var common: float = _overlap(outlines[0], outlines[1])
+		print("tirs %s : %d %% de silhouette commune, blocs couverts" % [pair, common * 100.0])
+		_check(common < 0.7, "silhouettes de tir trop proches : %s" % [pair])
 
 func _check_bounce_poses() -> void:
 	var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
