@@ -13,8 +13,8 @@ GLASS, BRASS, COPPER, LIQUID, CRACK, SHINE = 1, 2, 3, 4, 5, 6
 BULB, SHARD = 1, 20
 RAMPS = {
     GLASS: hexa("18222b 2b3c47 47606b 6d8a92 9db7ba cfe0dc"),
-    BRASS: hexa("22150f 432d1c 6c4d29 94703a ba9450 dcc07f"),
-    COPPER: hexa("1f1518 3f241f 663a2a 8e5638 b57a4c d9a670"),
+    BRASS: hexa("1e130f 3a271a 5a4026 795b34 997a47 b89c68"),
+    COPPER: hexa("1f1518 3b231e 5b3527 7b4c34 9a6845 b88a5e"),
     LIQUID: hexa("0b1a15 12301f 1f4d2a 357636 62a53d a9d65a"),
     CRACK: hexa("18222b 47606b 9db7ba cfe0dc f1f7ee f1f7ee"),
     SHINE: hexa("6d8a92 6d8a92 9db7ba 9db7ba cfe0dc f1f7ee"),
