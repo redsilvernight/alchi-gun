@@ -251,9 +251,14 @@ func _test_always_announced(boss_phase: int) -> void:
 		if _boss._pool.any(func(piece: Node2D) -> bool: return piece.visible and piece.ground.distance_to(before) < 40.0):
 			touched += 1
 		var covering: Array = _alerts().filter(func(alert: Node2D) -> bool: return alert.warns_at(before)).map(func(alert: Node2D) -> int: return alert.get_instance_id())
+		var shown: Array = _alerts().filter(func(alert: Node2D) -> bool: return "_radius" in alert).map(func(alert: Node2D) -> Array: return [alert.get_instance_id(), alert.global_position, alert.current_end(), alert._radius, alert._ratio])
 		await physics_frame
 		if _lost() > 0.0:
 			hits += 1
+			# Une zone qui frappe puis disparait dans l'image ou le joueur y entre compte aussi.
+			for zone: Array in shown:
+				if load(EFFECTS + "ground_zone.gd").covers(_feet(), zone[1], zone[2], zone[3], zone[4]):
+					covering.append(zone[0])
 			covering += _alerts().filter(func(alert: Node2D) -> bool: return alert.warns_at(_feet())).map(func(alert: Node2D) -> int: return alert.get_instance_id())
 			var longest := 0.0
 			for id: int in covering:

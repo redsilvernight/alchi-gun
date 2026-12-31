@@ -90,6 +90,7 @@ var _ring_zone: GroundZone = null
 var _target: Node2D = null
 var _pilot: OuroborosPilot = null
 var _spitter := 0
+var _has_moved_away := false
 var _pattern_index := 0
 var _bites_left := 0
 var _has_exposure := false
@@ -236,7 +237,18 @@ func _next_action() -> void:
 			else:
 				_rest()
 		&"aim":
-			_start_spit_windup()
+			if _has_moved_away or _pilot.faces(_bodies[_spitter], _target_ground()):
+				_start_spit_windup()
+			else:
+				_has_moved_away = true
+				var away := []
+				away.resize(_bodies.size())
+				away[_spitter] = _pilot.move_away(_bodies[_spitter], _home(_spitter), _target_ground(), hunt_speed)
+				var duration: float = away[_spitter].delay + away[_spitter].travel
+				_plan_glides(duration, [_spitter], away)
+				_start(&"back_off", duration)
+		&"back_off":
+			_start_spit(false)
 		&"spit_windup":
 			_start(&"spit", SPIT_DURATION)
 		&"spit":
@@ -415,7 +427,9 @@ func _leaves_way_out(from: Vector2, to: Vector2, radius: float, warning: float, 
 	return true
 
 # La tete se tourne d'abord vers la cible ; de deux serpents, celui qui y arrive le plus vite crache.
-func _start_spit() -> bool:
+func _start_spit(is_first_try := true) -> bool:
+	if is_first_try:
+		_has_moved_away = false
 	var plans := []
 	var best := INF
 	var least := 0.0

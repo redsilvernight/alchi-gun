@@ -22,6 +22,7 @@ const HUNT_ANGLE := 0.35
 const AIM_LENGTH := 700.0
 const AIM_ANGLE := 0.5
 const AIM_DISTANCE := 130.0
+const AWAY_LENGTH := 300.0
 const ZONE_BACK := 40.0
 
 var room := Rect2()
@@ -151,6 +152,14 @@ func turn_to(body: OuroborosBody, home: Rect2, target: Vector2, speed: float) ->
 	plan.length = best * OuroborosPath.STEP
 	plan.travel = plan.length / speed
 	return plan
+
+# Cible a l'interieur du virage : la tete tournerait autour sans lui faire face, elle s'en eloigne d'abord.
+func move_away(body: OuroborosBody, home: Rect2, target: Vector2, speed: float) -> Dictionary:
+	var head := body.head_ground()
+	return _plan(body, _area_for(body, home), head + target.direction_to(head) * AWAY_LENGTH * 2.0, 0.0, 0.0, AWAY_LENGTH, AWAY_LENGTH / speed, LUNGE_BEND)
+
+func faces(body: OuroborosBody, target: Vector2) -> bool:
+	return _aim_error(body.head_ground(), body.heading(), target) < AIM_ANGLE
 
 func _aim_error(at: Vector2, heading: Vector2, target: Vector2) -> float:
 	return absf(heading.angle_to(target - at)) + (1.0 if at.distance_to(target) < AIM_DISTANCE else 0.0)
