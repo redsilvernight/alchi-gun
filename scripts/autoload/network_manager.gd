@@ -79,6 +79,7 @@ func get_unique_id() -> int:
 
 
 func leave_to_main_menu() -> void:
+	RunManager._rpc_set_floor(1, false)
 	_close_session()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	if peer != null:
