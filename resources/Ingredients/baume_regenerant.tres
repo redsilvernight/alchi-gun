@@ -11,4 +11,7 @@ description = "Onguent doux à l'odeur de miel qui referme les blessures sur la 
 type_alchimie = 4
 degats_base = -5.0
 duree_base = 3.0
+motif = 1
+particule = 4
+couleur_matiere = Color(0.2, 0.52, 0.4, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

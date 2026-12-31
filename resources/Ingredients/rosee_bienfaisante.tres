@@ -11,4 +11,7 @@ description = "Goutte de rosée pure aux vertus régénérantes rapides."
 type_alchimie = 4
 degats_base = -4.0
 duree_base = 1.5
+motif = 2
+particule = 1
+couleur_matiere = Color(0.62, 0.62, 0.9, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"
