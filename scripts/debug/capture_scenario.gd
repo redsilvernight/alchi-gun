@@ -1,12 +1,14 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2 | mixture=bille_rebondissante target=none shift=300 aim=-45 (degres)
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2 | mixture=bille_rebondissante target=none shift=300 aim=-45 (degres) | hero=marche|tir|coup|mort|resume [zoom=1.6]
 
 const CENTER := Vector2(672, 520)
 const IMPACT_OFFSET: float = 110.0
 const EXTINCTION_MARGIN: float = 1.6
 const PLAYER_OFFSET: float = -90.0
 const SIDES := {"est": Vector2.RIGHT, "ouest": Vector2.LEFT, "nord": Vector2.UP, "sud": Vector2.DOWN}
+
+var _is_mortal := false
 
 func _ready() -> void:
 	super()
@@ -23,13 +25,15 @@ func _ready() -> void:
 		await _play_boss(options["enemy"])
 	elif options.has("enemy"):
 		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")))
+	elif options.has("hero"):
+		await _play_hero(options["hero"], float(options.get("zoom", "1.6")))
 	elif options.has("mixture"):
 		await _play_mixture(options["mixture"].split(","), options.get("target", "melee"), float(options.get("zoom", "1")), float(options.get("shift", "0")), deg_to_rad(float(options.get("aim", "0"))))
 	get_tree().quit()
 
 func _process(delta: float) -> void:
 	super(delta)
-	if is_instance_valid(_player):
+	if is_instance_valid(_player) and not _is_mortal:
 		_player.can_take_damage = true
 		_player.lifepoint = _player.max_lifepoint
 
@@ -75,7 +79,7 @@ func _play_boss(boss_name: String) -> void:
 	hud_container.add_child(healthbar)
 	healthbar.bind_boss(boss)
 	healthbar.visible = true
-	_frame_room()
+	_frame_room(Vector2(672, 510), 0.75)
 	await get_tree().create_timer(1.6).timeout
 	boss.active = true
 	for lifepoint_ratio: float in [0.5, 0.2, 0.0]:
@@ -154,10 +158,10 @@ func _walk_player(input_action: String, duration: float) -> void:
 	await get_tree().create_timer(duration).timeout
 	Input.action_release(input_action)
 
-func _frame_room() -> void:
+func _frame_room(center: Vector2, zoom: float) -> void:
 	var camera := Camera2D.new()
-	camera.position = Vector2(672, 510)
-	camera.zoom = Vector2.ONE * 0.75
+	camera.position = center
+	camera.zoom = Vector2.ONE * zoom
 	add_child(camera)
 	camera.make_current()
 	while is_inside_tree():
@@ -190,3 +194,105 @@ func _play_mixture(names: PackedStringArray, target_name: String, zoom: float, s
 		"from_position": _player.global_position + Vector2.from_angle(aim) * 40.0, "direction": Vector2.from_angle(aim),
 	})
 	await get_tree().create_timer(EXTINCTION_MARGIN + longest).timeout
+
+func _play_hero(scene: String, zoom: float) -> void:
+	for prop in ["HazardPuddle", "AlchemyStation", "WeaponStation"]:
+		room.get_node(prop).queue_free()
+	for hud in hud_container.get_children():
+		hud.visible = false
+	_frame_room(CENTER, zoom)
+	_aim_player(0.0)
+	await get_tree().create_timer(0.4).timeout
+	match scene:
+		"marche":
+			await _hero_walks()
+		"tir":
+			await _hero_shoots()
+		"coup":
+			await _hero_is_hit()
+		"mort":
+			await _hero_dies()
+		"resume":
+			_player.global_position.x -= 60.0
+			await _walk_player("move_right", 0.4)
+			Input.action_press("dash")
+			await _walk_player("move_left", 0.2)
+			Input.action_release("dash")
+			await get_tree().create_timer(0.4).timeout
+			await _shoot_once("fire_water", 0.0)
+			await _shoot_once("fire_mixture", PI * 0.5)
+			_aim_player(0.0)
+			_player.take_damage(4.0)
+			await get_tree().create_timer(0.7).timeout
+			await _hero_dies()
+
+func _aim_player(angle: float) -> void:
+	for action: String in ["aim_left", "aim_right", "aim_up", "aim_down"]:
+		Input.action_release(action)
+	var way := Vector2.from_angle(angle)
+	Input.action_press("aim_right" if way.x > 0.0 else "aim_left", absf(way.x))
+	Input.action_press("aim_down" if way.y > 0.0 else "aim_up", absf(way.y))
+
+func _hero_walks() -> void:
+	_player.global_position.x -= 100.0
+	if _player.has_method("_play_arrival"):
+		_player._play_arrival()
+	await get_tree().create_timer(1.4).timeout
+	for walk: Array in [["move_right", 0.6], ["move_left", 0.6], ["move_down", 0.25], ["move_up", 0.5], ["move_down", 0.25]]:
+		await _walk_player(walk[0], walk[1])
+		await get_tree().create_timer(0.45).timeout
+	for direction: String in ["move_right", "move_left", "move_up", "move_down"]:
+		Input.action_press(direction)
+		Input.action_press("dash")
+		await get_tree().create_timer(0.2).timeout
+		Input.action_release("dash")
+		Input.action_release(direction)
+		await get_tree().create_timer(0.65).timeout
+
+func _shoot_once(fire_action: String, angle: float) -> void:
+	_aim_player(angle)
+	var weapon: Weapon = _player.weapon
+	while not (weapon.is_water_fire_rate_ready() if fire_action == "fire_water" else weapon.is_mixture_fire_rate_ready()):
+		await get_tree().process_frame
+	Input.action_press(fire_action)
+	await get_tree().create_timer(0.3).timeout
+	Input.action_release(fire_action)
+	await get_tree().create_timer(0.35).timeout
+
+func _hero_shoots() -> void:
+	for i in 8:
+		await _shoot_once("fire_water", TAU * i / 8.0)
+	for shot: Array in [["braise", 0.0], ["bile_de_vitriol", PI], ["eclat_cryogene", PI * 0.5], ["orage_captif", -PI * 0.25], ["essence_vitale", PI * 0.75]]:
+		var ingredients: Array[Ingredient] = [load(INGREDIENTS_DIR + shot[0] + ".tres")]
+		_player.weapon.mixture_impact_effect = MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients))
+		await _shoot_once("fire_mixture", shot[1])
+	Input.action_press("move_right")
+	Input.action_press("fire_water")
+	_aim_player(0.0)
+	await get_tree().create_timer(1.1).timeout
+	Input.action_release("move_right")
+	Input.action_release("fire_water")
+	await get_tree().create_timer(0.5).timeout
+
+func _hero_is_hit() -> void:
+	var enemy := _spawn("enemy_melee_brute", Vector2(120, 0), false)
+	await get_tree().create_timer(0.8).timeout
+	for i in 2:
+		_player.take_damage(4.0)
+		await get_tree().create_timer(0.8).timeout
+	_player.global_position = CENTER + Vector2(240, 0)
+	_aim_player(PI)
+	_player.take_damage(4.0)
+	Input.action_press("move_down")
+	await get_tree().create_timer(0.5).timeout
+	Input.action_release("move_down")
+	await get_tree().create_timer(0.6).timeout
+	enemy.queue_free()
+
+func _hero_dies() -> void:
+	_spawn("enemy_melee_brute", Vector2(150, 0), false)
+	_is_mortal = true
+	await get_tree().create_timer(0.8).timeout
+	_player.can_take_damage = true
+	_player.take_damage(_player.max_lifepoint)
+	await get_tree().create_timer(3.6).timeout
