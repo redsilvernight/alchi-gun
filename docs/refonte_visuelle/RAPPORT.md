@@ -62,12 +62,16 @@ RTX 3060, fenêtre 1920 x 1080, 2026-12-31. Objectif : 60 images/s, soit 16,7 ms
 Commande : `bash tools/capture/gpu_lock.sh bash tools/capture/mixture_game.sh perf` (ou `attacks`).
 
 ## Tests sur la version réunie
-Relancés le 2026-12-31 sur `task/refonte-essai` (`5dfb4ba`), tous en code 0 : import, 17 tests de `tools/tests/` (dont 7 réseau, avec client et client tardif sur le même PC), export Windows, démarrage de l'exécutable et une partie sans affichage, sans erreur de script.
+Suite complète relancée le 2026-12-31 sur `fc38549`, tests lancés en parallèle : import, export Windows, démarrage et partie sans affichage sans erreur de script ; 15 tests sur 17 en code 0. Les deux échecs, sur l'Ouroboros :
+- `boss_ouroboros_test` (attraction) : vrai défaut, corrigé ensuite ; groupe vert 12 fois sur 12.
+- `boss_ouroboros_net_test` : le client a manqué une pose brève de l'entrée. Vert 3 fois sur 3 lancé seul ; attribué à la charge, sans preuve formelle.
 
 ## Sous le niveau visé
 - Héros : en marchant, l'arme disparaît dès le départ de la balle ; visée vers le haut et le bas peu lisible.
 - Ouroboros : les deux têtes se chevauchent environ 1 s pendant une morsure croisée ; balles sans retour visuel quand elles traversent la tête, noyau à nu ; étreinte évitable près d'un mur ; un robot qui esquive finit sans être touché.
 - Décors : un seul motif de sol par étage, police par défaut de Godot.
+- Sol : scintillement encore possible pour un joueur mort qui regarde les autres, et pendant les secousses.
+- Ouroboros attiré par une mixture : l'effet rate encore 2 fois sur 90, le temps d'un demi-tour.
 - Écorce brûlante et coulée de lave : tirs presque identiques. Une image d'éclat (0,055 s) couvre encore la cible.
 - Familles sonores proches : feu et explosif, électrique et feu, explosif et attraction, poison et rebond.
 - Une image longue de 83 ms, vue une fois à la première vague d'attaques.
@@ -80,7 +84,7 @@ Relancés le 2026-12-31 sur `task/refonte-essai` (`5dfb4ba`), tous en code 0 : i
 - Deux vraies machines, partie à 3 ou 4 joueurs, latence, manette.
 - Difficulté et plaisir de jeu. Bomber, phantom et swift ne blessaient jamais sur `main` ; ils infligent maintenant 12, 5 et 3.
 - Option « Éclairage dynamique » coupée.
-- Dernières corrections des décors et de l'Ouroboros : contrôlées par l'agent principal, sans troisième review.
+- Attraction de l'Ouroboros (dernière correction) : testée, sans nouvelle review. Portes : review finale sur lecture du code.
 
 ## À décider
 1. Durée et difficulté des boss, après essai.
