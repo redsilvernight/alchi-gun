@@ -113,7 +113,7 @@ int pattern(vec2 cell, float depth, float angle, float dither) {
 		return grid_charge(cell, depth, angle, tick);
 	}
 	bool is_storm = motif == 4;
-	int level = bolts(depth, angle, is_storm ? 7.0 : 4.0, tick, is_storm ? 0.3 : 0.04);
+	int level = bolts(depth, angle, is_storm ? 7.0 : 3.0, tick, is_storm ? 0.3 : 0.18);
 	if (level > 0) {
 		return level;
 	}
@@ -127,7 +127,7 @@ int pattern(vec2 cell, float depth, float angle, float dither) {
 		}
 		return cloud > 0.4 ? 8 : (cloud > 0.32 ? 1 : (dither < 0.5 ? 1 : 0));
 	}
-	return noise(cell * 0.15 + noise_offset) > 0.58 + dither * 0.3 ? 8 : 0;
+	return noise(cell * 0.15 + noise_offset) > 0.72 + dither * 0.3 ? 8 : 0;
 }
 
 #include "zone_fragment.gdshaderinc"

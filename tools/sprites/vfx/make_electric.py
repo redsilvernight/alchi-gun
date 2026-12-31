@@ -36,11 +36,11 @@ def arc(w, h, frame):
     fork = path(main[2], (w * (0.12 if lean > 0 else 0.88), h * (0.25 + 0.1 * variant)), 60 + variant + w, 3, w * 0.12)
     if not faint:
         bolt(img, fork, 1, 5)
-        bolt(img, main, 3 if w > 14 else 2)
+        bolt(img, main, 3)
         stroke(img, [(w * 0.2, h - 2), (w * 0.8, h - 2)], 3)
         stroke(img, [(w * 0.35, h - 2), (w * 0.65, h - 2)], 6)
     else:
-        bolt(img, main[1:4] if variant % 2 else main[:3], 1, 5)
+        bolt(img, main, 1, 5)
         img[h - 2, int(w * 0.3)] = img[h - 2, int(w * 0.7)] = 4
     return img
 
@@ -178,8 +178,8 @@ SHAPES = {
 def particle(kind, frame):
     if kind in SHAPES:
         return halo(glyph(*SHAPES[kind][frame]), 2 if kind in (1, 6, 7) else 1)
-    ends = [((1, 7), (9, 2)), ((1, 2), (8, 8)), ((2, 6), (8, 3)), ((4, 5), (6, 4))][frame]
-    return bolt(np.zeros((10, 10), int), path(*ends, 500 + frame, 3, 2.4), 1, 6 if frame < 2 else 5)
+    ends = [((1, 7), (8, 2)), ((2, 3), (7, 7)), ((3, 6), (7, 4)), ((4, 5), (5, 4))][frame]
+    return bolt(np.zeros((10, 10), int), path(*ends, 500 + frame, 2, 1.8), 1, 6 if frame < 2 else 5)
 
 
 def main():

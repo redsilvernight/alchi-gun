@@ -18,14 +18,14 @@ enum Motion { RISE, FREEZE, OOZE, JUMP, BLAST }
 const TIMELINES: Dictionary[Motion, Array] = {
 	Motion.FREEZE: [0, 1, 2, 3, 3, 3, 3, 3, 4, 5, 3, 3, 3, 3, 3, 3, 3, 4, 5, 3, 3, 3, 6, 6, 7, 7, -1, -1],
 	Motion.OOZE: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 6, 6, 7, 7, 7, -1, -1],
-	Motion.JUMP: [0, 1, 1, -1, -1],
+	Motion.JUMP: [0, 1, 1, 0, 1, 1, -1],
 	Motion.BLAST: [0, 1, 0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, -1, -1, -1],
 }
 const FRAME_COUNT: int = 8
 const CLOSING_FRAME: int = 6
 const RELOCATION_ANGLE: float = 2.4
 const TIME_SCALES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.7, Motion.OOZE: 0.5, Motion.JUMP: 1.0, Motion.BLAST: 1.0}
-const DENSITIES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.45, Motion.OOZE: 0.6, Motion.JUMP: 0.5, Motion.BLAST: 0.5}
+const DENSITIES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.45, Motion.OOZE: 0.6, Motion.JUMP: 0.35, Motion.BLAST: 0.5}
 const JUMP_RATE: float = 7.0
 
 @export var palette: PackedColorArray
