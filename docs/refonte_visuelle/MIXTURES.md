@@ -35,17 +35,8 @@ Decor -10, sol des mixtures -5 (accents -4), alertes ennemies -1, creatures et f
 
 Mesure du 2026-12-31, avec les nouveaux corps et les attaques annoncees. Pics isoles : 22 a 48 ms sans zone, 18 a 20 ms avec. Premier tir : 1,4 a 2,2 ms avec `MixtureSignature.preload_all`.
 
-## Sons souhaites
-Branches aujourd'hui, avec les cles existantes : `zone_sfx` des quatre familles, `zone_loop_sfx` de la glace (`impact_area_glace_grip`), du poison et de l'electrique. A creer, puis a remplir dans le `.tres` :
-| Famille | `fire_sfx` | `impact_sfx` | `status_loop_sfx` (boucle) |
-|---|---|---|---|
-| Glace | `fire_mixture_glace` : tintement sec | `impact_glace` : verre qui se brise | `status_glace_loop` : craquements lents |
-| Poison | `fire_mixture_poison` : crachat epais | `impact_poison` : poche qui creve | `status_poison_loop` : bulles, coulures |
-| Electrique | `fire_mixture_electrique` : claquement | `impact_electrique` : decharge breve | `status_electrique_loop` : gresillement par a-coups |
-| Explosif | `fire_mixture_explosif` : meche et souffle | `impact_explosif` : detonation courte | `status_explosif_loop` : meche qui fuse |
-| Soin | `fire_mixture_soin` : souffle clair | `impact_soin` : carillon doux qui monte | aucune, 0,8 s seulement |
-| Rebond | `fire_mixture_rebond` : ressort lache | `impact_rebond` : choc de caoutchouc, court | aucune |
-| Attraction | `fire_mixture_attraction` : souffle inverse | `zone_sfx` `impact_area_attraction` : aspiration grave | aucune |
+## Sons
+Tir, impact, zone et statut des huit familles sont branches dans les `.tres` ; liste, niveaux et controles : `SONS.md`.
 
 ## Connu
 - Un tir touche deux fois un ennemi (`CollisionArea` et `Hurtbox`), comme sur main : degats, impact et zone sont doubles. Corriger changerait l'equilibrage.
