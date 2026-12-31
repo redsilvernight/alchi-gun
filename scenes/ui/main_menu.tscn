@@ -1,6 +1,9 @@
 [gd_scene format=3 uid="uid://d2iu2w4nq2bdp"]
 
 [ext_resource type="Script" uid="uid://dxed1y25b456o" path="res://scripts/ui/main_menu.gd" id="1_menu"]
+[ext_resource type="Theme" uid="uid://5g01lytubds" path="res://resources/ui/scrollbar_theme.tres" id="theme_atelier"]
+[ext_resource type="StyleBox" path="res://resources/ui/panel_frame.tres" id="cadre"]
+[ext_resource type="Texture2D" path="res://assets/ui/theme/mur_menu.png" id="mur"]
 
 [node name="MainMenu" type="Control" unique_id=567587726]
 layout_mode = 3
@@ -10,14 +13,29 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
+theme = ExtResource("theme_atelier")
 
-[node name="Panel" type="PanelContainer" parent="." unique_id=1932502793]
+[node name="Wall" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("mur")
+stretch_mode = 1
+
+[node name="Panel" type="PanelContainer" parent="." unique_id=1932502793]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = ExtResource("cadre")
 
 [node name="MenuVBox" type="VBoxContainer" parent="Panel" unique_id=2032030504]
 custom_minimum_size = Vector2(300, 0)
@@ -58,11 +76,14 @@ text = "Quitter"
 
 [node name="OptionsPanel" type="PanelContainer" parent="." unique_id=293449535]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = ExtResource("cadre")
 
 [node name="OptionsVBox" type="VBoxContainer" parent="OptionsPanel" unique_id=416571039]
 custom_minimum_size = Vector2(320, 0)
@@ -123,11 +144,14 @@ text = "Retour"
 
 [node name="ProfilePanel" type="PanelContainer" parent="." unique_id=1592893296]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_styles/panel = ExtResource("cadre")
 
 [node name="ProfileVBox" type="VBoxContainer" parent="ProfilePanel" unique_id=1404535639]
 custom_minimum_size = Vector2(320, 0)

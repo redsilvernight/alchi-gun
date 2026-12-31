@@ -11,6 +11,7 @@ const HUB_TILESET := "res://resources/tilesets/hub_shop_terrain.tres"
 const HUB_COLORS: Array[Color] = [Color(0.62, 0.56, 0.46), Color(1, 0.95, 0.85)]
 const FAMILIES: Array[String] = ["huile_enflammee", "eclat_cryogene", "bile_de_vitriol", "orage_captif", "poudre_instable", "seve_de_vie", "bille_rebondissante", "noyau_gravitationnel"]
 const FAMILY_SPOTS: Array[Vector2] = [Vector2(200, 200), Vector2(480, 200), Vector2(760, 200), Vector2(1100, 200), Vector2(220, 500), Vector2(500, 480), Vector2(700, 480), Vector2(1040, 620)]
+const SHOTS: Array[String] = ["gunner", "sniper", "turret", "artillery", "boss"]
 
 var _folder: String
 
@@ -127,16 +128,21 @@ func _capture_floor(floor_name: String, tileset: String = "") -> void:
 	GroundZone.spawn(_game, Vector2(420, 760), Vector2(420, 760), 90.0, 1.2)
 	await get_tree().create_timer(0.7).timeout
 	for i in 3:
-		_game.projectile_spawner.spawn({
-			"scene_path": "res://scenes/enemies/enemy_projectile.tscn", "damage": 1.0, "speed": 60.0, "lifetime": 2.0, "trajectory": Bullet.TrajectoryType.LINEAR,
-			"shooter_id": 0, "bounce_count": 0, "impact_effect_data": {}, "from_position": Vector2(120 + i * 110, 880), "direction": Vector2.RIGHT,
-		})
+		_shoot("enemy_projectile", Vector2(120 + i * 110, 880))
+	for i in SHOTS.size():
+		_shoot("enemy_projectile_" + SHOTS[i], Vector2(800 + i * 80, 900))
 	for i in FAMILIES.size():
 		if FAMILIES[i] in ZONELESS:
 			_play_zone(FAMILIES[i], FAMILY_SPOTS[i])
 	await get_tree().create_timer(0.2).timeout
 	await _save("%s/sol_%s.png" % [_folder, floor_name])
 	await get_tree().create_timer(4.0).timeout
+
+func _shoot(scene_name: String, from: Vector2) -> void:
+	_game.projectile_spawner.spawn({
+		"scene_path": "res://scenes/enemies/%s.tscn" % scene_name, "damage": 1.0, "speed": 60.0, "lifetime": 2.0, "trajectory": Bullet.TrajectoryType.LINEAR,
+		"shooter_id": 0, "bounce_count": 0, "impact_effect_data": {}, "from_position": from, "direction": Vector2.RIGHT,
+	})
 
 func _capture_screens() -> void:
 	await _open_game(0, SCREEN_SIZE)
