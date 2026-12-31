@@ -1,7 +1,7 @@
 """Planches indexees des effets de mixture. Usage : python tools/sprites/vfx/make_fire.py [apercu.png]
 Rouge = niveau * 25 : 1 contour, 2 a 6 du sombre au blanc, 7 fumee, 8 et 9 matiere de l'ingredient."""
 import numpy as np
-from vfx_common import TAU, ball, glyph, grid, halo, outline, paste, polygon, save, stroke, write_sheet
+from vfx_common import TAU, ball, glyph, grid, halo, outline, paste, polygon, save, stroke, turned, write_sheet
 
 rng = np.random.default_rng(7)
 
@@ -129,6 +129,34 @@ def ash(frame):
     return paste(img, core, 0, 0)
 
 
+def slug(frame):
+    """Magma rampant : coulee basse et allongee, tete lourde devant, dos crevasse, gouttes qui se detachent."""
+    img = np.zeros((22, 22), int)
+    for k, (cx, r) in enumerate([(3, 1.8), (7, 2.8), (11.5, 3.9), (16.5, 5.0)]):
+        lift = np.sin(frame * TAU / 4 + k * 1.4)
+        lump = halo(ball(22, 22, cx, 15.5 - r * 0.7 - lift, r, [9, 8, 8]))
+        paste(img, lump, 0, 0)
+    stroke(img, [(4, 14), (8, 13), (12, 14), (15, 11), (19, 13)], 4)
+    stroke(img, [(14, 9), (16, 11)], 5)
+    img[17 + frame % 3:19 + frame % 3, 9:11] = 4
+    img[16 + (frame + 2) % 4:18 + (frame + 2) % 4, 16:18] = 3
+    return img
+
+
+def ember_shell(frame):
+    """Cendre ardente : coque de charbon ouverte en deux, coeur ardent dans la fente."""
+    gap = [1.5, 2.2, 3, 2.2][frame]
+    img = polygon(np.zeros((22, 22), int), turned([(-8, 0), (0, -gap - 1), (8, 0), (0, gap + 1)], -0.6), 4)
+    stroke(img, turned([(-6, 0), (-1, -1), (1, 1), (6, 0)], -0.6), 6 if frame % 2 else 5, 2)
+    for way in (-1, 1):
+        rim = [(-10, 0), (-5, 1), (-2, -0.5), (1, 1.2), (4, 0), (10, 0.5)]
+        back = [(8, 2), (2, 4.5), (-4, 3), (-8, 3.5)]
+        shell = polygon(np.zeros_like(img), turned([(x * way, way * (gap + y)) for x, y in rim + back], -0.75), 9 if way < 0 else 8)
+        stroke(shell, turned([(-3 * way, way * (gap + 4)), (2 * way, way * (gap + 2.5))], -0.6), 8 if way < 0 else 2)
+        paste(img, halo(shell), 0, 0)
+    return img
+
+
 SHAPES = {  # eclats 5 a 9 : echarde, flocon, bulle, etoile, plaque
     4: [("", "", "........55", ".......94", "......98", ".....98", "....98", "...98", "..88"), ("", "", "", "", ".888999955", "..88888944"),
         ("", "", "..88", "...98", "....98", ".....98", "......95", ".......5"), ("", "", "", ".....4", "....98", "....98", "....8")],
@@ -196,7 +224,7 @@ def main():
     for k in range(1, 10):
         draw[f"body_{k}"] = lambda f, k=k: body(MOTIFS[k - 1], f)
         draw[f"particle_{k}"] = lambda f, k=k: particle(k - 1, f)
-    draw["body_5"], draw["body_6"] = brand, ash
+    draw["body_5"], draw["body_6"], draw["body_7"], draw["body_8"] = brand, ash, slug, ember_shell
     write_sheet("feu.png", draw, [(190, 150, 120), (43, 13, 18), (143, 31, 20), (226, 72, 26), (255, 136, 31), (255, 206, 63), (255, 246, 200), (74, 62, 70), (58, 44, 78), (112, 92, 140)])
     accents = np.array([[[0 if c == "." else int(c) for c in row] for row in glyph] for glyph in ACCENTS]).reshape(80, 10)
     save("accents.png", accents)
