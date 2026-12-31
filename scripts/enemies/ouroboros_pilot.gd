@@ -63,14 +63,14 @@ func _plan(body: OuroborosBody, area: Rect2, goal: Vector2, radius: float, turn:
 	return plan
 
 # Des deux sens de rotation, garde celui qui demande le moins de demi-tour.
-func glide(body: OuroborosBody, home: Rect2, goal: Vector2, radius: float, pace: float, duration: float) -> Dictionary:
+func glide(body: OuroborosBody, home: Rect2, goal: Vector2, radius: float, pace: float, duration: float, bend := BENDS[0]) -> Dictionary:
 	var area := _area_for(body, home)
 	radius = minf(radius, minf(home.size.x, home.size.y) * 0.5 - 20.0)
 	var center := fit_circle(goal, radius, home) if area == home else home.get_center()
 	var best := {}
 	var least := INF
 	for turn: float in [1.0, -1.0]:
-		var plan := _plan(body, area, center, radius, turn, 0.0, duration, BENDS[0])
+		var plan := _plan(body, area, center, radius, turn, 0.0, duration, bend)
 		var cost := absf(plan.heading.angle_to((plan.point - center).orthogonal() * -turn))
 		if cost < least:
 			least = cost

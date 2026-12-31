@@ -304,11 +304,12 @@ func _plan_glides(duration: float, busy: Array[int] = [], plans := []) -> void:
 	_was_pulled = is_being_pulled()
 	var goal := _pull_target_position + GROUND_OFFSET if _was_pulled else _target_ground()
 	var radius := PULL_ORBIT_RADIUS if _was_pulled else ORBIT_RADIUS
+	var bend := OuroborosPilot.BENDS[1 if _was_pulled else 0]
 	var pace := maxf(glide_speed_by_phase[phase - 1], _pull_strength if _was_pulled else 0.0) * speed_multiplier
 	plans.resize(_bodies.size())
 	for i in _bodies.size():
 		if i not in busy:
-			plans[i] = _pilot.glide(_bodies[i], _home(i), goal, radius, pace, duration)
+			plans[i] = _pilot.glide(_bodies[i], _home(i), goal, radius, pace, duration, bend)
 	_rpc_plans.rpc(plans.map(func(plan: Variant) -> Dictionary: return plan if plan != null else {}))
 
 func _attack() -> void:
