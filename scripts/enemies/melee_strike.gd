@@ -111,7 +111,7 @@ func _rpc_strike(direction: Vector2, zone_center: Vector2, elapsed := 0.0) -> vo
 	_trail_count = 0
 	_has_slam_sfx = EnemyBase.has_sfx(slam_sfx)
 	if EnemyBase.has_sfx(windup_sfx):
-		AudioManager.play_sfx_at(windup_sfx, _enemy.global_position)
+		_play_warning_sfx(windup_sfx, elapsed)
 	if zone_radius > 0.0:
 		var warning := MeleeStrikeVfx.warning_zone(_enemy.get_parent(), _zone_center + GROUND_OFFSET, zone_radius, windup + lunge)
 		warning._time = elapsed

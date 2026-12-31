@@ -19,7 +19,7 @@ func _ready() -> void:
 	for action in InputMap.get_actions():
 		InputMap.action_erase_events(action)
 	_player.global_position = CENTER + Vector2(float(options.get("shift", "0")), 0.0)
-	if options.get("enemy", "") == "boss_01":
+	if options.get("enemy", "").begins_with("boss"):
 		await _play_boss(options["enemy"])
 	elif options.has("enemy"):
 		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")))
@@ -79,7 +79,10 @@ func _play_boss(boss_name: String) -> void:
 	await get_tree().create_timer(1.6).timeout
 	boss.active = true
 	for lifepoint_ratio: float in [0.5, 0.2, 0.0]:
-		await _dodge_round(boss)
+		if boss_name == "boss_02":
+			await _cornue_round(boss)
+		else:
+			await _dodge_round(boss)
 		boss.take_damage(boss.lifepoint - boss.max_lifepoint * lifepoint_ratio)
 	await get_tree().create_timer(2.4).timeout
 
@@ -97,6 +100,50 @@ func _dodge_round(boss: BossBase) -> void:
 	await get_tree().create_timer(0.15).timeout
 	await _walk_player("move_left" if _player.global_position.x > 672.0 else "move_right", 0.4)
 	await get_tree().create_timer(0.6).timeout
+
+func _cornue_round(boss: BossBase) -> void:
+	if boss.phase == 3:
+		await _boss_starts(boss, [&"burst_windup"])
+		await _dodge(0.2)
+		await _boss_starts(boss, [&"exposed"])
+		await _hit_boss(boss, 3)
+		await _boss_starts(boss, [&"walk"])
+		await get_tree().create_timer(0.5).timeout
+		return
+	await _boss_starts(boss, [&"spray_windup", &"spray_windup_back"])
+	await get_tree().create_timer(0.25).timeout
+	await _dodge(0.8)
+	await _hit_boss(boss, 3)
+	await _boss_starts(boss, [&"slam_windup"])
+	await get_tree().create_timer(0.1).timeout
+	await _dodge(0.5)
+	await _hit_boss(boss, 3)
+	if boss.phase == 2:
+		await _boss_starts(boss, [&"lob"])
+		await get_tree().create_timer(0.15).timeout
+		await _dodge(0.45)
+		await get_tree().create_timer(0.7).timeout
+
+func _dodge(duration: float) -> void:
+	var inputs := {"move_left": Vector2.LEFT, "move_right": Vector2.RIGHT, "move_up": Vector2.UP, "move_down": Vector2.DOWN}
+	var best := "move_left"
+	var least := INF
+	for input: String in inputs:
+		var danger := 0.0
+		for step in range(1, 11):
+			var point: Vector2 = _player.global_position + inputs[input] * _player.speed * duration * step / 10.0
+			var is_alerted := get_tree().get_nodes_in_group(PixelEffect.ALERTS).any(func(alert: Node) -> bool: return alert.warns_at(point + BossBase.GROUND_OFFSET))
+			if is_alerted or not Rect2(150, 150, 1044, 640).has_point(point):
+				danger += 10.0 if step == 10 else 1.0
+		if danger < least:
+			least = danger
+			best = input
+	await _walk_player(best, duration)
+
+func _hit_boss(boss: BossBase, count: int) -> void:
+	for i in count:
+		await get_tree().create_timer(0.3).timeout
+		boss.take_damage(boss.max_lifepoint * 0.03)
 
 func _boss_starts(boss: BossBase, actions: Array[StringName]) -> void:
 	while boss.action not in actions:

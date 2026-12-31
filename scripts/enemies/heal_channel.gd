@@ -44,7 +44,7 @@ func _rpc_channel(target_path: NodePath, elapsed := 0.0) -> void:
 	_begin(_enemy.global_position.direction_to(_target.global_position), elapsed)
 	_has_healed = false
 	_has_bloomed = false
-	AudioManager.play_sfx_at(CHANNEL_SFX, _enemy.global_position)
+	_play_warning_sfx(CHANNEL_SFX, elapsed)
 	_warning = PixelEffect.spawn(_enemy.get_parent(), _enemy.global_position, INF, PixelEffect.ABOVE, _paint_stream)
 
 func _animate() -> void:

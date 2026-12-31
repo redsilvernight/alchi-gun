@@ -56,7 +56,7 @@ func _rpc_aim(target_path: NodePath, direction: Vector2, elapsed := 0.0) -> void
 	_flash_count = 0
 	_aim_reach = 0.0
 	if aim_sfx != "":
-		AudioManager.play_sfx_at(aim_sfx, _enemy.global_position)
+		_play_warning_sfx(aim_sfx, elapsed)
 	if aim_length > 0.0:
 		_warning = PixelEffect.spawn(_enemy.get_parent(), _enemy.global_position, INF, PixelEffect.BELOW, _paint_line)
 

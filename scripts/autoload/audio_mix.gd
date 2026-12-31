@@ -18,6 +18,8 @@ const ALERTS_BUS: StringName = &"Alerts"
 const MIXTURES_BUS: StringName = &"Mixtures"
 const MIXTURE_PREFIXES: Array[String] = ["fire_mixture", "impact_", "status_"]
 
+const NOT_ALERT_KEYS: Array[String] = ["enemy_blast", "enemy_heal_bloom", "enemy_parry"]
+
 const UI_KEYS: Array[String] = [
 	"ui_click", "ui_hover", "ui_toggle", "ui_error", "station_open",
 ]
@@ -343,7 +345,7 @@ static func duck_db(key: String) -> float:
 static func bus_for(key: String) -> StringName:
 	if key in UI_KEYS:
 		return &"UI"
-	if key.begins_with("enemy_") or key.begins_with("boss_"):
+	if (key.begins_with("enemy_") or key.begins_with("boss_")) and not key in NOT_ALERT_KEYS:
 		return ALERTS_BUS
 	if key != "impact_water" and MIXTURE_PREFIXES.any(func(prefix: String) -> bool: return key.begins_with(prefix)):
 		return MIXTURES_BUS

@@ -16,6 +16,14 @@ const HIT_STRENGTH := 0.4
 const SHAKE_RANGE := 1000.0
 const PLAYER_LAYER := 1
 const BODY_LAYER := 2
+const WALL_MASK := 92
+const WALL_CLEARANCE := 4.0
+const ROOM_MARGIN := 110.0
+const WARNING_TINT := Color(1.0, 0.3, 0.2, 0.7)
+const SILHOUETTE_COLOR := Color(0.96, 0.95, 0.86)
+const SILHOUETTE_ALPHA := 0.8
+const SILHOUETTE_FADE_SPEED := 6.0
+const SILHOUETTE_MARGIN := 12.0
 const SHADOW_COLOR := Color(0.06, 0.04, 0.07, 0.42)
 
 @export var display_name := "Boss"
@@ -41,6 +49,8 @@ var _action_duration := INF
 var _hit_pose_age := HIT_POSE_INTERVAL
 var _has_exploded := false
 var _zones: Array[GroundZone] = []
+var _silhouettes: Dictionary[Node2D, Sprite2D] = {}
+var _is_acid := false
 
 func _ready() -> void:
 	var floor_bonus: int = RunManager.current_floor - 1
@@ -54,7 +64,7 @@ func _ready() -> void:
 	died.disconnect(motion.die)
 	died.connect(_on_died)
 	if multiplayer.is_server():
-		multiplayer.peer_connected.connect(_send_zones)
+		multiplayer.peer_connected.connect(_send_state)
 	_animate()
 
 @rpc("any_peer", "call_local", "reliable")
@@ -135,6 +145,39 @@ func _body_query(mask: int) -> PhysicsShapeQueryParameters2D:
 	query.collision_mask = mask
 	return query
 
+func _clear_travel(travel: Vector2) -> Vector2:
+	var query := _body_query(WALL_MASK)
+	query.motion = travel
+	var free_ratio := get_world_2d().direct_space_state.cast_motion(query)[0]
+	return travel if free_ratio >= 1.0 else travel.limit_length(maxf(0.0, travel.length() * free_ratio - WALL_CLEARANCE))
+
+func _landing_points(count: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for player: Node2D in get_tree().get_nodes_in_group("Players"):
+		if not player.is_dead:
+			points.append(player.global_position + GROUND_OFFSET)
+	if points.is_empty():
+		return points
+	var center := points[0]
+	var extra := maxi(0, count - points.size())
+	var start_angle := randf() * TAU
+	for i in extra:
+		var ring := Vector2.from_angle(start_angle + TAU * i / extra) * randf_range(165.0, 230.0)
+		points.append(_inside_room(center + ring * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO + 0.15)))
+	return points
+
+func _room_area(margin: float) -> Rect2:
+	var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
+	return Rect2((global_position / room_size).floor() * room_size, room_size).grow(-margin)
+
+func _inside_room(point: Vector2) -> Vector2:
+	var area := _room_area(ROOM_MARGIN)
+	return point.clamp(area.position, area.end)
+
+func _warn_with_tint() -> void:
+	var progress := _action_time / _action_duration
+	motion.set_tint(WARNING_TINT if progress > 0.6 and progress < 0.85 and int(_action_time * 20.0) % 2 == 0 else Color.TRANSPARENT)
+
 func _walk_to_target() -> void:
 	var player := _closest_living_player()
 	moving = false
@@ -194,6 +237,9 @@ func _on_death_tick() -> void:
 func _on_explode() -> void:
 	pass
 
+func _animation_facing() -> Vector2:
+	return facing
+
 func _animation_base() -> String:
 	if action == &"dormant":
 		return "intro"
@@ -207,10 +253,60 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not _has_exploded:
 		_animate()
+	_show_hidden_players(delta)
+
+func screen_rect() -> Rect2:
+	var texture := SpriteMotion.current_texture(_sprite)
+	var used := SpriteMotion.used_rect(texture)
+	return _sprite.get_global_transform_with_canvas() * Rect2(used.position - texture.get_size() * 0.5, used.size)
+
+func _show_hidden_players(delta: float) -> void:
+	for player: Node2D in get_tree().get_nodes_in_group("Players"):
+		var silhouette: Sprite2D = _silhouettes.get(player)
+		var alpha := silhouette.modulate.a if silhouette != null else 0.0
+		alpha = move_toward(alpha, SILHOUETTE_ALPHA if _hides(player, alpha > 0.0) else 0.0, SILHOUETTE_FADE_SPEED * delta)
+		if silhouette == null and alpha > 0.0:
+			silhouette = _add_silhouette(player)
+		if silhouette != null:
+			silhouette.modulate.a = alpha
+			_match_silhouette(silhouette, player.get_node("Sprite2D"))
+
+# La marge change de signe une fois la silhouette visible, pour ne pas clignoter au bord du corps.
+func _hides(player: Node2D, is_shown: bool) -> bool:
+	if is_dead or not visible or player.is_dead or player.global_position.y >= global_position.y:
+		return false
+	var collision: CollisionShape2D = $Hurtbox/CollisionShape2D
+	var capsule: CapsuleShape2D = collision.shape
+	var offset := player.global_position - collision.global_position
+	var half := capsule.height * 0.5 - capsule.radius
+	offset.y -= clampf(offset.y, -half, half)
+	return offset.length() < capsule.radius + (SILHOUETTE_MARGIN if is_shown else -SILHOUETTE_MARGIN)
+
+func _add_silhouette(player: Node2D) -> Sprite2D:
+	var silhouette := Sprite2D.new()
+	silhouette.material = SpriteMotion.flat_material(SILHOUETTE_COLOR)
+	silhouette.z_index = PixelEffect.ABOVE
+	silhouette.light_mask = 0
+	add_child(silhouette)
+	_silhouettes[player] = silhouette
+	player.tree_exiting.connect(_remove_silhouette.bind(player))
+	return silhouette
+
+func _remove_silhouette(player: Node2D) -> void:
+	_silhouettes[player].queue_free()
+	_silhouettes.erase(player)
+
+func _match_silhouette(silhouette: Sprite2D, hero: AnimatedSprite2D) -> void:
+	silhouette.texture = SpriteMotion.current_texture(hero)
+	silhouette.texture_filter = hero.texture_filter
+	silhouette.global_transform = hero.global_transform
+	silhouette.offset = hero.offset
+	silhouette.flip_h = hero.flip_h
+	silhouette.visible = silhouette.modulate.a > 0.0
 
 func _animate() -> void:
 	var base := _animation_base()
-	var direction := "-" + FacingDirection.label_for(facing)
+	var direction := "-" + FacingDirection.label_for(_animation_facing())
 	var animation := StringName("%s_p%d%s" % [base, phase, direction])
 	var frames := _sprite.sprite_frames
 	if not frames.has_animation(animation):
@@ -236,7 +332,8 @@ func _flash_hit() -> void:
 func _rpc_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger: float, grow: float, damage: float, elapsed := 0.0) -> void:
 	_add_zone(from, to, radius, warning, linger, grow, damage)._time = elapsed
 
-func _send_zones(peer_id: int) -> void:
+func _send_state(peer_id: int) -> void:
+	_update_health.rpc_id(peer_id, max_lifepoint, lifepoint)
 	for zone in _zones:
 		if is_instance_valid(zone):
 			var from := zone.global_position
@@ -245,6 +342,7 @@ func _send_zones(peer_id: int) -> void:
 func _add_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger := 0.0, grow := 0.0, damage := 0.0) -> GroundZone:
 	_zones = _zones.filter(is_instance_valid)
 	var zone := GroundZone.spawn(get_parent(), from, to, radius, warning, linger, grow, damage)
+	zone.set_acid(_is_acid)
 	_zones.append(zone)
 	return zone
 

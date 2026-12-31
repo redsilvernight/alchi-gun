@@ -127,3 +127,4 @@ Personne n'a encore écouté ces sons ; seules des mesures existent.
 2. Voix de synthèse : phantom, bomber, charger, scission ; grognement de la brute et rugissement de L'Athanor.
 3. Fatigue : visée du sniper, bip de la mine, tirs de glace et d'électrique répétés.
 4. En jeu : baisse des mixtures sous les alertes (effet de pompe ?), boucles de statut assez présentes.
+5. Tir poison et rebond : 3,8 dB d'écart en moyenne simple. `--check` prouve une différence mesurée, pas que l'oreille reconnaît les familles.

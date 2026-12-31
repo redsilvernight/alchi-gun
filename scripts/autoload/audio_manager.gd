@@ -73,23 +73,23 @@ func play_sfx(key: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	_apply_duck_for(key)
 
 
-func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0) -> void:
-	if not _consume_rate_limit(key):
-		return
+## Renvoie la voix utilisée, ou null si le son n'est pas joué.
+func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0, from: float = 0.0) -> AudioStreamPlayer2D:
 	var stream: AudioStream = _load_sfx(key)
-	if stream == null:
-		return
+	if stream == null or from >= stream.get_length():
+		return null
 	var bus: StringName = AudioMix.bus_for(key)
 	var player: AudioStreamPlayer2D = _take_sfx_2d_player(bus)
-	if player == null:
-		return
+	if player == null or not _consume_rate_limit(key):
+		return null
 	player.stream = stream
 	player.bus = bus
 	player.global_position = position
 	player.volume_db = AudioMix.gain_db(key) + volume_db
 	player.pitch_scale = _pitch_for(key) * pitch
-	player.play()
+	player.play(from)
 	_apply_duck_for(key)
+	return player
 
 
 ## Boucle portée par la cible, libérée avec elle ou par queue_free().

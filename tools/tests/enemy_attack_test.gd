@@ -159,6 +159,7 @@ func _test_zone_edges(enemy_name: String) -> void:
 func _check_rest(enemy_name: String, enemy: Node2D, reason: String) -> void:
 	var strike: AnnouncedAttack = enemy._strike
 	_check(not strike.is_striking() and _alerts() == 0 and not (is_instance_valid(strike._warning) and not strike._warning.is_queued_for_deletion()), "%s : %s, attaque et alerte retirees" % [enemy_name, reason])
+	_check(strike._warning_voice == null, "%s : %s, son d'annonce coupe" % [enemy_name, reason])
 	_check(strike._sprite.position == strike._rest_position and strike._sprite.scale == strike._rest_scale and strike._sprite.self_modulate.a == 1.0 and enemy.sprite.material.get_shader_parameter("tint") == Color.TRANSPARENT, "%s : %s, pose de repos" % [enemy_name, reason])
 
 func _test_cancel(enemy_name: String) -> void:
@@ -181,9 +182,12 @@ func _test_cancel(enemy_name: String) -> void:
 func _test_death_and_removal(enemy_name: String) -> void:
 	var enemy := await _start(enemy_name, Vector2.RIGHT * OFFSETS[enemy_name])
 	await _reach_windup(enemy._strike, 0.6)
+	var voice: AudioStreamPlayer2D = enemy._strike._warning_voice
+	var stream: AudioStream = enemy._strike._warning_stream
 	enemy._update_health(enemy.max_lifepoint, 0.0)
 	enemy.kill()
 	await get_tree().process_frame
+	_check(voice == null or not voice.playing or voice.stream != stream, "%s : morte pendant l'elan, son d'annonce coupe" % enemy_name)
 	_check(_alerts() == 0 and not enemy.sprite.visible, "%s : morte pendant l'elan, alerte retiree" % enemy_name)
 	await _wait(1.0)
 	_check(_lost() == 0.0 and _world.shots.is_empty() and not is_instance_valid(enemy), "%s : morte pendant l'elan, aucun degat" % enemy_name)
