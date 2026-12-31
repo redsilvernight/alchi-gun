@@ -20,6 +20,10 @@ const WALL_MASK := 92
 const WALL_CLEARANCE := 4.0
 const ROOM_MARGIN := 110.0
 const WARNING_TINT := Color(1.0, 0.3, 0.2, 0.7)
+const SILHOUETTE_COLOR := Color(0.62, 0.86, 0.95)
+const SILHOUETTE_ALPHA := 0.8
+const SILHOUETTE_FADE_SPEED := 6.0
+const SILHOUETTE_MARGIN := 12.0
 const SHADOW_COLOR := Color(0.06, 0.04, 0.07, 0.42)
 
 @export var display_name := "Boss"
@@ -45,6 +49,7 @@ var _action_duration := INF
 var _hit_pose_age := HIT_POSE_INTERVAL
 var _has_exploded := false
 var _zones: Array[GroundZone] = []
+var _silhouettes: Dictionary[Node2D, Sprite2D] = {}
 var _is_acid := false
 
 func _ready() -> void:
@@ -248,6 +253,56 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not _has_exploded:
 		_animate()
+	_show_hidden_players(delta)
+
+func screen_rect() -> Rect2:
+	var texture := SpriteMotion.current_texture(_sprite)
+	var used := SpriteMotion.used_rect(texture)
+	return _sprite.get_global_transform_with_canvas() * Rect2(used.position - texture.get_size() * 0.5, used.size)
+
+func _show_hidden_players(delta: float) -> void:
+	for player: Node2D in get_tree().get_nodes_in_group("Players"):
+		var silhouette: Sprite2D = _silhouettes.get(player)
+		var alpha := silhouette.modulate.a if silhouette != null else 0.0
+		alpha = move_toward(alpha, SILHOUETTE_ALPHA if _hides(player, alpha > 0.0) else 0.0, SILHOUETTE_FADE_SPEED * delta)
+		if silhouette == null and alpha > 0.0:
+			silhouette = _add_silhouette(player)
+		if silhouette != null:
+			silhouette.modulate.a = alpha
+			_match_silhouette(silhouette, player.get_node("Sprite2D"))
+
+# La marge change de signe une fois la silhouette visible, pour ne pas clignoter au bord du corps.
+func _hides(player: Node2D, is_shown: bool) -> bool:
+	if is_dead or not visible or player.is_dead or player.global_position.y >= global_position.y:
+		return false
+	var collision: CollisionShape2D = $Hurtbox/CollisionShape2D
+	var capsule: CapsuleShape2D = collision.shape
+	var offset := player.global_position - collision.global_position
+	var half := capsule.height * 0.5 - capsule.radius
+	offset.y -= clampf(offset.y, -half, half)
+	return offset.length() < capsule.radius + (SILHOUETTE_MARGIN if is_shown else -SILHOUETTE_MARGIN)
+
+func _add_silhouette(player: Node2D) -> Sprite2D:
+	var silhouette := Sprite2D.new()
+	silhouette.material = SpriteMotion.flat_material(SILHOUETTE_COLOR)
+	silhouette.z_index = PixelEffect.ABOVE
+	silhouette.light_mask = 0
+	add_child(silhouette)
+	_silhouettes[player] = silhouette
+	player.tree_exiting.connect(_remove_silhouette.bind(player))
+	return silhouette
+
+func _remove_silhouette(player: Node2D) -> void:
+	_silhouettes[player].queue_free()
+	_silhouettes.erase(player)
+
+func _match_silhouette(silhouette: Sprite2D, hero: AnimatedSprite2D) -> void:
+	silhouette.texture = SpriteMotion.current_texture(hero)
+	silhouette.texture_filter = hero.texture_filter
+	silhouette.global_transform = hero.global_transform
+	silhouette.offset = hero.offset
+	silhouette.flip_h = hero.flip_h
+	silhouette.visible = silhouette.modulate.a > 0.0
 
 func _animate() -> void:
 	var base := _animation_base()

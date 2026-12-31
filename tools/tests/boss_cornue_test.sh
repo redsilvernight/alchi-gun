@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Usage : bash tools/tests/boss_cornue_test.sh [attaques|phases|sorties ...]  Un processus par groupe, en parallele.
+# Usage : bash tools/tests/boss_cornue_test.sh [attaques|zones|phases|sorties ...]  Un processus par groupe, en parallele.
 set -uo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd -W 2>/dev/null || pwd)
 godot=${GODOT:-$(ls "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe | head -1)}
-[ $# -gt 0 ] || set -- attaques phases sorties
+[ $# -gt 0 ] || set -- attaques zones phases sorties
 run() {
   log=$(timeout 150 "$godot" --headless --fixed-fps 60 --path "$repo" --script res://tools/tests/boss_cornue_test.gd -- "$1" 2>&1); code=$?
   grep -E '^ECHEC|^RESULTAT|SCRIPT ERROR|Parse Error' -A2 <<< "$log" | head -40

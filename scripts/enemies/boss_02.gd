@@ -26,6 +26,7 @@ const BURST_RELEASE_TIME := 0.07
 const REGROUP_DURATION := 0.67
 const GHOST_INTERVAL := 0.05
 const LANE_ROOM_MARGIN := 64.0
+const WALL_THICKNESS := 20.0
 const WALK_MARGIN := 190.0
 const WALK_TOP_MARGIN := 170.0
 
@@ -37,6 +38,7 @@ const WALK_TOP_MARGIN := 170.0
 @export var spray_windup_by_phase: Array[float] = [0.7, 0.6]
 @export var puddle_damage := 6.0
 @export var puddle_radius := 56.0
+@export var puddle_warning := 0.4
 @export var puddle_duration := 2.6
 @export var puddle_count_by_phase: Array[int] = [3, 4]
 
@@ -44,6 +46,7 @@ const WALK_TOP_MARGIN := 170.0
 @export var slam_damage := 12.0
 @export var slam_radius := 105.0
 @export var slam_lunge := 460.0
+@export var slam_near_distance := 190.0
 @export var slam_windup_by_phase: Array[float] = [0.65, 0.55]
 
 @export_group("Gouttes")
@@ -163,15 +166,18 @@ func _try_slam(_closest: Node2D) -> bool:
 	var direction := _snapped_direction(player)
 	var beak := _beak_offset("slam", direction, 1)
 	var target := player.global_position + GROUND_OFFSET
-	var travel := _clear_travel((target - ground_position() - beak).limit_length(slam_lunge))
+	var is_near := _ground_offset_to(player).length() < slam_near_distance
+	var travel := Vector2.ZERO if is_near else _clear_travel((target - ground_position() - beak).limit_length(slam_lunge))
 	var center := ground_position() + travel + beak
-	if not GroundZone.covers(target, center, center, slam_radius * 0.75):
+	# Cible sous le corps : elle suivrait un recul, donc le col s'abat sur place, du corps jusqu'au bec.
+	var from := ground_position() if is_near else center
+	if not GroundZone.covers(target, from, center, slam_radius * 0.75):
 		return false
 	_lunge_start = global_position
 	_lunge_end = global_position + travel
 	var windup := slam_windup_by_phase[phase - 1]
 	_start(&"slam_windup", windup, direction)
-	_rpc_zone.rpc(center, center, slam_radius, windup + SLAM_CONTACT_TIME, 0.0, 0.0, slam_damage * _damage_multiplier)
+	_rpc_zone.rpc(from, center, slam_radius, windup + SLAM_CONTACT_TIME, 0.0, 0.0, slam_damage * _damage_multiplier)
 	return true
 
 func _try_lob(player: Node2D) -> bool:
@@ -303,7 +309,7 @@ func _ensure_sweep() -> void:
 	if not is_instance_valid(_sweep):
 		var half := deg_to_rad(SPRAY_ANGLES[-1] + spray_jet_half_angle)
 		_sweep = SweepZone.spawn(get_parent(), ground_position(), Vector2(spray_inner_radius, spray_outer_radius), facing, half,
-			deg_to_rad(spray_jet_half_angle), -1.0 if _is_mirrored() else 1.0, _room_area(LANE_ROOM_MARGIN))
+			deg_to_rad(spray_jet_half_angle), -1.0 if _is_mirrored() else 1.0, _room_area(WALL_THICKNESS))
 
 func _spray_angle(time: float) -> float:
 	var frame := clampf(time / SPRAY_DURATION * SPRAY_ANGLES.size() - 0.5, 0.0, SPRAY_ANGLES.size() - 1.0)
@@ -327,7 +333,7 @@ func _spray_tick() -> void:
 		if _passed(SPRAY_DURATION * (i + 0.5) / count):
 			var reach := lerpf(spray_inner_radius, spray_outer_radius, 0.4 if i % 2 == 0 else 0.75)
 			var point := _inside_room(_sweep.point_at(_sweep.jet, reach))
-			_rpc_zone.rpc(point, point, puddle_radius, 0.0, puddle_duration, 0.0, puddle_damage * _damage_multiplier)
+			_rpc_zone.rpc(point, point, puddle_radius, puddle_warning, puddle_duration, 0.0, puddle_damage * _damage_multiplier)
 
 func _jet_aim() -> Array:
 	var angle := _sweep.aim + _sweep.jet * _sweep.turn if is_instance_valid(_sweep) else facing.angle()

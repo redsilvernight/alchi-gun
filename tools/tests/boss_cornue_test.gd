@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Usage : bash tools/tests/boss_cornue_test.sh [attaques|phases|sorties]
+# Usage : bash tools/tests/boss_cornue_test.sh [attaques|zones|phases|sorties]
 
 const BOSS := "res://scenes/enemies/boss_02.tscn"
 const TIMEOUT := 14.0
@@ -12,6 +12,7 @@ var _failures := 0
 var _world: Node2D
 var _player: Node2D
 var _boss: Node2D
+var _walls: Array[StaticBody2D] = []
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -20,8 +21,7 @@ func _run() -> void:
 	_world = Node2D.new()
 	root.add_child(_world)
 	current_scene = _world
-	for rect: Rect2 in [Rect2(24, 0, 40, 960), Rect2(1280, 0, 40, 960), Rect2(0, 24, 1344, 40), Rect2(0, 896, 1344, 40)]:
-		_add_wall(rect)
+	_build_walls(64.0)
 	_player = (load("res://scenes/player.tscn") as PackedScene).instantiate()
 	_player.name = "1"
 	_world.add_child(_player)
@@ -35,6 +35,12 @@ func _run() -> void:
 		await _test_drops()
 		await _test_leak()
 		await _test_burst()
+	if groups.is_empty() or groups.has("zones"):
+		await _test_puddles_are_announced()
+		await _test_glued_player()
+		_build_walls(20.0)
+		await _test_spray_at_walls()
+		_build_walls(64.0)
 	if groups.is_empty() or groups.has("phases"):
 		await _test_intro()
 		await _test_shatter_margins()
@@ -50,6 +56,14 @@ func _run() -> void:
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))
 	quit(_failures)
 
+# 20 : face interieure des murs de boss_room.tscn.
+func _build_walls(inset: float) -> void:
+	for wall in _walls:
+		wall.free()
+	_walls.clear()
+	for rect: Rect2 in [Rect2(inset - 40, 0, 40, 960), Rect2(1344 - inset, 0, 40, 960), Rect2(0, inset - 40, 1344, 40), Rect2(0, 960 - inset, 1344, 40)]:
+		_add_wall(rect)
+
 func _add_wall(rect: Rect2) -> void:
 	var wall := StaticBody2D.new()
 	wall.collision_layer = 16 + 64
@@ -59,6 +73,7 @@ func _add_wall(rect: Rect2) -> void:
 	wall.add_child(shape)
 	wall.position = rect.get_center()
 	_world.add_child(wall)
+	_walls.append(wall)
 
 func _check(condition: bool, label: String) -> void:
 	print("%s %s" % ["OK   " if condition else "ECHEC", label])
@@ -146,8 +161,83 @@ func _test_spray_gaps() -> void:
 	_player.position = _boss.position + _ground(-0.2, 300.0)
 	await _until_action(&"spray_recover")
 	_check(not _is_hurt(), "arrosage : on peut passer derriere le jet")
-	_boss.puddle_damage = 6.0
+	await _until_action(&"walk")
+	await _until_frames(6)
 	_check(_boss._zones.filter(func(zone: Variant) -> bool: return is_instance_valid(zone) and zone.is_burning()).size() == 3, "arrosage : trois flaques laissees")
+
+# Chaque point touche par de l'acide doit avoir ete affiche en alerte depuis au moins 0,35 s.
+func _test_puddles_are_announced() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	var least := INF
+	var touched := 0
+	for turn_name: String in ["", "_back"]:
+		for i in 8:
+			_spawn(Vector2(0, 600), 2, CENTER + Vector2(random.randf_range(-350, 350), random.randf_range(-150, 150)))
+			_player.can_take_damage = false
+			_boss._start(StringName("spray_windup" + turn_name), 0.6, Vector2.from_angle(TAU * i / 8.0))
+			var points := PackedVector2Array()
+			var warned := PackedFloat32Array()
+			for k in 300:
+				points.append(_boss.ground_position() + _ground(random.randf() * TAU, 560.0 * sqrt(random.randf())))
+				warned.append(0.0)
+			while _boss.action != &"walk" or _boss._action_time < 0.7:
+				await physics_frame
+				var alerts := get_nodes_in_group(&"Alerts").filter(func(node: Node) -> bool: return not node.is_queued_for_deletion())
+				for k in points.size():
+					var covering := alerts.filter(func(alert: Node) -> bool: return alert.warns_at(points[k]))
+					if covering.any(func(alert: Node) -> bool: return alert.has_method("is_burning") and alert.is_burning()):
+						touched += 1
+						least = minf(least, warned[k])
+						warned[k] = 100.0
+					elif covering.is_empty():
+						warned[k] = 0.0
+					else:
+						warned[k] += 1.0 / 60.0
+	_check(touched > 1000 and least >= 0.35, "flaques : %d points touches, annonce la plus courte %.2f s" % [touched, least])
+
+func _test_glued_player() -> void:
+	for side: Vector2 in SIDES:
+		for is_dodging: bool in [false, true]:
+			_spawn(side * Vector2(60, 30))
+			var is_free := false
+			var input := "move_up" if side.x != 0.0 else "move_right"
+			while _boss.action != &"slam" or _boss._action_time < 0.2:
+				if is_dodging and _boss.action == &"slam_windup" and _boss._action_time > 0.2 and not is_free:
+					is_free = true
+					Input.action_press(input)
+				if not is_free:
+					_player.position = _boss.position + side * Vector2(60, 30)
+				await physics_frame
+				if _boss._action_time > 5.0:
+					break
+			Input.action_release(input)
+			_check(is_equal_approx(_lost(), 0.0 if is_dodging else _boss.slam_damage), "colle au corps, cote %s : %s" % [side, "esquive laterale" if is_dodging else "le bec touche"])
+
+# Joueur pousse contre chaque mur : ses pieds sont dans le secteur dessine et le jet le touche.
+func _test_spray_at_walls() -> void:
+	for wall: Vector2 in SIDES:
+		var along := wall.orthogonal().abs()
+		for shift: float in [-320.0, -150.0, 0.0, 150.0, 320.0]:
+			_spawn(Vector2.ZERO)
+			_player.can_take_damage = false
+			_boss.position = Vector2(-2000, -2000)
+			_player.position = CENTER + along * shift + wall * Vector2(560, 380)
+			var input: String = {Vector2.LEFT: "move_left", Vector2.RIGHT: "move_right", Vector2.UP: "move_up", Vector2.DOWN: "move_down"}[wall]
+			Input.action_press(input)
+			await _until_frames(30)
+			Input.action_release(input)
+			var feet := _player.position + FEET
+			_boss.position = feet - wall * Vector2(300, 180) - FEET
+			_boss.puddle_damage = 0.0
+			_heal_player()
+			_boss._start(&"spray_windup", 0.6, wall)
+			await _until_frames(3)
+			var room: Vector4 = _boss._sweep._material.get_shader_parameter("room")
+			var is_drawn := feet.x > room.x and feet.y > room.y and feet.x < room.z and feet.y < room.w
+			var is_warned: bool = _boss._sweep.warns_at(feet)
+			await _until_action(&"spray_recover")
+			_check(is_drawn and is_warned and is_equal_approx(_lost(), _boss.spray_damage), "mur %s, pieds en %s : dessine, annonce et touche" % [wall, feet.round()])
 
 func _test_slam() -> void:
 	for side: Vector2 in SIDES + ([Vector2(1, 1), Vector2(-1, -1)] as Array[Vector2]):

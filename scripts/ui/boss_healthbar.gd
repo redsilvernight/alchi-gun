@@ -1,6 +1,9 @@
 extends CanvasLayer
 
 @onready var _bar: ProgressBar = $Bar
+const COVERED_ALPHA := 0.35
+const FADE_SPEED := 4.0
+
 var _boss: Node = null
 
 func _ready() -> void:
@@ -10,6 +13,11 @@ func _ready() -> void:
 	if game:
 		game.dungeon_map_changed.connect(_check_boss_room_visited.bind(game))
 		_check_boss_room_visited(game)
+
+func _process(delta: float) -> void:
+	if _boss is BossBase and _boss.is_node_ready():
+		var target := COVERED_ALPHA if _bar.get_global_rect().intersects(_boss.screen_rect()) else 1.0
+		_bar.modulate.a = move_toward(_bar.modulate.a, target, FADE_SPEED * delta)
 
 func bind_boss(boss: Node) -> void:
 	_boss = boss

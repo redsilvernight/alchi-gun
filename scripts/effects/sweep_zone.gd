@@ -10,10 +10,11 @@ var half_angle: float
 var turn: float
 var jet_half_angle: float
 var jet := -INF
+var room: Rect2
 
 var _material := ShaderMaterial.new()
 
-static func spawn(parent: Node, at: Vector2, radii: Vector2, direction: Vector2, half: float, jet_half: float, turn_side: float, room: Rect2) -> SweepZone:
+static func spawn(parent: Node, at: Vector2, radii: Vector2, direction: Vector2, half: float, jet_half: float, turn_side: float, floor_area: Rect2) -> SweepZone:
 	var zone := SweepZone.new()
 	zone.inner = radii.x
 	zone.outer = radii.y
@@ -21,6 +22,7 @@ static func spawn(parent: Node, at: Vector2, radii: Vector2, direction: Vector2,
 	zone.half_angle = half
 	zone.jet_half_angle = jet_half
 	zone.turn = turn_side
+	zone.room = floor_area
 	zone.z_index = PixelEffect.BELOW
 	zone.light_mask = 0
 	zone._material.shader = SHADER
@@ -29,7 +31,7 @@ static func spawn(parent: Node, at: Vector2, radii: Vector2, direction: Vector2,
 		zone._material.set_shader_parameter(parameter, zone.get(parameter))
 	zone._material.set_shader_parameter("ground_ratio", MeleeStrikeVfx.GROUND_RATIO)
 	zone._material.set_shader_parameter("block", PixelEffect.BLOCK)
-	zone._material.set_shader_parameter("room", Vector4(room.position.x, room.position.y, room.end.x, room.end.y))
+	zone._material.set_shader_parameter("room", Vector4(floor_area.position.x, floor_area.position.y, floor_area.end.x, floor_area.end.y))
 	zone.add_to_group(PixelEffect.ALERTS)
 	parent.add_child(zone)
 	zone.global_position = at
@@ -63,7 +65,7 @@ func _angle_at(point: Vector2) -> float:
 
 func _is_in_range(point: Vector2) -> bool:
 	var reach := _to_ground(point).length()
-	return reach >= inner and reach <= outer
+	return reach >= inner and reach <= outer and room.has_point(point)
 
 func _draw() -> void:
 	var half := Vector2(outer, outer * MeleeStrikeVfx.GROUND_RATIO) + Vector2.ONE * PixelEffect.BLOCK * 2.0
