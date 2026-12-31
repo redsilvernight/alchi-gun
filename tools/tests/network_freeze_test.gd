@@ -5,6 +5,7 @@ extends SceneTree
 const PORT := 47831
 const FREEZE_MS := 10000
 const WAIT_SEC := 40.0
+const LEAVE_LIMIT_MS := 2500
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -18,6 +19,7 @@ func _run() -> void:
 	else:
 		peer.create_client("127.0.0.1", PORT)
 	root.multiplayer.multiplayer_peer = peer
+	root.get_node("NetworkManager").peer = peer
 	var is_ok: bool = await _host() if is_host else await _client()
 	print("%s %s" % ["HOTE" if is_host else "CLIENT", "OK" if is_ok else "ECHEC"])
 	quit(0 if is_ok else 1)
@@ -32,8 +34,12 @@ func _host() -> bool:
 		if not root.multiplayer.get_peers().is_empty():
 			root.multiplayer.send_bytes(PackedByteArray([1]))
 		await create_timer(0.25).timeout
-	await create_timer(0.5).timeout
-	return state.answered and not state.lost
+	var is_kept: bool = state.answered and not state.lost
+	var answered_at := Time.get_ticks_msec()
+	while not state.lost and Time.get_ticks_msec() < answered_at + LEAVE_LIMIT_MS:
+		await process_frame
+	print("HOTE depart volontaire vu : %s" % state.lost)
+	return is_kept and state.lost
 
 func _client() -> bool:
 	var network: Node = root.get_node("NetworkManager")
@@ -52,4 +58,6 @@ func _client() -> bool:
 		return false
 	root.multiplayer.send_bytes(PackedByteArray([2]), 1)
 	await create_timer(0.5).timeout
+	network.leave_to_main_menu()
+	await create_timer(3.0).timeout
 	return missing == 0 and network._enemy_scenes.size() > 20

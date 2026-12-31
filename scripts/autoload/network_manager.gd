@@ -25,6 +25,7 @@ var _enemy_scenes: Array[Resource] = []
 func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.peer_connected.connect(_extend_peer_timeout)
+	multiplayer.server_disconnected.connect(func() -> void: RunManager._rpc_return_to_menu(), CONNECT_DEFERRED)
 
 
 func hosting() -> void:
@@ -80,6 +81,10 @@ func get_unique_id() -> int:
 func leave_to_main_menu() -> void:
 	_close_session()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	if peer != null:
+		# Previent les autres tout de suite, sans attendre l'expiration du delai.
+		peer.close()
+		peer = null
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 func _on_connection_failed() -> void:
@@ -101,13 +106,15 @@ func _extend_peer_timeout(peer_id: int) -> void:
 func _load_enemy_scenes() -> void:
 	if not _enemy_scenes.is_empty():
 		return
+	var scenes: Array[Resource] = []
 	for file: String in ResourceLoader.list_directory(ENEMY_SCENES_DIR):
 		var path := ENEMY_SCENES_DIR + file
 		if ResourceLoader.load_threaded_request(path) != OK:
 			continue
 		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			await get_tree().process_frame
-		_enemy_scenes.append(ResourceLoader.load_threaded_get(path))
+		scenes.append(ResourceLoader.load_threaded_get(path))
+	_enemy_scenes = scenes
 
 
 func _authenticate() -> bool:
