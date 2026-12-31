@@ -16,6 +16,7 @@ var _ratio := MeleeStrikeVfx.GROUND_RATIO
 var _time := 0.0
 var _has_landed := false
 var _material := ShaderMaterial.new()
+var _contour: Node2D = null
 
 static func spawn(parent: Node, from: Vector2, to: Vector2, radius: float, warning: float, linger := 0.0, grow := 0.0, damage := 0.0) -> GroundZone:
 	var zone := GroundZone.new()
@@ -43,6 +44,16 @@ func set_acid(is_acid: bool) -> void:
 
 func set_mercury() -> void:
 	_material.set_shader_parameter("mercury", true)
+
+# Bord de l'annonce repete au-dessus des corps, pour rester lisible sous un grand boss.
+func show_contour() -> void:
+	_contour = Node2D.new()
+	_contour.z_index = PixelEffect.ABOVE - PixelEffect.BELOW
+	_contour.light_mask = 0
+	_contour.material = _material.duplicate()
+	_contour.material.set_shader_parameter("only_rim", true)
+	_contour.draw.connect(func() -> void: _contour.draw_rect(_bounds(), Color.WHITE))
+	add_child(_contour)
 
 # Cercle vu a l'ecran (1.0) au lieu de l'ellipse au sol : l'interieur de l'anneau de L'Ouroboros.
 func set_ratio(ratio: float) -> void:
@@ -96,7 +107,14 @@ func _update_shader() -> void:
 	_material.set_shader_parameter("active", _time >= _warning)
 	_material.set_shader_parameter("progress", _time / maxf(_warning, 0.001))
 	_material.set_shader_parameter("cooling", maxf(0.0, (_time - _warning - _linger) / COOLING_TIME))
+	if _contour != null:
+		_contour.visible = _time < _warning + _linger
+		_contour.material.set_shader_parameter("reach", reach / Vector2(1.0, _ratio))
+		_contour.material.set_shader_parameter("active", _time >= _warning)
+
+func _bounds() -> Rect2:
+	var margin := Vector2(_radius, _radius * _ratio) + Vector2.ONE * PixelEffect.BLOCK * 2.0
+	return Rect2(Vector2.ZERO, _reach).abs().grow_individual(margin.x, margin.y, margin.x, margin.y)
 
 func _draw() -> void:
-	var margin := Vector2(_radius, _radius * _ratio) + Vector2.ONE * PixelEffect.BLOCK * 2.0
-	draw_rect(Rect2(Vector2.ZERO, _reach).abs().grow_individual(margin.x, margin.y, margin.x, margin.y), Color.WHITE)
+	draw_rect(_bounds(), Color.WHITE)

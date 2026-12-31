@@ -4,7 +4,7 @@ const MOUTH: JSON = preload("res://assets/enemies/ouroboros/gueule.json")
 const COMMITTED_ACTIONS: Array[StringName] = [&"constrict", &"bite", &"spit"]
 const SKINS: Array[String] = ["idle", "fissure", "a_nu"]
 const PATTERNS: Array[Array] = [[&"constrict", &"bite", &"spit"], [&"bite", &"spit"], [&"bite", &"constrict", &"spit"]]
-const SEGMENTS := 12
+const SEGMENTS := OuroborosBody.SEGMENTS
 const HALF := 6
 const CORE_SLOT := 5
 const FRAME_RATE := 6.0
@@ -22,8 +22,7 @@ const BURST_FRAME_RATE := 12.0
 const BURST_FRAMES := 8
 const BARE_BURST_FRAME := 3
 const PUDDLE_FRAME_RATE := 10.0
-const MOUTH_REACH := Vector2(125.0, 75.0)
-const WALL_HALF_WIDTH := 60.0
+const MOUTH_REACH := OuroborosPilot.MOUTH_REACH
 const FLOOR_MARGIN := 64.0
 const SOLID_RADIUS := 40.0
 const SOLID_FREE_DISTANCE := 60.0
@@ -33,15 +32,8 @@ const REACTION_TIME := 0.3
 const SHELL_PARAMETERS: Array[StringName] = [&"flash", &"stretch", &"recoil", &"feet"]
 const ORBIT_RADIUS := 300.0
 const PULL_ORBIT_RADIUS := 170.0
-const GLIDE_BENDS: Array[float] = [156.0, 110.0]
-const HUNT_LENGTH := 1200.0
-const HUNT_OVERFLOW := 30.0
-const SPREAD_DISTANCE := 420.0
-const COIL_LENGTH := 3400.0
-const COIL_PRECISION := 14.0
-const LUNGE_BEND := 110.0
-const LUNGE_TIME := 0.12
-const ZONE_BACK := 40.0
+const LUNGE_TIME := OuroborosPilot.LUNGE_TIME
+const CORE_CLEARANCE := 250.0
 const HEAD_VISUAL_RADIUS := 78.0
 const PIECE_VISUAL_RADIUS := 54.0
 
@@ -92,6 +84,8 @@ var _solids: Array[CollisionShape2D] = []
 var _hurts: Array[CollisionShape2D] = []
 var _ring_zone: GroundZone = null
 var _target: Node2D = null
+var _pilot: OuroborosPilot = null
+var _spitter := 0
 var _pattern_index := 0
 var _bites_left := 0
 var _has_exposure := false
@@ -178,10 +172,11 @@ func _share_materials() -> void:
 
 func _send_state(peer_id: int) -> void:
 	super(peer_id)
-	_rpc_bodies.rpc_id(peer_id, _bodies.map(func(body: OuroborosBody) -> Array: return body.pack()))
+	_rpc_bodies.rpc_id(peer_id, _bodies.map(func(body: OuroborosBody) -> Array: return body.pack()), _puddle.ground)
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_bodies(states: Array) -> void:
+func _rpc_bodies(states: Array, puddle: Vector2) -> void:
+	_place_puddle(puddle)
 	_bodies.clear()
 	for state: Array in states:
 		var body := OuroborosBody.new()
@@ -190,7 +185,7 @@ func _rpc_bodies(states: Array) -> void:
 	_show_bodies()
 
 func _share_bodies() -> void:
-	_rpc_bodies.rpc(_bodies.map(func(body: OuroborosBody) -> Array: return body.pack()))
+	_rpc_bodies.rpc(_bodies.map(func(body: OuroborosBody) -> Array: return body.pack()), _puddle.ground)
 	_show_bodies()
 
 func _show_bodies() -> void:
@@ -210,6 +205,9 @@ func _rpc_plans(plans: Array) -> void:
 func _rpc_ring(center: Vector2, turn: float, duration: float) -> void:
 	var closed_radius := OuroborosBody.full_length(SEGMENTS) / TAU
 	_bodies[0].start_ring(center, turn, coil_radius, closed_radius, duration)
+
+func _home(index: int) -> Rect2:
+	return _pilot.sector(_bodies, index)
 
 func _next_action() -> void:
 	match action:
@@ -231,6 +229,8 @@ func _next_action() -> void:
 				_start_bite()
 			else:
 				_rest()
+		&"aim":
+			_start_spit_windup()
 		&"spit_windup":
 			_start(&"spit", SPIT_DURATION)
 		&"spit":
@@ -257,12 +257,13 @@ func _rest() -> void:
 		_start(&"recover", recover_duration)
 
 func _start_intro() -> void:
+	_pilot = OuroborosPilot.new(_room_area(0.0))
 	var body := _bodies[0]
 	var radius := OuroborosBody.full_length(SEGMENTS) / TAU
 	var heading := Vector2.from_angle(randf() * TAU)
 	body.path.start_at(ground_position(), heading)
 	body.birth_arc = body.head_arc
-	var plan := body.new_plan(ground_position(), radius, 1.0 if randf() < 0.5 else -1.0, OuroborosBody.full_length(SEGMENTS) + radius * 1.8, BIRTH_DURATION, LUNGE_BEND)
+	var plan := body.new_plan(ground_position(), radius, 1.0 if randf() < 0.5 else -1.0, OuroborosBody.full_length(SEGMENTS) + radius * 1.8, BIRTH_DURATION, OuroborosPilot.LUNGE_BEND, _pilot.room)
 	_share_bodies()
 	_start(&"intro", INTRO_DURATION)
 	_rpc_plans.rpc([plan])
@@ -287,41 +288,10 @@ func _plan_glides(duration: float, busy: Array[int] = [], plans := []) -> void:
 	var radius := PULL_ORBIT_RADIUS if _was_pulled else ORBIT_RADIUS
 	var pace := maxf(glide_speed_by_phase[phase - 1], _pull_strength if _was_pulled else 0.0) * speed_multiplier
 	plans.resize(_bodies.size())
-	var other := Vector2.INF
 	for i in _bodies.size():
 		if i not in busy:
-			plans[i] = _glide_plan(_bodies[i], _fit_circle(goal, radius), radius, pace * duration, duration, other)
-			other = _bodies[i].trace_plan(plans[i])[-1]
+			plans[i] = _pilot.glide(_bodies[i], _home(i), goal, radius, pace, duration)
 	_rpc_plans.rpc(plans.map(func(plan: Variant) -> Dictionary: return plan if plan != null else {}))
-
-func _fit_circle(center: Vector2, radius: float) -> Vector2:
-	var area := _room_area(FLOOR_MARGIN + WALL_HALF_WIDTH + radius)
-	return Vector2(clampf(center.x, minf(area.position.x, area.get_center().x), maxf(area.end.x, area.get_center().x)), clampf(center.y, minf(area.position.y, area.get_center().y), maxf(area.end.y, area.get_center().y)))
-
-# Des deux sens de rotation, garde celui qui reste dans la salle et demande le moins de demi-tour.
-func _glide_plan(body: OuroborosBody, center: Vector2, radius: float, length: float, travel: float, other: Vector2) -> Dictionary:
-	var best := {}
-	var least := INF
-	for bend: float in GLIDE_BENDS:
-		for turn: float in [1.0, -1.0]:
-			var plan := body.new_plan(center, radius, turn, length, travel, bend)
-			var points := OuroborosPath.trace(plan.point, plan.heading, center, radius, turn, maxf(length, 700.0), bend)
-			var cost := _overflow(points)
-			if other.is_finite():
-				cost += maxf(0.0, SPREAD_DISTANCE - points[mini(ceili(length / OuroborosPath.STEP), points.size()) - 1].distance_to(other)) * 0.1
-			var tangent: Vector2 = (plan.point - center).orthogonal() * -turn
-			cost += absf(plan.heading.angle_to(tangent)) * 5.0
-			if cost < least:
-				least = cost
-				best = plan
-	return best
-
-func _overflow(points: PackedVector2Array) -> float:
-	var area := _room_area(FLOOR_MARGIN + WALL_HALF_WIDTH * 0.5)
-	var worst := 0.0
-	for point in points:
-		worst = maxf(worst, point.distance_to(point.clamp(area.position, area.end)))
-	return worst
 
 func _attack() -> void:
 	if _pick_target() == null or not active:
@@ -337,37 +307,12 @@ func _attack() -> void:
 			return
 
 func _try_coil() -> bool:
-	var body := _bodies[0]
-	var center := _fit_circle(_target_ground(), coil_radius)
-	if _target_ground().distance_to(center) > coil_radius - WALL_HALF_WIDTH - 40.0:
+	var plan := _pilot.coil(_bodies[0], _target_ground(), coil_radius, coil_speed)
+	if plan.is_empty():
 		return false
-	var best := {}
-	for turn: float in [1.0, -1.0]:
-		var plan := body.new_plan(center, coil_radius, turn, COIL_LENGTH, 1.0)
-		var points := body.trace_plan(plan)
-		var steps := _coil_steps(points, center, turn)
-		if steps > 0 and _overflow(points.slice(0, steps)) == 0.0 and (best.is_empty() or steps * OuroborosPath.STEP < best.length):
-			best = plan
-			best.length = steps * OuroborosPath.STEP
-	if best.is_empty():
-		return false
-	best.travel = best.length / coil_speed
-	_rpc_plans.rpc([best])
-	_start(&"coil", best.travel)
+	_rpc_plans.rpc([plan])
+	_start(&"coil", plan.delay + plan.travel)
 	return true
-
-# Assez long pour que tout le corps soit sur le cercle, puis jusqu'a ce que l'ouverture donne sur la salle.
-func _coil_steps(points: PackedVector2Array, center: Vector2, turn: float) -> int:
-	var on_circle := 0
-	var needed := ceili((OuroborosBody.chain_length(SEGMENTS) + OuroborosPath.TANGENT_REACH) / OuroborosPath.STEP)
-	var gap := TAU - OuroborosBody.chain_length(SEGMENTS) / coil_radius
-	var free_area := _room_area(FLOOR_MARGIN + 30.0)
-	for i in points.size():
-		on_circle = on_circle + 1 if absf(points[i].distance_to(center) - coil_radius) < COIL_PRECISION else 0
-		var way_out := (points[i] - center).angle() + turn * gap * 0.5
-		if on_circle >= needed and free_area.has_point(center + Vector2.from_angle(way_out) * (coil_radius + 90.0)):
-			return i + 1
-	return 0
 
 func _start_constrict() -> void:
 	var plan := _bodies[0].plan
@@ -378,39 +323,21 @@ func _start_constrict() -> void:
 func _try_hunt() -> bool:
 	_bites_left = 2 if phase == 3 else 1
 	var plans := []
-	var duration := 0.0
-	for body in _bodies:
-		var plan := {}
-		var steps := 0
-		for bend: float in GLIDE_BENDS:
-			if steps == 0:
-				plan = body.new_plan(_target_ground(), 0.0, 0.0, HUNT_LENGTH, 1.0, bend)
-				steps = _hunt_steps(body.trace_plan(plan), plan.heading)
-		if steps == 0:
-			plans.append(null)
-			continue
-		plan.length = steps * OuroborosPath.STEP
-		plan.travel = maxf(plan.length / hunt_speed, 0.25)
-		duration = maxf(duration, plan.travel)
-		plans.append(plan)
-	if duration == 0.0:
-		return false
 	var hunters: Array[int] = []
-	for i in plans.size():
-		if plans[i] != null:
+	var duration := 0.0
+	for i in _bodies.size():
+		var plan := _pilot.hunt(_bodies[i], _home(i), _target_ground(), hunt_distance, bite_reach - 30.0, hunt_speed)
+		plans.append(plan)
+		if not plan.is_empty():
 			hunters.append(i)
+			duration = maxf(duration, plan.delay + plan.travel)
+	if hunters.is_empty():
+		return false
+	for i in hunters:
+		plans[i].travel = duration - plans[i].delay
 	_plan_glides(duration, hunters, plans)
 	_start(&"hunt", duration)
 	return true
-
-func _hunt_steps(points: PackedVector2Array, heading: Vector2) -> int:
-	var last := points[0] - heading * OuroborosPath.STEP
-	for i in points.size():
-		var to_target := _target_ground() - points[i]
-		if to_target.length() < hunt_distance and absf(last.direction_to(points[i]).angle_to(to_target)) < 0.35:
-			return i + 1 if _overflow(points.slice(0, i + 1)) < HUNT_OVERFLOW else 0
-		last = points[i]
-	return 0
 
 func _start_bite() -> void:
 	var plans := []
@@ -418,7 +345,7 @@ func _start_bite() -> void:
 	var biters: Array[int] = []
 	var windup := bite_windup_by_phase[phase - 1]
 	for i in _bodies.size():
-		var bite := _aim_bite(_bodies[i])
+		var bite := _pilot.bite(_bodies[i], _home(i), _target_ground(), bite_reach, bite_radius)
 		if bite.is_empty() or not _leaves_way_out(bite.from, bite.to, bite_radius, windup + LUNGE_TIME, zones):
 			plans.append(null)
 			continue
@@ -481,38 +408,33 @@ func _leaves_way_out(from: Vector2, to: Vector2, radius: float, warning: float, 
 			return false
 	return true
 
-func _aim_bite(body: OuroborosBody) -> Dictionary:
-	var target := _target_ground()
-	var from := body.head_ground()
-	var to_target := target - from
-	if to_target.length() > bite_reach or absf(body.heading().angle_to(to_target)) > 0.9:
-		return {}
-	var plan := body.new_plan(target, 0.0, 0.0, maxf(to_target.length() - MOUTH_REACH.x * 0.8, 60.0), LUNGE_TIME, LUNGE_BEND)
-	var points := body.trace_plan(plan)
-	var end := points[-1]
-	var mouth := end + (points[-2] if points.size() > 1 else from).direction_to(end) * MOUTH_REACH
-	var start := from + from.direction_to(mouth) * ZONE_BACK
-	if not GroundZone.covers(target, start, mouth, bite_radius * 0.8):
-		return {}
-	plan.recoil = 30.0
-	plan.acts = true
-	return {"plan": plan, "from": start, "to": mouth}
-
+# La tete se tourne d'abord vers la cible ; de deux serpents, celui qui y arrive le plus vite crache.
 func _start_spit() -> bool:
-	var nearest := 0
+	var plans := []
+	var least := INF
 	for i in _bodies.size():
-		if _bodies[i].head_ground().distance_to(_target_ground()) < _bodies[nearest].head_ground().distance_to(_target_ground()):
-			nearest = i
-	var plan := _bodies[nearest].new_plan(_target_ground(), 0.0, 0.0, OuroborosPath.STEP * 2.0, 0.15)
-	plan.recoil = OuroborosPath.STEP * 2.0
-	plan.delay = spit_windup
-	plan.acts = true
+		var plan := _pilot.turn_to(_bodies[i], _home(i), _target_ground(), hunt_speed)
+		var duration: float = 0.0 if plan.is_empty() else plan.delay + plan.travel
+		if duration < least:
+			least = duration
+			_spitter = i
+			plans.clear()
+			plans.resize(_bodies.size())
+			plans[i] = plan
+	if least == 0.0:
+		_start_spit_windup()
+		return true
+	_plan_glides(least, [_spitter], plans)
+	_start(&"aim", least)
+	return true
+
+func _start_spit_windup() -> void:
 	var plans := []
 	plans.resize(_bodies.size())
-	plans[nearest] = plan
-	_plan_glides(spit_windup + SPIT_DURATION + recover_duration, [nearest], plans)
+	_spitter = mini(_spitter, _bodies.size() - 1)
+	plans[_spitter] = _pilot.spit(_bodies[_spitter], _home(_spitter), _target_ground(), spit_windup)
+	_plan_glides(spit_windup + SPIT_DURATION + recover_duration, [_spitter], plans)
 	_start(&"spit_windup", spit_windup)
-	return true
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_pools(points: PackedVector2Array, damage: float) -> void:
@@ -526,6 +448,7 @@ func _rpc_pools(points: PackedVector2Array, damage: float) -> void:
 func _add_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger := 0.0, grow := 0.0, damage := 0.0) -> GroundZone:
 	var zone := super(from, to, radius, warning, linger, grow, damage)
 	zone.set_mercury()
+	zone.show_contour()
 	return zone
 
 func _walk_to_target() -> void:
@@ -628,12 +551,14 @@ func _place_core() -> void:
 		_core.set_present(is_exposed)
 		_core.get_node("Hurtbox").set_deferred("collision_layer", 128 if is_exposed else 0)
 
+# Noyau a nu : les balles passent a travers les tonneaux qui l'entourent.
 func _place_shapes() -> void:
 	for i in _hurts.size():
 		_hurts[i].global_position = _pool[i].center()
 		_solids[i].global_position = _pool[i].ground
-		if _hurts[i].disabled == _pool[i].visible:
-			_hurts[i].set_deferred("disabled", not _pool[i].visible)
+		var is_hittable := _pool[i].visible and not (_core.visible and i > 0 and _pool[i].ground.distance_to(_core.ground) < CORE_CLEARANCE)
+		if _hurts[i].disabled == is_hittable:
+			_hurts[i].set_deferred("disabled", not is_hittable)
 
 # L'anneau ne fait mur que la ou personne n'est deja dessus ; entre le museau et la queue rien ne bloque.
 func _update_body() -> void:
@@ -709,6 +634,7 @@ func _split() -> void:
 	second.set_pieces(_chain([SEGMENTS + 3, 12, 11, 10, 9, 8, 7, SEGMENTS + 1]))
 	whole.set_pieces(_chain([0, 1, 2, 3, 4, 5, 6, SEGMENTS + 2]))
 	_bodies = [whole, second]
+	_pilot.share_room(whole.head_ground(), second.head_ground())
 	_share_bodies()
 
 # Une seule trace : celle de la seconde moitie, un raccord, puis celle de la premiere.
@@ -722,7 +648,7 @@ func _gather_halves() -> void:
 	front.path.forget_before(front.tail_arc())
 	var front_arcs := front.pieces.map(func(piece: OuroborosPiece) -> float: return front.path.end_arc() - front.head_arc + front.offset_of(front.pieces.find(piece)))
 	var back_arcs := back.pieces.map(func(piece: OuroborosPiece) -> float: return back.head_arc - back.offset_of(back.pieces.find(piece)))
-	back.path.join(front.path)
+	back.path.join(front.path, _pilot.room)
 	var whole := OuroborosBody.new()
 	whole.path = back.path
 	whole.head_arc = whole.path.end_arc() - front_arcs[0]
@@ -900,11 +826,12 @@ func take_part_damage(amount: float, index: int) -> void:
 		_hit_weight = weight
 		super.take_damage(added)
 
+# Seules les tetes doivent rester lisibles sous la barre de vie : le corps couvre presque toute la salle.
 func screen_rect() -> Rect2:
 	var highest := _pool[0]
-	for piece in _pool:
-		if piece.visible and piece.global_position.y < highest.global_position.y:
-			highest = piece
+	for body in _bodies:
+		if body.pieces[0].global_position.y < highest.global_position.y:
+			highest = body.pieces[0]
 	var texture := SpriteMotion.current_texture(highest)
 	var used := SpriteMotion.used_rect(texture)
 	return highest.get_global_transform_with_canvas() * Rect2(used.position - texture.get_size() * 0.5 + highest.offset, used.size)

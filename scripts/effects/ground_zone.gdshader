@@ -11,6 +11,7 @@ uniform float cooling = 0.0;
 uniform bool active = false;
 uniform bool acid = false;
 uniform bool mercury = false;
+uniform bool only_rim = false;
 
 const vec3 OUTLINE = vec3(0.24, 0.12, 0.12);
 const vec3 WARNING = vec3(1.0, 0.3, 0.2);
@@ -93,7 +94,11 @@ void fragment() {
 	vec2 big_cell = floor(local / (block * 2.0));
 	float inside = depth(cell);
 	vec4 color = vec4(0.0);
-	if (inside >= 0.0 && !active) {
+	if (only_rim) {
+		if (inside >= 0.0 && is_rim(cell, block * 2.0)) {
+			color = active ? vec4(MERCURY_SHINE, 0.55) : vec4(WARNING, 0.9);
+		}
+	} else if (inside >= 0.0 && !active) {
 		vec2 point = cell / vec2(1.0, ground_ratio);
 		float extent = length(reach);
 		vec2 axis = extent > 1.0 ? reach / extent : vec2(1.0, 0.0);

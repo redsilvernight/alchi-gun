@@ -51,6 +51,7 @@ var _has_exploded := false
 var _zones: Array[GroundZone] = []
 var _silhouettes: Dictionary[Node2D, Sprite2D] = {}
 var _is_acid := false
+var _room := Rect2()
 
 func _ready() -> void:
 	var floor_bonus: int = RunManager.current_floor - 1
@@ -167,8 +168,10 @@ func _landing_points(count: int) -> PackedVector2Array:
 	return points
 
 func _room_area(margin: float) -> Rect2:
-	var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
-	return Rect2((global_position / room_size).floor() * room_size, room_size).grow(-margin)
+	if not _room.has_area():
+		var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
+		_room = Rect2((global_position / room_size).floor() * room_size, room_size)
+	return _room.grow(-margin)
 
 func _inside_room(point: Vector2) -> Vector2:
 	var area := _room_area(ROOM_MARGIN)

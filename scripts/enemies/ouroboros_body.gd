@@ -3,11 +3,12 @@ extends RefCounted
 
 # Un serpent : sa trace, son elan en cours et ses pieces. pack() suffit a le reconstruire chez un client tardif.
 
+const SEGMENTS := 12
 const HEAD_GAP := 78.0
 const SEGMENT_GAP := 68.0
 const HEAD_FRONT := 85.0
 const TAIL_TIP := 156.0
-const TRACE_MARGIN := 200.0
+const TRACE_MARGIN := 400.0
 const RING_BLEND := 0.2
 const LAG_BLEND := 0.2
 const LAG_LIMIT := 260.0
@@ -19,6 +20,8 @@ var birth_arc := -INF
 var plan := {}
 var clock := 0.0
 var ring := {}
+
+var _is_traced := true
 
 var _offsets := PackedFloat32Array()
 var _loose_offsets := PackedFloat32Array()
@@ -52,26 +55,50 @@ func tail_arc() -> float:
 	return head_arc - length()
 
 func trace_plan(next: Dictionary) -> PackedVector2Array:
-	return OuroborosPath.trace(next.point, next.heading, next.goal, next.radius, next.turn, next.length, next.bend)
+	return OuroborosPath.trace(next.point, next.heading, next.goal, next.radius, next.turn, next.length, next.bend, next.area)
 
-func new_plan(goal: Vector2, radius: float, turn: float, distance: float, travel: float, bend := 156.0) -> Dictionary:
-	var kept := path.origin + mini(ceili(head_arc / OuroborosPath.STEP) - path.origin, path.points.size() - 1)
-	var last := path.points[kept - path.origin]
+func _head_index() -> int:
+	return mini(ceili(head_arc / OuroborosPath.STEP) - path.origin, path.points.size() - 1)
+
+# Point de la trace le plus proche de la tete d'ou un virage serre tient dans l'aire ; -1 : aucun a moins de limit.
+func retreat_to(area: Rect2, limit: float) -> int:
+	var head := _head_index()
+	for index in range(head, maxi(0, head - ceili(limit / OuroborosPath.STEP) - 1), -1):
+		var at := path.points[index]
+		if OuroborosPath.can_turn_inside(at, path.points[index - 1].direction_to(at).angle(), area.grow(1.0)):
+			return index
+	return -1
+
+# from : ou est la tete ; arc : ou commence la nouvelle trace, plus loin en arriere s'il faut reculer pendant "retreat".
+func new_plan(goal: Vector2, radius: float, turn: float, distance: float, travel: float, bend: float, area: Rect2, retreat_limit := 0.0) -> Dictionary:
+	var head := _head_index()
+	var kept := retreat_to(area, retreat_limit)
+	if kept < 0:
+		kept = head
+	var last := path.points[kept]
 	return {
-		"arc": head_arc, "point": last, "heading": path.points[kept - path.origin - 1].direction_to(last),
+		"from": head_arc, "arc": head_arc if kept == head else (path.origin + kept) * OuroborosPath.STEP,
+		"point": last, "heading": path.points[kept - 1].direction_to(last), "area": area,
 		"goal": goal, "radius": radius, "turn": turn, "length": distance, "travel": travel, "bend": bend,
-		"recoil": 0.0, "delay": 0.0, "acts": false,
+		"recoil": 0.0, "retreat": 0.0, "delay": 0.0, "acts": false,
 	}
 
 func follow(next: Dictionary) -> void:
 	finish_ring()
-	_lag = next.arc - head_arc if absf(next.arc - head_arc) < LAG_LIMIT else 0.0
-	path.cut_after(next.arc)
-	path.points[-1] = next.point
-	path.points.append_array(trace_plan(next))
-	head_arc = next.arc
+	_lag = next.from - head_arc if absf(next.from - head_arc) < LAG_LIMIT else 0.0
+	head_arc = next.from
 	plan = next
 	clock = 0.0
+	_is_traced = false
+	if plan.retreat == 0.0:
+		_trace_ahead()
+
+func _trace_ahead() -> void:
+	_is_traced = true
+	head_arc = plan.arc
+	path.cut_after(plan.arc)
+	path.points[-1] = plan.point
+	path.points.append_array(trace_plan(plan))
 
 func stop() -> void:
 	path.cut_after(head_arc)
@@ -106,8 +133,13 @@ func advance(delta: float) -> void:
 	if plan.is_empty():
 		return
 	var start: float = plan.arc
+	if clock < plan.retreat:
+		head_arc = lerpf(plan.from, start, smoothstep(0.0, plan.retreat, clock))
+		return
+	if not _is_traced:
+		_trace_ahead()
 	if clock < plan.delay:
-		head_arc = start - plan.recoil * smoothstep(0.0, plan.delay * 0.7, clock)
+		head_arc = start - plan.recoil * smoothstep(0.0, (plan.delay - plan.retreat) * 0.7, clock - plan.retreat)
 		return
 	var progress := clampf((clock - plan.delay) / plan.travel, 0.0, 1.0)
 	head_arc = lerpf(start - plan.recoil, start + plan.length, progress)
@@ -139,7 +171,7 @@ func layout() -> void:
 		pieces[slot].set_present(arc >= birth_arc)
 
 func pack() -> Array:
-	return [path.points, path.origin, head_arc, birth_arc, plan, clock, ring, _loose_offsets, _gather_time, _gather_duration, pieces.map(func(piece: OuroborosPiece) -> int: return piece.index)]
+	return [path.points, path.origin, head_arc, birth_arc, plan, clock, ring, _loose_offsets, _gather_time, _gather_duration, pieces.map(func(piece: OuroborosPiece) -> int: return piece.index), _is_traced]
 
 func unpack(state: Array, pool: Array[OuroborosPiece]) -> void:
 	path.points = state[0]
@@ -152,6 +184,7 @@ func unpack(state: Array, pool: Array[OuroborosPiece]) -> void:
 	_loose_offsets = state[7]
 	_gather_time = state[8]
 	_gather_duration = state[9]
+	_is_traced = state[11]
 	var chain: Array[OuroborosPiece] = []
 	for index: int in state[10]:
 		chain.append(pool[index])

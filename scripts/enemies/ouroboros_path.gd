@@ -6,12 +6,14 @@ extends RefCounted
 const STEP := 13.0
 const TANGENT_REACH := 23.4
 const ORBIT_SOFTNESS := 60.0
+const TIGHTEST_BEND := 110.0
 
 var points := PackedVector2Array()
 var origin := 0
 
 # radius > 0 : tourne autour de goal dans le sens turn ; sinon va droit sur goal puis continue.
-static func trace(from: Vector2, heading: Vector2, goal: Vector2, radius: float, turn: float, length: float, bend: float) -> PackedVector2Array:
+# Une aire non vide n'est jamais quittee : le virage le plus serre a gauche ou a droite y tient toujours en entier, et sert de secours.
+static func trace(from: Vector2, heading: Vector2, goal: Vector2, radius: float, turn: float, length: float, bend: float, area := Rect2()) -> PackedVector2Array:
 	var traced := PackedVector2Array()
 	var at := from
 	var angle := heading.angle()
@@ -24,10 +26,31 @@ static func trace(from: Vector2, heading: Vector2, goal: Vector2, radius: float,
 		elif not has_passed:
 			has_passed = offset.length() < STEP * 2.0
 			wanted = angle if has_passed else (-offset).angle()
-		angle = rotate_toward(angle, wanted, STEP / bend)
+		wanted = rotate_toward(angle, wanted, STEP / bend)
+		angle = _kept_inside(at, angle, wanted, area) if area.has_area() else wanted
 		at += Vector2.from_angle(angle) * STEP
 		traced.append(at)
 	return traced
+
+static func _kept_inside(at: Vector2, angle: float, wanted: float, area: Rect2) -> float:
+	if can_turn_inside(at + Vector2.from_angle(wanted) * STEP, wanted, area):
+		return wanted
+	var side := signf(angle_difference(angle, wanted))
+	if side == 0.0:
+		side = 1.0
+	for turn: float in [side, -side]:
+		if _turns_inside(at, angle, turn, area.grow(1.0)):
+			return angle + turn * STEP / TIGHTEST_BEND
+	return rotate_toward(angle, (area.get_center() - at).angle(), STEP / TIGHTEST_BEND)
+
+static func can_turn_inside(at: Vector2, angle: float, area: Rect2) -> bool:
+	return _turns_inside(at, angle, 1.0, area) or _turns_inside(at, angle, -1.0, area)
+
+# Centre exact du polygone que trace un virage serre : il ne bouge pas d'un pas a l'autre.
+static func _turns_inside(at: Vector2, angle: float, turn: float, area: Rect2) -> bool:
+	var half_step := STEP / TIGHTEST_BEND * 0.5
+	var radius := STEP * 0.5 / sin(half_step)
+	return area.grow(-radius).has_point(at + Vector2.from_angle(angle + turn * (half_step + PI * 0.5)) * radius)
 
 func start_at(at: Vector2, heading: Vector2) -> void:
 	points = PackedVector2Array([at - heading * STEP, at])
@@ -61,12 +84,12 @@ func reversed_path() -> OuroborosPath:
 	return path
 
 # Relie en courbe la fin de ce chemin au debut du suivant, puis le prolonge avec lui.
-func join(next: OuroborosPath) -> void:
+func join(next: OuroborosPath, area: Rect2) -> void:
 	var from := points[-1]
 	var to := next.points[0]
 	var pull := from.distance_to(to) * 0.4
-	var leave := from + points[-2].direction_to(from) * pull
-	var arrive := to - to.direction_to(next.points[1]) * pull
+	var leave := (from + points[-2].direction_to(from) * pull).clamp(area.position, area.end)
+	var arrive := (to - to.direction_to(next.points[1]) * pull).clamp(area.position, area.end)
 	var last := from
 	for i in range(1, 101):
 		var at := from.bezier_interpolate(leave, arrive, to, i / 100.0)
