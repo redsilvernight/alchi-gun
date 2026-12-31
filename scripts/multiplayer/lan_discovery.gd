@@ -11,6 +11,7 @@ var _listener := PacketPeerUDP.new()
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(false)
 
 
@@ -19,7 +20,7 @@ func start_answering(code: String) -> void:
 	if _listener.bind(PORT) != OK:
 		printerr("[LanDiscovery] Port UDP %d indisponible, découverte LAN désactivée." % PORT)
 		return
-	session_code = code
+	session_code = code.to_upper()
 	set_process(true)
 
 
@@ -43,6 +44,7 @@ func _exit_tree() -> void:
 
 
 static func find_host(tree: SceneTree, code: String) -> String:
+	code = code.to_upper()
 	var socket := PacketPeerUDP.new()
 	socket.set_broadcast_enabled(true)
 	var query := (QUERY_PREFIX + code).to_utf8_buffer()

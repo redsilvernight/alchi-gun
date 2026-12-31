@@ -192,6 +192,7 @@ func _fetch_public_ipv4() -> String:
 
 
 func _register_session() -> void:
+	var hosting_peer := peer
 	if not await _authenticate():
 		session_error.emit("Authentification GameBoarder impossible.")
 		return
@@ -206,6 +207,10 @@ func _register_session() -> void:
 	if created.is_empty():
 		printerr("[GameBoarder] Échec de création de session.")
 		session_error.emit("Impossible de créer la session en ligne.")
+		return
+	if peer != hosting_peer:
+		# L'hote est parti pendant l'enregistrement.
+		GameBoarder.session.close(created.code)
 		return
 	session_code = created.code
 	lan_discovery.start_answering(session_code)

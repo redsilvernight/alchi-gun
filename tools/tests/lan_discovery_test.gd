@@ -21,6 +21,10 @@ func _run() -> void:
 	network.lan_discovery.start_answering("ABCD")
 	_check(network.lan_discovery.is_processing(), "l'hote ecoute (port UDP libre)")
 	_check(await discovery.find_host(self, "ABCD") != "", "le bon code trouve l'hote")
+	_check(await discovery.find_host(self, "abcd") != "", "le code en minuscules trouve l'hote")
+	paused = true
+	_check(await discovery.find_host(self, "ABCD") != "", "un hote en pause repond")
+	paused = false
 	_check(await discovery.find_host(self, "ZZZZ") == "", "un autre code ne trouve rien")
 	network.lan_discovery.stop_answering()
 	_check(await discovery.find_host(self, "ABCD") == "", "une session fermee ne repond plus")
