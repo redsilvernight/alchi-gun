@@ -1,9 +1,10 @@
 """Controle des decors : python tools/sprites/decors/check.py. Dimensions d'origine, transparence nette, raccords des sols et des murs pas plus visibles qu'avant. Sort en erreur au premier ecart."""
+import re
 import subprocess
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from palette import ORIGIN, ROOT, luma, original
 
@@ -37,6 +38,22 @@ def seams(old, new):
     return worst, float(np.mean(inside))
 
 
+def collision(name):
+    """Part de la collision dans le vide et part du dessin couverte, pour un accessoire bas de la crypte."""
+    text = (ROOT / "resources/tilesets/dungeon_crypt_terrain.tres").read_text(encoding="utf-8")
+    source = re.search(rf'props/{name}\.png" id="([^"]+)"', text)[1]
+    block = text.split(f'texture = ExtResource("{source}")')[1].split("[sub_resource")[0]
+    polygons = re.findall(r"physics_layer_0/polygon_\d+/points = PackedVector2Array\(([^)]*)", block)
+    solid = np.array(Image.open(ROOT / f"assets/tiles/props/{name}.png"))[..., 3] > 0
+    height, width = solid.shape
+    image = Image.new("1", (width, height))
+    for points in polygons:
+        values = [float(value) for value in points.split(",")]
+        ImageDraw.Draw(image).polygon([(x + width / 2, y + height / 2) for x, y in zip(values[::2], values[1::2])], fill=1)
+    area = np.array(image)
+    return (area & ~solid).sum() / area.sum(), (area & solid).sum() / solid.sum()
+
+
 def main():
     errors = []
     changed = subprocess.run(["git", "diff", "--name-only", ORIGIN, "--", "assets/tiles", "assets/icons", "assets/ui"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
@@ -55,6 +72,11 @@ def main():
             print(f"{path} : voisins separes au pire raccord {worst:.0%}, a l'interieur {inside:.0%}")
             if worst > inside + 0.05:
                 errors.append(f"{path} : raccord abime par la recoloration")
+    for name in ("sarcophage_brise", "statue_effondree"):
+        empty, covered = collision(name)
+        print(f"{name} : collision dans le vide {empty:.0%}, dessin couvert {covered:.0%}")
+        if empty > 0.1 or covered < 0.9:
+            errors.append(f"{name} : collision decalee du dessin")
     print(f"{len(images)} images controlees, {len(errors)} erreur(s)")
     print("\n".join(errors))
     sys.exit(bool(errors))

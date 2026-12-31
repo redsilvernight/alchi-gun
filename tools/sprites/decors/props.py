@@ -235,7 +235,7 @@ def draw():
     puddle("flaque_inflammable", (128, 96), (65, 51), (40, 22), 8, "laiton", (0, 2, 0, 4), drops=3)
     puddle("flaque_sang_seche", (128, 128), (65, 73), (42, 30), 11, "cuir", (0, 1, 1, 2), drops=6, shine=False)
     puddle("flaque_toxique", (128, 128), (64, 66), (38, 25), 21, "olive", (0, 1, 2, 4), drops=3)
-    puddle("taches_acide", (128, 128), (65, 65), (40, 34), 34, "calcaire", (0, 1, 0, 2), drops=8, shine=False)
+    puddle("taches_acide", (128, 128), (65, 65), (40, 34), 34, "calcaire", (1, 2, 3, 3), drops=8, shine=False)
     moss()
     web()
     vapor()

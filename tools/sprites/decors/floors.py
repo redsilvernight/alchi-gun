@@ -1,7 +1,7 @@
 """Sols et murs : python tools/sprites/decors/floors.py. Meme dessin, palette commune ; la recoloration est une fonction du pixel, les raccords sont donc gardes."""
 import numpy as np
 
-from palette import hsv, original, polygon_mask, ramp_map, save
+from palette import hsv, luma, original, polygon_mask, ramp_map, save
 
 TILE = 64
 # Dessus des murs, en pixels de planche (quatre zones par planche).
@@ -34,9 +34,10 @@ def alchemy():
     hue, sat, _ = hsv(source)
     cap = polygon_mask((256, 256), CAP_BRICK)
     moss = (sat > 0.62) & (hue < 100)
-    ramp_map(pixels, ~cap, "lichen", 45, 165, 0, 5)
-    ramp_map(pixels, cap, "lichen", 60, 175, 0, 3)
-    pixels[..., :3] = np.where((moss & ~cap)[..., None], (pixels[..., :3] * [0.95, 0.9, 0.72]).astype(np.uint8), pixels[..., :3])
+    ramp_map(pixels, ~cap, "alchimie_sol", 45, 165)
+    ramp_map(pixels, cap, "alchimie_mur", 60, 175)
+    joints = luma(source.astype(float)) < 93
+    ramp_map(pixels, (moss | joints) & ~cap, "alchimie_mousse", 50, 130)
     save(pixels, "assets/tiles/dungeon_alchemy_sheet.png")
 
 
@@ -44,8 +45,8 @@ def crypt():
     pixels = original("assets/tiles/dungeon_crypt_sheet.png")
     repair(pixels, PATCHES["brick"])
     cap = polygon_mask((256, 256), CAP_BRICK)
-    ramp_map(pixels, ~cap, "crypte", 27, 155, 0, 5)
-    ramp_map(pixels, cap, "crypte", 50, 170, 0, 3)
+    ramp_map(pixels, ~cap, "crypte_sol", 27, 155)
+    ramp_map(pixels, cap, "crypte_mur", 50, 170)
     save(pixels, "assets/tiles/dungeon_crypt_sheet.png")
 
 
@@ -62,8 +63,8 @@ def cave():
             near |= np.roll(ground, shift, axis) | np.roll(ground, -shift, axis)
     cracks = near & ~ground & (np.array(pixels[..., 2], int) < 72)
     ground |= cracks
-    ramp_map(pixels, ground, "terre", 42, 78, 1, 5)
-    ramp_map(pixels, ~ground, "ardoise", 35, 165, 0, 5)
+    ramp_map(pixels, ground, "grotte_sol", 42, 78)
+    ramp_map(pixels, ~ground, "grotte_mur", 35, 191)
     save(pixels, "assets/tiles/dungeon_cave_sheet.png")
 
 

@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 FLOORS = ["grotte", "crypte", "alchimie", "hub", "pierre"]
+IDENTITY_GAP = 15
 AREAS = {
     "feu": (110, 100, 290, 300), "glace": (380, 60, 580, 300), "poison": (660, 60, 860, 300), "electrique": (950, 30, 1250, 360),
     "explosif": (60, 360, 370, 660), "soin": (430, 390, 570, 570), "rebond": (630, 390, 770, 570), "attraction": (790, 400, 1300, 860),
@@ -34,6 +35,15 @@ def measure(folder, floor):
     return result, float(ground[..., 0].mean()), float(np.hypot(ground[..., 1], ground[..., 2]).mean())
 
 
+def identity(folder):
+    """Lab median en jeu du sol et du dessus du mur ouest, hors halo du heros."""
+    result = {}
+    for floor in FLOORS[:3]:
+        bare = lab(Image.open(folder / f"sol_{floor}_nu.png").convert("RGB"))
+        result[floor] = [np.median(bare[y0:y1, x0:x1].reshape(-1, 3), axis=0) for x0, y0, x1, y1 in ((200, 200, 1140, 550), (2, 100, 18, 300))]
+    return result
+
+
 if __name__ == "__main__":
     before, after, board = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
     print("sol | etat | clarte | saturation | " + " | ".join(AREAS))
@@ -41,6 +51,16 @@ if __name__ == "__main__":
         for state, source in (("avant", before), ("apres", after)):
             values, light, chroma = measure(source, name)
             print(f"{name} | {state} | {light:.0f} | {chroma:.0f} | " + " | ".join(f"{v:.0f}" for v in values.values()))
+    weak = False
+    for state, source in (("avant", before), ("apres", after)):
+        colors = identity(source)
+        for floor, pair in colors.items():
+            print(state, floor, *(f"{part} L{c[0]:.0f} a{c[1]:+.0f} b{c[2]:+.0f}" for part, c in zip(("sol", "mur"), pair)))
+        for i, first in enumerate(FLOORS[:3]):
+            for second in FLOORS[i + 1:3]:
+                gaps = [float(np.linalg.norm(a - b)) for a, b in zip(colors[first], colors[second])]
+                weak |= state == "apres" and min(gaps) < IDENTITY_GAP
+                print(f"{state} {first} / {second} : dE sol {gaps[0]:.1f}, mur {gaps[1]:.1f}")
     sheet = Image.new("RGB", (2 * 680, len(FLOORS) * 500))
     pen = ImageDraw.Draw(sheet)
     for row, name in enumerate(FLOORS):
@@ -49,3 +69,4 @@ if __name__ == "__main__":
             sheet.paste(shot, (column * 680, row * 500 + 16))
             pen.text((column * 680 + 4, row * 500 + 2), f"{name} {state}", fill="white")
     sheet.save(board)
+    sys.exit("etages trop proches" if weak else 0)

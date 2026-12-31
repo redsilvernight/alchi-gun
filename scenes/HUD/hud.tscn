@@ -17,6 +17,7 @@
 [node name="HUD" type="CanvasLayer" unique_id=39818824]
 
 [node name="VialPouch" type="Control" parent="." unique_id=1238171550]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 0
 offset_left = 21.0
@@ -28,6 +29,7 @@ offset_bottom = 154.591
 script = ExtResource("14_occlusion")
 
 [node name="PouchBG" type="TextureRect" parent="VialPouch" unique_id=1490781335]
+texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -126,6 +128,7 @@ offset_top = 36.0
 offset_bottom = 186.0
 
 [node name="FloorLabel" type="Label" parent="." unique_id=1465333629]
+texture_filter = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -145,6 +148,7 @@ script = ExtResource("4_floorlabel")
 script = ExtResource("14_occlusion")
 
 [node name="SessionCodeLabel" type="Label" parent="." unique_id=196310118]
+texture_filter = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0

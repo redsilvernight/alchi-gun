@@ -15,6 +15,7 @@ offset_top = 24.0
 offset_right = 220.0
 offset_bottom = 56.0
 step = 1.0
+texture_filter = 1
 theme = ExtResource("theme_atelier")
 
 [node name="Label" type="Label" parent="Bar"]

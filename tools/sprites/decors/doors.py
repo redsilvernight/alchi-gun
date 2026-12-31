@@ -1,4 +1,4 @@
-"""Portes de salle et de boss, tracees : python tools/sprites/decors/doors.py. Fermee : deux battants entre deux piliers. Ouverte : les memes battants rentres dans les piliers. Verticales : quart de tour, sauf le crane, toujours droit."""
+"""Portes de salle et de boss, tracees : python tools/sprites/decors/doors.py. Fermee : deux battants entre deux piliers. Ouverte : battants replies contre le mur, seuil au sol. Verticales : quart de tour, sauf le crane, toujours droit."""
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -6,7 +6,7 @@ from palette import RAMPS, rgb, save
 
 WIDTH, HEIGHT = 320, 64
 POST = 26
-SLIDE = 104
+EDGE = 10
 
 
 def tone(ramp, index):
@@ -127,7 +127,34 @@ def skull():
     return Image.fromarray(np.array([[tones[key] for key in row] for row in rows], np.uint8))
 
 
-def door(is_boss, is_open, is_vertical):
+def open_door(is_boss):
+    """Passage libre : seuil au ras du sol sur toute la largeur, battants replies contre le mur vus par la tranche."""
+    image = Image.new("RGBA", (WIDTH, HEIGHT))
+    draw = ImageDraw.Draw(image)
+    stone = "ardoise" if is_boss else "calcaire"
+    draw.rectangle((0, 27, WIDTH - 1, 36), fill=DARK)
+    draw.rectangle((0, 28, WIDTH - 1, 35), fill=tone(stone, 1))
+    draw.line((0, 28, WIDTH - 1, 28), fill=tone(stone, 2))
+    for x in range(31, WIDTH, 32):
+        draw.line((x, 28, x, 35), fill=DARK)
+    if is_boss:
+        draw.line((0, 32, WIDTH - 1, 32), fill=tone("laiton", 1))
+    half = Image.new("RGBA", (EDGE, HEIGHT))
+    pen = ImageDraw.Draw(half)
+    if is_boss:
+        box(pen, 0, 0, EDGE - 1, 63, "laiton", 2)
+        box(pen, 2, 5, EDGE - 3, 58, "ardoise", 2)
+        box(pen, 0, 24, EDGE - 1, 39, "laiton", 3)
+    else:
+        box(pen, 0, 4, EDGE - 1, 59, "cuir", 3)
+        for y in (10, 45):
+            box(pen, 0, y, EDGE - 1, y + 8, "ardoise", 2)
+    image.alpha_composite(half)
+    image.alpha_composite(half.transpose(Image.FLIP_LEFT_RIGHT), (WIDTH - EDGE, 0))
+    return image
+
+
+def closed_door(is_boss):
     leaf = Image.new("RGBA", (WIDTH, HEIGHT))
     (boss_leaf if is_boss else room_leaf)(ImageDraw.Draw(leaf))
     if is_boss:
@@ -135,10 +162,6 @@ def door(is_boss, is_open, is_vertical):
         seal(ImageDraw.Draw(medal))
         half = medal.crop((0, 0, WIDTH // 2, HEIGHT))
         leaf.alpha_composite(half)
-    if is_open:
-        shifted = Image.new("RGBA", (WIDTH, HEIGHT))
-        shifted.paste(leaf.crop((SLIDE, 0, WIDTH // 2, HEIGHT)), (0, 0))
-        leaf = shifted
     posts = Image.new("RGBA", (WIDTH, HEIGHT))
     post(ImageDraw.Draw(posts), is_boss)
     leaf.alpha_composite(posts)
@@ -148,8 +171,12 @@ def door(is_boss, is_open, is_vertical):
     if is_boss:
         full = Image.new("RGBA", (WIDTH, HEIGHT))
         seal(ImageDraw.Draw(full))
-        if not is_open:
-            result.alpha_composite(full)
+        result.alpha_composite(full)
+    return result
+
+
+def door(is_boss, is_open, is_vertical):
+    result = open_door(is_boss) if is_open else closed_door(is_boss)
     if is_vertical:
         result = result.transpose(Image.ROTATE_90)
     if is_boss and not is_open:

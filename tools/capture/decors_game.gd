@@ -178,11 +178,14 @@ func _capture_menus() -> void:
 	await _open_scene("res://scenes/ui/main_menu.tscn", SCREEN_SIZE)
 	await _save(_folder + "/menu.png")
 	for panel in ["OptionsPanel", "ProfilePanel"]:
-		_game.get_node("Panel").visible = false
-		_game.get_node("OptionsPanel").visible = panel == "OptionsPanel"
-		_game.get_node("ProfilePanel").visible = panel == "ProfilePanel"
+		var opener: Button = _game._options_button if panel == "OptionsPanel" else _game._change_profile_button
+		opener.pressed.emit()
 		await get_tree().create_timer(0.2).timeout
 		await _save("%s/menu_%s.png" % [_folder, panel])
+		var back: Button = _game._back_button if panel == "OptionsPanel" else _game._profile_back_button
+		back.pressed.emit()
+		if not _game.get_node("Panel").visible or get_viewport().gui_get_focus_owner() != opener:
+			push_error("retour de %s : menu ou focus non rendu" % panel)
 	await _close_scene()
 	await _open_scene("res://scenes/menu.tscn", SCREEN_SIZE)
 	await _save(_folder + "/menu_multi.png")
