@@ -181,10 +181,7 @@ func _on_area_entered(area: Area2D) -> void:
 	_resolve_hit(area.get_parent())
 
 
-# Deux Hurtbox touchees dans la meme image : la premiere a deja consomme la balle.
 func _resolve_hit(target: Node) -> void:
-	if is_queued_for_deletion():
-		return
 	var is_damageable: bool = target.has_method("take_damage")
 	_trigger_impact_effect(target)
 	if is_damageable and _try_bounce(target):

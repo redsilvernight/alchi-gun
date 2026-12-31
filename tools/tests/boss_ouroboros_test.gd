@@ -430,6 +430,15 @@ func _test_mixtures() -> void:
 		await _frames(20)
 		_check(not _boss._was_pulled, "attraction : prend fin")
 
+# Un joueur ne tire ni depuis un mur, ni depuis l'interieur d'une piece encore touchable.
+func _can_shoot_from(at: Vector2) -> bool:
+	if not Rect2(92, 92, 1160, 740).has_point(at):
+		return false
+	for i in _boss._hurts.size():
+		if not _boss._hurts[i].disabled and _boss._hurts[i].global_position.distance_to(at) < 90.0:
+			return false
+	return true
+
 func _test_core() -> void:
 	await _spawn(Vector2(120, 120), 3)
 	_boss._bodies[0].stop()
@@ -448,8 +457,10 @@ func _test_core() -> void:
 		_boss.lifepoint = _boss.max_lifepoint
 		var aim := Vector2.from_angle(TAU * turn / 16.0)
 		var life: float = _boss.lifepoint
-		var from: Vector2 = core.global_position - aim * 260.0
-		_shoot(from if FLOOR.has_point(from) else core.global_position - aim * 100.0, aim)
+		var distance := 260.0
+		while distance > 100.0 and not _can_shoot_from(core.global_position - aim * distance):
+			distance -= 20.0
+		_shoot(core.global_position - aim * distance, aim)
 		await _frames(45)
 		doubled += int(is_equal_approx(life - _boss.lifepoint, _boss.core_multiplier))
 	_check(doubled >= 14, "noyau : %d tirs vises sur 16 comptent double" % doubled)
