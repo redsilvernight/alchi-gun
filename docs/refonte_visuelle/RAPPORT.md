@@ -95,7 +95,7 @@ Suite complète relancée le 2026-12-31 sur `fc38549`, tests lancés en parallè
 
 ## Suppressions à autoriser
 Fichiers inutilisés :
-- `scripts/effects/area_effect_vfx.gd`, `enemy_state_boss_melee.gd`
+- `scripts/enemies/states/enemy_state_boss_melee.gd`
 - `assets/enemies/boss_02_v2/`, `resources/sprite_frames/boss_02.tres`, `scenes/enemies/enemy_projectile_boss.tscn`
 - `assets/player/{Idle,hit,death}` (garder `attack/`)
 - `assets/tiles/dungeon_stone_metadata.json`, `assets/tiles/hub_shop_metadata.json`

@@ -51,3 +51,4 @@
 - 2026-12-31, Ouroboros : 7 sons propres. Crachat de près corrigé : la tête prend du recul quand elle tourne autour de sa cible (9 crachats sur 160 à plus de 45° avant, 1 après). Test des annonces corrigé : il oubliait une zone qui frappe et disparaît dans l'image où le joueur y entre (72 combats de phase 3 sans coup non annoncé).
 - 2026-12-31, review finale acceptée (Ouroboros, sons, portes, caméra). Ensuite, attraction corrigée : virage plus serré quand le serpent est attiré (échecs 8 sur 90 avant, 2 après).
 - 2026-12-31, version d'essai validée par l'humain dans la sandbox (« Tout est nickel »).
+- 2026-12-31, correction : `area_effect_vfx.gd` sert encore de repli à `impact_area.gd` et `impact_pull.gd` ; retiré de la liste des suppressions.
