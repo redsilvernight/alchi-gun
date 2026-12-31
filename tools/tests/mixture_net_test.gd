@@ -5,6 +5,7 @@ extends Node
 const PORT: int = 47829
 const TIMEOUT: float = 75.0
 const GOODBYE_TIMEOUT: float = 15.0
+const READY_TIMEOUT: float = 30.0
 const SHOTS_PER_MIXTURE: int = 4
 const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"], ["seve_de_vie"], ["bille_rebondissante"], ["noyau_gravitationnel"]]
 const RECIPE: Array[String] = ["res://resources/Ingredients/braise.tres"]
@@ -18,6 +19,7 @@ var _seen: Dictionary[String, int] = {}
 var _failures: PackedStringArray = []
 var _announced_health: float = 0.0
 var _announced_events: Dictionary = {}
+var _is_client_ready: bool = false
 
 func _ready() -> void:
 	var is_host: bool = OS.get_cmdline_user_args().has("host")
@@ -62,7 +64,10 @@ func _host() -> void:
 	_enemy.max_lifepoint = 1000.0
 	_enemy.lifepoint = 1000.0
 	_enemy._rpc_reveal.rpc()
-	await get_tree().create_timer(5.0).timeout
+	var ready_limit: int = Time.get_ticks_msec() + int(READY_TIMEOUT * 1000.0)
+	while not _is_client_ready and Time.get_ticks_msec() < ready_limit:
+		await get_tree().process_frame
+	await get_tree().create_timer(3.0).timeout
 	var damage_of: Dictionary[String, float] = {}
 	var weapon: Weapon = _game.players.get_node("1").weapon
 	weapon.mixture_impact_effect = _effect(["braise"])
@@ -93,6 +98,10 @@ func _host() -> void:
 		_failures.append("client encore present")
 	print("HOTE %s %s" % ["OK" if _failures.is_empty() else "ECHEC", _failures])
 
+@rpc("any_peer", "reliable")
+func _report_ready() -> void:
+	_is_client_ready = true
+
 @rpc("authority", "reliable")
 func _announce_result(p_lifepoint: float, events: Dictionary) -> void:
 	_announced_events = events
@@ -111,6 +120,7 @@ func _client() -> void:
 				if enemy.global_position.distance_to(ENEMY["position"]) < 5.0:
 					_enemy = enemy
 					known_health[0] = _enemy.lifepoint
+					_report_ready.rpc_id(1)
 					_enemy.health_changed.connect(func(_max: float, current: float) -> void: known_health[0] = current)
 			continue
 		if _enemy.lifepoint != known_health[0]:

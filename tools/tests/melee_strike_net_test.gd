@@ -51,7 +51,8 @@ func _host(enemies: Node2D) -> void:
 	brute.position = Vector2(110, 0)
 	enemies.add_child(brute, true)
 	brute._rpc_reveal.rpc()
-	await create_timer(0.6).timeout
+	# Le client charge la creature a son apparition : sans ce delai, il manque l'elan et son annulation.
+	await create_timer(2.0).timeout
 	brute.active = true
 	var strike: Node = brute.get_node("MeleeStrike")
 	while not strike.is_striking():
