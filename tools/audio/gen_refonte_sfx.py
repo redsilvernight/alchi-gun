@@ -183,9 +183,9 @@ def fire_feu():
     d = 0.3
     n = int(SR * d)
     k = np.linspace(0, 1, n)
-    whoosh = bp(noise(d), 320, 2900 - 2100 * k ** 0.7) * env(n, 0.006, d, 2.6) * 2.0
+    whoosh = bp(noise(d), near(320), near(2900, 0.1) - 2100 * k ** 0.7) * env(n, 0.006, d, 2.6) * 2.0
     flick = bp(noise(d), 1100, 3600) * env(n, 0.0005, d, 24.0) * 1.3
-    body = sweep(d, 215, 88, 0.8) * env(n, 0.002, d, 5.0) * 0.5
+    body = sweep(d, near(215), near(88), 0.8) * env(n, 0.002, d, 5.0) * 0.5
     return soft_clip(mix(whoosh, flick, body), 1.2)
 
 
@@ -194,8 +194,8 @@ def impact_feu():
     n = int(SR * d)
     k = np.linspace(0, 1, n)
     slap = bp(noise(d), 450, 2800) * env(n, 0.0005, d, 20.0) * 2.0
-    bloom = bp(noise(d), 160, 1700 - 1200 * k) * env(n, 0.008, d, 2.8) * 2.3
-    body = sweep(d, 150, 58, 0.9) * env(n, 0.001, d, 4.4) * 0.8
+    bloom = bp(noise(d), 160, near(1700, 0.1) - 1200 * k) * env(n, 0.008, d, 2.8) * 2.3
+    body = sweep(d, near(150), near(58), 0.9) * env(n, 0.001, d, 4.4) * 0.8
     return soft_clip(mix(slap, bloom, body, at(0.04, debris(0.24, 6, 650, 1600, 0.022, 1.0)) * 0.5), 1.2)
 
 
@@ -582,6 +582,29 @@ def swift_leap():
     return soft_clip(mix(whip, sweep(0.16, near(520), near(1250), 0.8) * env(int(SR * 0.16), 0.002, 0.16, 1.6) * 0.8), 1.2)
 
 
+def turret_aim():
+    """Tourelle : moteur qui pivote en montant, puis deux cliquets de verrou."""
+    d = 0.4
+    n = int(SR * d)
+    k = np.linspace(0, 1, n)
+    phase = np.cumsum(190 + 260 * k ** 0.6) / SR
+    motor = lp(np.where(phase % 1.0 < 0.4, 1.0, -1.0), 1900, 1) * (0.75 + 0.25 * np.sin(2 * np.pi * phase / 6))
+    motor *= curve(d, (0, 0), (0.012, 0.9), (0.24, 0.8), (0.28, 0), (d, 0)) * 0.7
+    clicks = [at(when, mix(modal(0.09, ((410, 0.09, 0.9), (985, 0.06, 0.7), (2600, 0.03, 0.4))), crack(0.007) * 0.5)) for when in (0.27, 0.325)]
+    return soft_clip(mix(motor, *clicks)[:n], 1.2)
+
+
+def charger_windup():
+    """Bete qui renacle et gratte le sol : le souffle monte jusqu'au depart, a 0,6 s."""
+    d = 0.6
+    n = int(SR * d)
+    k = np.linspace(0, 1, n)
+    chest = growl(d, 52, 96, ((260, 100, 1.0), (690, 160, 0.6)), 24.0) * curve(d, (0, 0.5), (0.02, 0.8), (0.55, 1.0), (d, 0)) * 1.5
+    snort = bp(noise(d), 500 + 500 * k, 1400 + 1300 * k) * curve(d, (0, 0.2), (0.03, 0.9), (0.14, 0.15), (0.3, 0.2), (0.36, 1.0), (0.57, 0.7), (d, 0)) * 1.2
+    scrapes = [at(when, bp(noise(0.1), 300, 1100) * env(int(SR * 0.1), 0.012, 0.1, 2.0) * level) for when, level in ((0.1, 1.2), (0.25, 1.5), (0.41, 1.9))]
+    return soft_clip(mix(chest, snort, *scrapes)[:n], 1.2)
+
+
 def charger_dash():
     d = 0.6
     parts = [bp(noise(d), 140, 700) * curve(d, (0, 0.3), (0.05, 1.0), (0.4, 0.8), (d, 0)) * 1.6]
@@ -651,8 +674,8 @@ SOUNDS = {
     "boss_athanor_spit": (athanor_spit, -18.0, 8000),
     "boss_athanor_phase": (athanor_phase, -17.5, 9000),
     "boss_athanor_death": (athanor_death, -18.0, 8000),
-    "fire_mixture_feu": (fire_feu, -19.0, 8000),
-    "impact_feu": (impact_feu, -18.0, 8000),
+    "fire_mixture_feu": (fire_feu, -19.0, 8000, FIRE, 3),
+    "impact_feu": (impact_feu, -18.0, 8000, IMPACT, 3),
     "status_feu_loop": (status_feu_loop, -27.0, 7000),
     "fire_mixture_glace": (fire_glace, -19.0, 11000, FIRE, 3),
     "impact_glace": (impact_glace, -19.0, 11000, IMPACT, 3),
@@ -688,6 +711,8 @@ SOUNDS = {
     "enemy_blast": (enemy_blast, -16.0, 8000, BLAST, 3),
     "enemy_phantom_fade": (phantom_fade, -18.0, 8000, ALERT),
     "enemy_swift_leap": (swift_leap, -18.0, 9000, ALERT, 2),
+    "enemy_turret_aim": (turret_aim, -19.0, 9000, ALERT),
+    "enemy_charger_windup": (charger_windup, -17.0, 7000, ALERT),
     "enemy_charger_dash": (charger_dash, -17.0, 7000, ALERT),
     "enemy_charger_crash": (charger_crash, -17.0, 8000, BLAST),
     "enemy_parry": (enemy_parry, -18.0, 10000, -14.5, 3),

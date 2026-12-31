@@ -47,6 +47,7 @@ script = ExtResource("strike")
 windup = 0.4
 shot_count = 3
 shot_interval = 0.16
+aim_sfx = "enemy_turret_aim"
 recoil = 6.0
 flash_color = Color(0.74, 0.52, 1, 1)
 

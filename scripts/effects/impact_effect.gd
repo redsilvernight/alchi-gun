@@ -39,7 +39,7 @@ func get_signature() -> MixtureSignature:
 
 func get_impact_sfx() -> String:
 	var style: MixtureFamilyStyle = get_signature().style
-	return style.impact_sfx if style != null and get_radius() <= 0.0 else ""
+	return style.impact_sfx if style != null else ""
 
 func spawn_projectile_visual(bullet: Bullet) -> void:
 	MixtureProjectileVfx.attach(bullet, get_signature(), [])

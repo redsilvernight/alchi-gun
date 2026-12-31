@@ -125,14 +125,14 @@ func _check_sound_keys() -> void:
 	print("%d cles sonores verifiees" % count)
 
 func _check_sounds() -> void:
-	for names in [["braise"], ["huile_enflammee"]]:
+	for names in [["braise"], ["huile_enflammee"], ["gel_eternel"], ["bile_de_vitriol"], ["orage_captif"], ["baril_poudre"], ["noyau_gravitationnel"], ["seve_de_vie"], ["bille_rebondissante"]]:
 		var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
 		bullet.setup(0.0, 0.0, 5.0)
 		bullet.impact_sfx_key = "impact_mixture"
 		bullet.set_impact_effect(MixtureToEffect.convertir(_resolve(names)))
 		add_child(bullet)
 		bullet.launch(Vector2.ZERO, Vector2.RIGHT)
-		_check(bullet.impact_sfx_key == ("impact_feu" if names[0] == "braise" else "impact_mixture"), "son d'impact : %s" % names[0])
+		_check(bullet.impact_sfx_key == MixtureFamilyStyle.of(Ingredient.from_id(names[0]).type_alchimie).impact_sfx, "son d'impact : %s" % names[0])
 		bullet.queue_free()
 	await get_tree().create_timer(1.0).timeout
 	for type in MixtureFamilyStyle.PATHS.size():
