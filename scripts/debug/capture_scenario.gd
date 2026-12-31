@@ -282,10 +282,10 @@ func _hero_is_hit() -> void:
 	for i in 2:
 		_player.take_damage(4.0)
 		await get_tree().create_timer(0.8).timeout
-	_player.global_position = CENTER + Vector2(-100, -115)
+	_player.global_position = CENTER + Vector2(-100, -50)
 	_player.take_damage(4.0)
 	Input.action_press("move_down")
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.3).timeout
 	Input.action_release("move_down")
 	await get_tree().create_timer(0.6).timeout
 	enemy.queue_free()
