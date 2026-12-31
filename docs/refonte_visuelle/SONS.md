@@ -80,6 +80,7 @@ Fichiers et clés seuls : `boss_02.gd` (branche `task/refonte-cornue`) les joue 
 | `enemy_blast` | 0,78 s | -6,7 | -13,5 | obus, bomber, mine ; `impact_area_explosif` ; 3 variantes |
 | `enemy_phantom_fade` | 0,69 s | -5,7 | -14,0 | `windup_sfx`, retour à 0,45 s ; muet avant |
 | `enemy_swift_leap` | 0,31 s | -4,0 | -14,0 | `lunge_sfx` ; `enemy_attack_melee` ; 2 variantes |
+| `enemy_ranged_aim` | 0,45 s | -1,8 | -14,4 | `aim_sfx` ; claquement à 0,3 s quand la ligne se fige ; muet avant |
 | `enemy_turret_aim` | 0,43 s | -4,4 | -14,0 | `aim_sfx`, une fois avant la rafale ; muet avant |
 | `enemy_charger_windup` | 0,63 s | -2,6 | -14,1 | début de l'élan (0,6 s), coupé si la charge est annulée ; muet avant |
 | `enemy_charger_dash` | 0,63 s | -3,6 | -14,0 | départ de la ruée ; `enemy_attack_melee` |
@@ -90,7 +91,7 @@ Fichiers et clés seuls : `boss_02.gd` (branche `task/refonte-cornue`) les joue 
 | `enemy_split` | 0,55 s | -3,7 | -14,0 | gonflement avant scission ; muet avant |
 | `enemy_mine_arm` | 0,12 s | -2,1 | -13,9 | chaque clignotement ; `ui_toggle` |
 
-Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà propres à chacun. Encore sur `enemy_attack_melee` : melee, swarm, shield, splitter, shard, erratic, phantom (bond). Visée de `ranged` : muette.
+Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà propres à chacun. Encore sur `enemy_attack_melee` : melee, swarm, shield, splitter, shard, erratic, phantom (bond).
 
 ## Mixage
 
@@ -101,7 +102,7 @@ Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà p
 
 ## Écoute
 
-`captures/sons_apercu.ogg` (1 min 37) : gains du jeu ; boucles de statut et `impact_area_attraction_pull` relevées de 12 dB pour être jugées. `x3` : les trois variantes de suite.
+`captures/sons_apercu.ogg` (1 min 38) : gains du jeu ; boucles de statut et `impact_area_attraction_pull` relevées de 12 dB pour être jugées. `x3` : les trois variantes de suite.
 
 | Instant | Groupe | Sons dans l'ordre |
 |---|---|---|
@@ -114,7 +115,7 @@ Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà p
 | 0:51 | Rebond | 0:51.1 `fire_mixture_rebond` x3, 0:53.0 `impact_rebond` x3 |
 | 0:55 | Attraction | 0:55.8 `fire_mixture_attraction` x3, 0:57.9 `impact_attraction` x3, 1:00.1 `impact_area_attraction`, 1:01.6 `impact_area_attraction_pull` |
 | 1:03 | La Cornue | 1:03.7 `boss_cornue_intro`, 1:06.1 `boss_cornue_sweep`, 1:08.2 `boss_cornue_peck`, 1:09.3 `boss_cornue_lob`, 1:10.4 `boss_cornue_phase`, 1:12.3 `boss_cornue_burst`, 1:13.6 `boss_cornue_death` |
-| 1:17 | Ennemis | 1:17.3 `enemy_sniper_aim`, 1:18.4 `enemy_gunner_aim`, 1:19.1 `enemy_shell_fall`, 1:20.3 `enemy_bomber_swell`, 1:21.5 `enemy_blast` x3, 1:24.7 `enemy_phantom_fade`, 1:25.7 `enemy_swift_leap` x2, 1:26.9 `enemy_turret_aim`, 1:27.6 `enemy_charger_windup`, 1:28.6 `enemy_charger_dash`, 1:29.5 `enemy_charger_crash`, 1:30.6 `enemy_parry` x3, 1:32.9 `enemy_heal_channel`, 1:34.0 `enemy_heal_bloom`, 1:34.8 `enemy_split`, 1:35.7 `enemy_mine_arm` |
+| 1:17 | Ennemis | 1:17.3 `enemy_sniper_aim`, 1:18.4 `enemy_gunner_aim`, 1:19.1 `enemy_shell_fall`, 1:20.3 `enemy_bomber_swell`, 1:21.5 `enemy_blast` x3, 1:24.7 `enemy_phantom_fade`, 1:25.7 `enemy_swift_leap` x2, 1:26.9 `enemy_ranged_aim`, 1:27.7 `enemy_turret_aim`, 1:28.4 `enemy_charger_windup`, 1:29.3 `enemy_charger_dash`, 1:30.2 `enemy_charger_crash`, 1:31.4 `enemy_parry` x3, 1:33.6 `enemy_heal_channel`, 1:34.7 `enemy_heal_bloom`, 1:35.6 `enemy_split`, 1:36.4 `enemy_mine_arm` |
 
 ## Refaire et contrôler
 

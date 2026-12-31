@@ -594,6 +594,17 @@ def turret_aim():
     return soft_clip(mix(motor, *clicks)[:n], 1.2)
 
 
+def ranged_aim():
+    """Tireur : gorge qui se remplit en montant, puis claquement de machoire au verrou, a 0,3 s."""
+    d = 0.42
+    n = int(SR * d)
+    k = np.linspace(0, 1, n)
+    throat = growl(d, 85, 170, ((420, 130, 1.0), (980, 200, 0.6)), 21.0) * curve(d, (0, 0.2), (0.02, 0.7), (0.26, 1.0), (0.31, 0), (d, 0)) * 1.4
+    breath = bp(noise(d), 700 + 900 * k, 1900 + 1700 * k) * curve(d, (0, 0.1), (0.25, 0.9), (0.3, 0), (d, 0)) * 0.7
+    snap = at(0.3, mix(modal(0.1, ((330, 0.08, 1.0), (870, 0.05, 0.7), (2100, 0.03, 0.4))), crack(0.008) * 0.7))
+    return soft_clip(mix(throat, breath, snap)[:n], 1.2)
+
+
 def charger_windup():
     """Bete qui renacle et gratte le sol : le souffle monte jusqu'au depart, a 0,6 s."""
     d = 0.6
@@ -711,6 +722,7 @@ SOUNDS = {
     "enemy_blast": (enemy_blast, -16.0, 8000, BLAST, 3),
     "enemy_phantom_fade": (phantom_fade, -18.0, 8000, ALERT),
     "enemy_swift_leap": (swift_leap, -18.0, 9000, ALERT, 2),
+    "enemy_ranged_aim": (ranged_aim, -19.0, 9000, ALERT),
     "enemy_turret_aim": (turret_aim, -19.0, 9000, ALERT),
     "enemy_charger_windup": (charger_windup, -17.0, 7000, ALERT),
     "enemy_charger_dash": (charger_dash, -17.0, 7000, ALERT),

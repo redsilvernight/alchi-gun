@@ -2,7 +2,6 @@ class_name AimedShot
 extends AnnouncedAttack
 
 const SHOT_MASK := 72
-const PULL_BACK := 7.0
 const MIN_FLIGHT := 0.8
 const MAX_FLIGHT := 1.6
 const SHELL_FALL_SFX := "enemy_shell_fall"
@@ -13,6 +12,8 @@ const SHELL_FALL_TIME := 0.8
 @export var shot_count := 1
 @export var shot_interval := 0.2
 @export var recoil := 10.0
+@export var pull_back := 7.0
+@export var crouch := 0.08
 @export var aim_length := 120.0
 @export var muzzle_distance := 40.0
 @export var muzzle_height := 0.0
@@ -124,8 +125,8 @@ func _pose_windup(progress: float) -> void:
 		_face(_aim_direction())
 	if aim_length > 0.0:
 		_aim_reach = _clear_reach()
-	_pose(mini(int(progress * (aim_frame + 1)), aim_frame), Vector2(1.0 + 0.08 * progress, 1.0 - 0.08 * progress))
-	_shift(-_direction * PULL_BACK * progress)
+	_pose(mini(int(progress * (aim_frame + 1)), aim_frame), Vector2(1.0 + crouch * progress, 1.0 - crouch * progress))
+	_shift(-_direction * pull_back * progress)
 	_warn_on_body(progress)
 
 func _clear_reach() -> float:

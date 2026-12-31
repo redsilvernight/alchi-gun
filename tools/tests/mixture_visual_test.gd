@@ -295,27 +295,34 @@ func _check_muzzle_start() -> void:
 		bullet.free()
 		vfx.free()
 
-# L'eclair d'impact entoure le corps touche ; seuls des eclats passent devant.
+# L'eclair d'impact et ses eclats passent sous la cible et sous les alertes ; seule l'etoile d'une image est devant.
 func _check_impact_covers() -> void:
+	for path: String in ["res://scenes/enemies/enemy_melee.tscn", "res://scenes/enemies/enemy_melee_juggernaut.tscn"]:
+		_check_impact_cover(path)
+
+func _check_impact_cover(path: String) -> void:
 	var worst: float = 0.0
+	var alert: PixelEffect = MeleeStrikeVfx.warning_zone(self, Vector2(70, 0), 50.0, 1.0)
 	for type: int in COVER_CASES:
 		var sheet: Image = MixtureFamilyStyle.of(type).sheet.get_image()
 		for id: String in COVER_CASES[type]:
-			var enemy: Node2D = _still("res://scenes/enemies/enemy_melee.tscn")
+			var enemy: Node2D = _still(path)
 			var body: Dictionary = _body_blocks(enemy)
 			MixtureImpactVfx.play_impact(self, Vector2.ZERO, MixtureSignature.of(type, PackedStringArray([id])), 66.0)
 			var vfx: MixtureImpactVfx = get_child(-1)
-			_check(vfx._burst.z_index < _depth(enemy), "eclair d'impact devant la cible : %s" % id)
+			_check(_depth(vfx._burst) < mini(_depth(alert), _depth(enemy)), "eclair d'impact devant la cible ou une alerte : %s" % id)
 			for step in 10:
 				vfx._age = step * MixtureImpactVfx.BURST_FRAME_TIME
 				vfx._refresh()
+				_check(step == 1 or vfx._targets.is_empty(), "eclats devant une alerte : %s, image %d" % [id, step])
 				var painted: Dictionary = {}
 				_paint(vfx, sheet, body, enemy, painted)
 				worst = maxf(worst, float(painted.size()) / body.size())
 				_check(step == 1 or float(painted.size()) / body.size() <= MAX_COVER, "cible couverte a %d %% par l'impact : %s, image %d" % [100.0 * painted.size() / body.size(), id, step])
 			vfx.free()
 			enemy.free()
-	print("cible couverte au plus a %d %% par un impact" % (worst * 100.0))
+	alert.free()
+	print("%s couvert au plus a %d %% par un impact" % [path.get_file(), worst * 100.0])
 
 # Huit soins, huit figures : part commune des blocs peints, sans regarder la couleur.
 func _check_care_shapes() -> void:

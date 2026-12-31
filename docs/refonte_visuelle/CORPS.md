@@ -19,7 +19,7 @@ Planche : `captures/corps_ennemis.png` (face, profil, dos ; tailles réelles x2)
 | healer | oui | nettoyées (`attack_v3`) | non |
 | ranged_artillery | oui | nettoyées (`attack_v3`) | non |
 | ranged_turret | oui | nettoyées (`attack_v3`) | non |
-| shield | oui | nettoyées (`attack_v3`) ; bouclier tenu devant dans les huit directions (images 4 et 5 de dos refaites) | non |
+| shield | oui | nettoyées (`attack_v3`) ; bouclier tenu devant dans les huit directions (images 3 à 5 refaites au sud-ouest, à l'est et de dos) | non |
 | splitter | oui (particules dans la source) | rien | non |
 | boss, boss_02 | refaits | oui | `ATHANOR.md`, `CORNUE.md` |
 

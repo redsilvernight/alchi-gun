@@ -22,6 +22,7 @@ SHADES = {  # teintes d'effet
     "etoile": lambda r, g, b: (np.minimum(np.minimum(r, g), b) > 150) | (np.minimum(np.minimum(r, g), b) > 120) & (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b) < 20),
     "feu": lambda r, g, b: (r > 170) & (b < 90),
     "chair": lambda r, g, b: (r > 150) & (g > 110) & (r > b + 32),
+    "lame": lambda r, g, b: (r > 110) & ((r - g > 30) | (np.minimum(g, b) > 160)),
     "bleu": lambda r, g, b: b > r + 15,
 }
 
@@ -244,6 +245,9 @@ OPS = {
         ("south", 1): [("derriere", 3, CLUB, (9, 7))],
         ("south", 2): [("derriere", 3, CLUB, (5, 4))],
         ("south-east", 5): [("vide", (0, 0, 92, 92), "blanc")],
+        ("west", 5): [("vide", [(60, 32), (78, 32), (78, 38), (62, 45), (59, 43)]), ("vide", (17, 54, 32, 66))],
+        ("north", 4): [("vide", (16, 44, 26, 56))],
+        ("north", 5): [("vide", (18, 45, 36, 53)), ("vide", (36, 48, 39, 53)), ("teinte", (34, 43, 48, 54), "lame", 3)],
         ("east", 2): [("piece", 3, (33, 46, 47, 58)), ("vide", (18, 41, 27, 52)), ("teinte", (24, 30, 34, 50), "froid")],
         ("east", 3): [("vide", [(6, 20), (14, 22), (24, 37), (31, 45), (31, 51), (26, 50), (17, 41), (6, 29)])],
         ("east", 4): [("vide", (10, 12, 31, 30)), ("vide", [(31, 20), (50, 28), (50, 30), (44, 31), (36, 30), (31, 30)]), ("teinte", (55, 24, 66, 32), "froid")],
@@ -282,6 +286,8 @@ OPS = {
         ("north-east", 4): [("image", "north-west/4")],
         ("north-east", 5): [("image", "north-west/4")],
         ("west", 3): [("vide", (54, 37, 70, 43))],
+        **{("east", i): [("image", f"west/{i}")] for i in (3, 4, 5)},
+        **{("south-west", i): [("image", f"south-east/{i}")] for i in (3, 4, 5)},
     },
     "ranged_turret_v2": {
         ("south", 4): [("piece", 3, (22, 34, 62, 49))],

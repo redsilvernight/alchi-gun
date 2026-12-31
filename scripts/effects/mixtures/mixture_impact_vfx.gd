@@ -8,9 +8,8 @@ const PARTICLE_COUNT: int = 12
 const ACCENT_COUNT: int = 6
 const MUZZLE_COUNT: int = 7
 const LIFETIME: float = 0.85
-# Sous les creatures et les alertes : l'eclair entoure la cible sans la cacher.
+# Sous les creatures et les alertes : l'eclair et ses eclats ne cachent ni la cible ni un danger annonce.
 const BURST_LAYER: int = -2
-const CLEAR_RADIUS: float = 57.0
 const GRAVITY: float = 620.0
 
 class Particle:
@@ -129,11 +128,11 @@ func _draw_burst(step: int) -> void:
 	if step == 1:
 		add(&"star", 1, Vector2.ZERO)
 
-func _layer_at(at: Vector2) -> PixelSprites:
-	return _burst if _burst != null and at.length() < CLEAR_RADIUS else self
+func _shard_layer() -> PixelSprites:
+	return _burst if _burst != null else self
 
 func _put(sprite: StringName, frame: int, at: Vector2, opacity: float = 1.0) -> void:
-	_layer_at(at).add(sprite, frame, at, opacity)
+	_shard_layer().add(sprite, frame, at, opacity)
 
 func _draw_particle(particle: Particle, index: int) -> void:
 	var ratio: float = _age / particle.life
@@ -158,7 +157,7 @@ func _draw_particle(particle: Particle, index: int) -> void:
 			else:
 				var frame: int = signature.style.frame_at(_drawn_step + index * 3, 0)
 				if frame >= 0:
-					_layer_at(travel).add_standing(&"tongue_s", frame, travel)
+					_shard_layer().add_standing(&"tongue_s", frame, travel)
 		Ingredient.Motif.DANSANT:
 			var spiral: Vector2 = travel.rotated(ratio * 2.2)
 			_put(particle.sprite, _drawn_step + index, spiral - Vector2(0.0, ratio * 55.0), 2.0 - ratio * 1.6)

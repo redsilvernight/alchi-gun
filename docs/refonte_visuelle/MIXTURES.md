@@ -41,7 +41,7 @@ Tir, impact, zone et statut des huit familles sont branches dans les `.tres` ; l
 
 ## Connu
 - Un tir touche deux fois un ennemi (`CollisionArea` et `Hurtbox`), comme sur main : degats, impact et zone sont doubles. Corriger changerait l'equilibrage.
-- L'eclair d'impact passe sous les creatures (`BURST_LAYER`) ; une seule image d'etoile, 0,055 s, passe devant la cible.
+- L'eclair d'impact et tous ses eclats passent sous les creatures et sous les alertes (`BURST_LAYER`) ; une seule image d'etoile, 0,055 s, passe devant la cible.
 - Egalite de types : le premier type verse domine.
 - L'ancien effet `scripts/effects/area_effect_vfx.gd` (z 0) n'est plus joue : les huit familles ont leur planche et la flaque explosive utilise l'effet Explosif. Il reste comme repli d'un style sans planche ; suppression a valider.
 - Contre un ennemi, la bille consomme ses ricochets en quelques images (double contact, regle identique sur main, laissee telle quelle) : le rebond se voit surtout contre les murs.
