@@ -194,7 +194,7 @@ func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 		_draw_at(_signature.body if size == 1 else &"particle_3", step + tongue.phase, foot - Vector2(0.0, 24.0 + _hop(tongue, orbit_age)), foot.y)
 		return
 	var own_step: int = step if style.motion == MixtureFamilyStyle.Motion.RISE else int((_age - tongue.delay) / PixelSprites.STEP)
-	foot = foot.rotated(style.cycle_at(own_step, tongue.phase) * MixtureFamilyStyle.RELOCATION_ANGLE)
+	foot = style.foot_at(foot, own_step, tongue.phase)
 	var frame: int = style.frame_at(own_step, tongue.phase)
 	if fade > 0.0 and style.motion != MixtureFamilyStyle.Motion.RISE:
 		frame = style.closing_frame(fade)
@@ -219,7 +219,7 @@ func _draw_embers() -> void:
 		var turn: int = int(local_time / cycle)
 		var foot: Vector2 = Vector2.from_angle(i * 2.4 + turn * 1.7) * _radius * (0.25 + 0.6 * fmod(i * 0.37 + turn * 0.23, 1.0))
 		var motif: int = _signature.motif_at(i)
-		var at: Vector2 = foot + _signature.style.drift(ratio, i)
+		var at: Vector2 = foot + _signature.style.drift(ratio, i, foot)
 		if motif == Ingredient.Motif.MASSIF:
 			at = foot + Vector2((i % 3 - 1) * 26.0 * ratio, -sin(ratio * PI) * 48.0)
 		elif motif == Ingredient.Motif.COULANT:

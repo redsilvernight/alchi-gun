@@ -90,13 +90,17 @@ func _refresh() -> void:
 	clear()
 	if _shock != null:
 		var ratio: float = clampf((_age + BURST_FRAME_TIME) / SHOCK_TIME, 0.0, 1.0)
-		_shock.update(_age, 1.0 - pow(1.0 - ratio, 2.0), clampf(2.0 - _age / SHOCK_TIME, 0.0, 1.0))
+		var reach: float = 1.0 - pow(1.0 - ratio, 2.0)
+		_shock.update(_age, 1.1 - reach if _pulls_in() else reach, clampf(2.0 - _age / SHOCK_TIME, 0.0, 1.0))
 	if _burst_visible:
 		_draw_burst(step)
 	for i in _particles.size() if step > 0 or not _burst_visible else 0:
 		_draw_particle(_particles[i], i)
 	if _is_muzzle and step < 4:
 		add(&"star", step, Vector2.ZERO)
+
+func _pulls_in() -> bool:
+	return signature.is_styled() and signature.style.motion == MixtureFamilyStyle.Motion.SPIRAL
 
 func _draw_burst(step: int) -> void:
 	match signature.main_motif():
@@ -119,7 +123,11 @@ func _draw_particle(particle: Particle, index: int) -> void:
 	if ratio >= 1.0:
 		return
 	var travel: Vector2 = particle.velocity * particle.life * (1.0 - pow(1.0 - ratio, 2.0)) * 0.7
-	var height: float = maxf(particle.lift * _age - GRAVITY * 0.5 * _age * _age, 0.0)
+	var weight: float = signature.style.weight() if signature.is_styled() else 1.0
+	var height: float = maxf(particle.lift * _age - GRAVITY * weight * 0.5 * _age * _age, 0.0)
+	if _pulls_in() and not _is_muzzle:
+		add(particle.sprite, int(ratio * 4.0), (particle.velocity * particle.life).rotated(ratio * 2.2) * (1.0 - ratio * ratio))
+		return
 	if not signature.is_styled():
 		add_accent(travel - Vector2(0.0, height), 2.0 - ratio * 2.0)
 		return
@@ -128,7 +136,7 @@ func _draw_particle(particle: Particle, index: int) -> void:
 		return
 	match particle.motif:
 		Ingredient.Motif.COULANT:
-			if height > 0.0 or ratio < 0.3:
+			if (height > 0.0 and weight > 0.0) or ratio < 0.3:
 				add(particle.sprite, int(ratio * 3.0), travel - Vector2(0.0, height))
 			else:
 				var frame: int = signature.style.frame_at(_drawn_step + index * 3, 0)

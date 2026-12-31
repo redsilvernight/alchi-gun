@@ -17,11 +17,11 @@ func apply(target: Node, source_position: Vector2, _shooter_id: int = 0) -> void
 		if enemy.global_position.distance_to(source_position) <= radius:
 			enemy.apply_pull(source_position, pull_strength, duration)
 
-func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
+func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null, shooter: Node = null) -> void:
 	if tree == null or tree.current_scene == null:
 		return
 	if get_signature().is_styled():
-		super(tree, source_position, target)
+		super(tree, source_position, target, shooter)
 		return
 	var vfx: Node2D = (load(AREA_VFX_SCENE) as PackedScene).instantiate()
 	tree.current_scene.add_child(vfx)

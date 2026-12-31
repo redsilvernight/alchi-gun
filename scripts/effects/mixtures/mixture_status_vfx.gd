@@ -5,8 +5,10 @@ const FADE_TIME: float = 0.45
 const WIDE_BODY: float = 60.0
 const DEFAULT_BODY: Vector2 = Vector2(48.0, 96.0)
 const EDGE_GAP: float = 13.0
-const SOLID_GAP: float = 6.0
-const WISP_GAP: float = 27.0
+const SOLID_GAP: float = 9.0
+const WISP_GAP: float = 33.0
+const HALO_RADIUS: float = 81.0
+const HALO_TIME: float = 0.6
 
 var _target: Node2D
 var _body: Vector2 = DEFAULT_BODY
@@ -14,6 +16,7 @@ var _remaining: float = 0.0
 var _age: float = 0.0
 var _drawn_step: int = -1
 var _loop: AudioStreamPlayer2D
+var _halo: MixtureGround
 
 static func attach(target: Node, p_signature: MixtureSignature, duration: float) -> void:
 	if duration <= 0.0 or not (target is Node2D) or not target.has_method("take_damage"):
@@ -28,6 +31,7 @@ static func attach(target: Node, p_signature: MixtureSignature, duration: float)
 		target.add_child(status)
 	if status.signature != p_signature:
 		status.setup(p_signature)
+		status._add_halo()
 	status._remaining = maxf(status._remaining, duration)
 	status._start_loop()
 
@@ -39,6 +43,16 @@ func _stop_loop() -> void:
 	if _loop != null:
 		_loop.queue_free()
 		_loop = null
+
+# Anneau au sol qui se referme sur la cible soignee, sous son corps.
+func _add_halo() -> void:
+	if _halo != null or not signature.is_styled() or signature.style.motion != MixtureFamilyStyle.Motion.BLOOM:
+		return
+	_halo = MixtureGround.new()
+	_halo.setup(signature, HALO_RADIUS, true)
+	_halo.z_index = MixtureGround.LAYER
+	_halo.position.y = _body.y * 0.3
+	add_child(_halo)
 
 func _measure_body() -> void:
 	scale = Vector2.ONE / _target.global_scale
@@ -59,6 +73,10 @@ func _process(delta: float) -> void:
 		return
 	_drawn_step = step
 	clear()
+	if _halo != null:
+		var closing: float = fmod(_age, HALO_TIME) / HALO_TIME
+		_halo.visible = not _is_fading()
+		_halo.update(_age, 1.0 - 0.62 * closing, 1.0 - closing * closing * 0.7)
 	if not signature.is_styled():
 		_draw_accents()
 		return
@@ -135,6 +153,6 @@ func _draw_loose_particles() -> void:
 		var at := Vector2((i - 1) * (_body.x * 0.5 + EDGE_GAP), _body.y * (0.2 - 0.6 * height))
 		if i == 1:
 			at.y = -_body.y * 0.5 - EDGE_GAP - 40.0 * height
-		elif signature.main_motif() == Ingredient.Motif.COULANT:
+		elif signature.main_motif() == Ingredient.Motif.COULANT and signature.style.weight() > 0.0:
 			at.y = _body.y * (-0.3 + 0.8 * ratio * ratio)
 		add(signature.particle_at(i), 1 + int(ratio * 3.0), at)

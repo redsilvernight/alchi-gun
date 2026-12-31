@@ -12,7 +12,7 @@ const PATHS: Array[String] = [
 	"res://resources/vfx/attraction.tres",
 ]
 
-enum Motion { RISE, FREEZE, OOZE, JUMP, BLAST }
+enum Motion { RISE, FREEZE, OOZE, JUMP, BLAST, BLOOM, BOUNCE, SPIRAL }
 
 # Vie d'une forme dressee, en images de la planche par pas de 1/16 s (-1 : absente). Sans ligne : boucle continue.
 const TIMELINES: Dictionary[Motion, Array] = {
@@ -20,13 +20,21 @@ const TIMELINES: Dictionary[Motion, Array] = {
 	Motion.OOZE: [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 6, 6, 7, 7, 7, -1, -1],
 	Motion.JUMP: [0, 1, 1, 0, 1, 1, -1],
 	Motion.BLAST: [0, 1, 0, 1, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, -1, -1, -1],
+	Motion.BLOOM: [0, 1, 2, 3, 3, 4, 4, 5, 5, 4, 4, 6, 7, 7],
+	Motion.BOUNCE: [0, 1, 2, 3, 4, 5, 5, 6, 7],
+	Motion.SPIRAL: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 7, -1],
 }
 const FRAME_COUNT: int = 8
 const CLOSING_FRAME: int = 6
 const RELOCATION_ANGLE: float = 2.4
-const TIME_SCALES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.7, Motion.OOZE: 0.5, Motion.JUMP: 1.0, Motion.BLAST: 1.0}
-const DENSITIES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.45, Motion.OOZE: 0.6, Motion.JUMP: 0.35, Motion.BLAST: 0.5}
+const TIME_SCALES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.7, Motion.OOZE: 0.5, Motion.JUMP: 1.0, Motion.BLAST: 1.0, Motion.BLOOM: 0.8, Motion.BOUNCE: 1.0, Motion.SPIRAL: 1.0}
+const DENSITIES: Dictionary[Motion, float] = {Motion.RISE: 1.0, Motion.FREEZE: 0.45, Motion.OOZE: 0.6, Motion.JUMP: 0.35, Motion.BLAST: 0.5, Motion.BLOOM: 0.5, Motion.BOUNCE: 0.5, Motion.SPIRAL: 0.6}
+# Part de la gravite subie par les particules lancees ; negative, elles s'envolent. Sans ligne : 1.
+const WEIGHTS: Dictionary[Motion, float] = {Motion.BLOOM: -0.35, Motion.SPIRAL: 0.0}
 const JUMP_RATE: float = 7.0
+const SQUASH_TIME: float = 0.09
+const STRETCH_TIME: float = 0.24
+enum Pose { ROUND, SQUASHED, STRETCHED, LONG }
 
 @export var palette: PackedColorArray
 @export var sheet: Texture2D
@@ -60,9 +68,36 @@ func closing_frame(fade: float) -> int:
 func paced(age: float) -> float:
 	return floorf(age * JUMP_RATE) / JUMP_RATE if motion == Motion.JUMP else age * TIME_SCALES[motion]
 
+func weight() -> float:
+	return WEIGHTS.get(motion, 1.0)
+
+# Pied d'une forme dressee : elle change de place a chaque cycle, ou glisse vers le centre si la famille aspire.
+func foot_at(foot: Vector2, step: int, phase: int) -> Vector2:
+	var turned: Vector2 = foot.rotated(cycle_at(step, phase) * RELOCATION_ANGLE)
+	if motion != Motion.SPIRAL:
+		return turned
+	var ratio: float = float(posmod(step, TIMELINES[motion].size() + phase)) / (TIMELINES[motion].size() + phase)
+	return turned.rotated(ratio * 1.2) * (1.0 - 0.6 * ratio)
+
+# Image du projectile ; une bille elastique s'ecrase puis s'etire apres chaque ricochet.
+func body_frame(step: int, since_bounce: float) -> int:
+	if motion != Motion.BOUNCE:
+		return step
+	if since_bounce < SQUASH_TIME:
+		return Pose.SQUASHED
+	if since_bounce < STRETCH_TIME:
+		return Pose.STRETCHED
+	return Pose.LONG if step / 2 % 2 == 0 else Pose.ROUND
+
 # Trajet d'une particule libre au-dessus de son point de depart.
-func drift(ratio: float, index: int) -> Vector2:
+func drift(ratio: float, index: int, foot: Vector2) -> Vector2:
 	match motion:
+		Motion.BLOOM:
+			return Vector2(sin(ratio * TAU + index) * 14.0, -12.0 - ratio * 84.0)
+		Motion.BOUNCE:
+			return Vector2(0.0, -absf(cos(ratio * TAU)) * 54.0 * (1.0 - ratio))
+		Motion.SPIRAL:
+			return foot.rotated(ratio * 2.6) * (1.0 - ratio * ratio) - foot - Vector2(0.0, 9.0)
 		Motion.FREEZE:
 			return Vector2(sin(ratio * TAU + index) * 10.0, -78.0 + ratio * 66.0)
 		Motion.OOZE:
@@ -84,6 +119,10 @@ func trail(ratio: float, index: int) -> Vector2:
 			return Vector2(0.0, ratio * ratio * 36.0)
 		Motion.JUMP:
 			return Vector2(sin(index * 12.9), sin(index * 7.3)) * 12.0
+		Motion.BOUNCE:
+			return Vector2.ZERO
+		Motion.SPIRAL:
+			return Vector2.from_angle(index * 2.4 + ratio * 4.0) * 18.0 * (1.0 - ratio)
 		_:
 			return Vector2(0.0, ratio * -12.0)
 

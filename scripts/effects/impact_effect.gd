@@ -6,7 +6,7 @@ var ingredients: PackedStringArray = []
 func apply(_target: Node, _source_position: Vector2, _shooter_id: int = 0) -> void:
 	pass
 
-func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null) -> void:
+func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null, shooter: Node = null) -> void:
 	var signature: MixtureSignature = get_signature()
 	if tree == null or tree.current_scene == null or not signature.is_styled():
 		return
@@ -19,7 +19,11 @@ func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null
 	if radius > 0.0:
 		MixtureZoneVfx.play_zone(tree.current_scene, source_position, signature, radius, duration, get("damage") if "damage" in self else 0.0)
 	else:
-		MixtureStatusVfx.attach(target, signature, duration)
+		MixtureStatusVfx.attach(get_status_target(target, shooter), signature, duration)
+
+# Qui porte le statut : la cible touchee, sauf pour un effet qui profite au tireur.
+func get_status_target(target: Node, _shooter: Node) -> Node:
+	return target
 
 func get_radius() -> float:
 	return get("radius") if "radius" in self else 0.0
