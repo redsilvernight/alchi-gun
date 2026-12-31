@@ -1,53 +1,76 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/boss_02.gd" id="1"]
-[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/boss_02.tres" id="2"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/cornue.tres" id="2"]
+[ext_resource type="SpriteFrames" path="res://resources/sprite_frames/cornue_liquide.tres" id="3"]
+[ext_resource type="Material" path="res://assets/enemies/cornue/cornue_liquide.tres" id="4"]
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vitriol"]
-radius = 90.00001
-height = 268.88892
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_vys4v"]
+radius = 84.0
+height = 230.0
 
-[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_legs_vitriol"]
-radius = 22
-height = 50.6
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_legs_CapsuleShape2D_vys4v"]
+radius = 42.0
+height = 170.0
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_1"]
 properties/0/path = NodePath(".:position")
 properties/0/spawn = true
 properties/0/replication_mode = 1
-properties/1/path = NodePath("Sprite2D:animation")
+properties/1/path = NodePath(".:facing")
 properties/1/spawn = true
 properties/1/replication_mode = 1
+properties/2/path = NodePath(".:moving")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:phase")
+properties/3/spawn = true
+properties/3/replication_mode = 0
+properties/4/path = NodePath(".:action")
+properties/4/spawn = true
+properties/4/replication_mode = 0
+properties/5/path = NodePath(".:_action_time")
+properties/5/spawn = true
+properties/5/replication_mode = 0
+properties/6/path = NodePath(".:_action_duration")
+properties/6/spawn = true
+properties/6/replication_mode = 0
 
 [node name="Boss02" type="CharacterBody2D"]
-scale = Vector2(0.85, 0.85)
 collision_layer = 2
 collision_mask = 93
 script = ExtResource("1")
 currency_reward = 150
 ambient_sfx_key = "cry_boss"
+display_name = "La Cornue"
+boss_max_lifepoint = 95.0
+speed = 150.0
+preferred_range = 340.0
+retreat_range = 220.0
+shadow_radius = 100.0
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
-scale = Vector2(5, 5)
+position = Vector2(0, -125)
+scale = Vector2(2.6, 2.6)
 sprite_frames = ExtResource("2")
-animation = &"idle-south"
+animation = &"intro-south"
+metadata/_edit_lock_ = true
+
+[node name="Liquide" type="AnimatedSprite2D" parent="Sprite2D"]
+light_mask = 2
+texture_filter = 1
+material = ExtResource("4")
+sprite_frames = ExtResource("3")
+animation = &"intro-south"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(2.2222, -2.2222)
-shape = SubResource("CapsuleShape2D_legs_vitriol")
-
-[node name="CollisionArea" type="Area2D" parent="."]
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="CollisionArea"]
-position = Vector2(2.2222223, -2.2222223)
-shape = SubResource("CapsuleShape2D_vitriol")
+position = Vector2(0, 34)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_legs_CapsuleShape2D_vys4v")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_1")
-
-[connection signal="area_entered" from="CollisionArea" to="." method="_on_collision_area_area_entered"]
 
 [node name="Hurtbox" type="Area2D" parent="."]
 collision_layer = 128
@@ -55,5 +78,5 @@ collision_mask = 0
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
-position = Vector2(2.2222, -2.2222)
-shape = SubResource("CapsuleShape2D_vitriol")
+position = Vector2(0, -52)
+shape = SubResource("CapsuleShape2D_vys4v")

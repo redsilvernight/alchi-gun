@@ -29,9 +29,13 @@
 - 2026-12-31, Soin, Rebond et Attraction terminent les huit familles. Le soin s'affiche sur le tireur, seul soigné, et non sur l'ennemi touché. Corps dégagés au bord des zones pour toutes les familles, héros compris. Review à faire.
 - 2026-12-31, 8 familles et 52 signatures acceptées par le reviewer (`5fc074a`), planche `captures/mixtures_toutes.png`.
 - 2026-12-31, boss : une seule touche par tir, vie des deux boss ajustée pour retrouver la durée de combat d'origine (en cours). Réversible : remonter `max_lifepoint`.
+- 2026-12-31, La Cornue et L'Athanor corrigés, acceptés par le reviewer (`7b6daf3`) et fusionnés. Vies 95 et 67, une touche par tir. Écarts de durée : -15 % (Athanor, Coulée de Lave) et +16 % (Cornue, étage 1).
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
 - « Centre Ardente » (`cendre_ardente.tres`) : faute probable pour « Cendre Ardente ».
 - `area_effect_vfx.gd`, `assets/enemies/boss_02_v2/`, `boss_02.tres`, `enemy_projectile_boss.tscn`, `enemy_state_boss_melee.gd` : inutilisés, suppression à autoriser.
 - Réseau, hypothèse non prouvée : un objet créé avant que le client ait chargé `game.tscn` pourrait n'être jamais reçu (`network_manager.gd`, erreur `recv_nodes` vue une fois). À étudier.
+- 2026-12-31, boss : une balle touche une fois et non deux ; vie ramenée à 67 (L'Athanor, 180 sur `main`) et 95 (La Cornue, 220) pour garder la durée d'origine. Tableaux dans `ATHANOR.md` et `CORNUE.md`. Double impact des ennemis ordinaires inchangé.
+- 2026-12-31, héros caché derrière un boss : silhouette claire par-dessus le corps, sur chaque écran (`boss_base.gd`).
+- Durée des boss en alternant tir et mixture : +8 à +43 % selon l'auteur, -2 à +13 % selon le reviewer (invulnérabilités de phase). À juger en jouant.

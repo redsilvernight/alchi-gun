@@ -36,7 +36,10 @@ static func current_texture(sprite: AnimatedSprite2D) -> Texture2D:
 static func used_rect(texture: Texture2D) -> Rect2:
 	if not _used_rects.has(texture):
 		var image := texture.get_image()
-		_used_rects[texture] = Rect2(image.get_used_rect()) if image != null else Rect2(Vector2.ZERO, texture.get_size())
+		var used := Rect2(image.get_used_rect()) if image != null else Rect2(Vector2.ZERO, texture.get_size())
+		if image != null and texture is AtlasTexture:
+			used.position += texture.margin.position
+		_used_rects[texture] = used
 	return _used_rects[texture]
 
 func set_tint(color: Color) -> void:

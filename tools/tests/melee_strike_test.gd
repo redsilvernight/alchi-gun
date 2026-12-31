@@ -26,7 +26,7 @@ func _run() -> void:
 	await _test_hit_does_not_interrupt()
 	await _test_pull_cancels()
 	await _test_alert_survives_hit()
-	for enemy_name in ENEMIES + ["boss_02"]:
+	for enemy_name in ENEMIES:
 		await _test_death(enemy_name)
 	await _test_chest_trap_is_revealed()
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))

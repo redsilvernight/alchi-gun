@@ -41,7 +41,7 @@ script = ExtResource("1")
 currency_reward = 120
 ambient_sfx_key = "cry_boss"
 display_name = "L'Athanor"
-boss_max_lifepoint = 200.0
+boss_max_lifepoint = 67.0
 speed = 110.0
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="." unique_id=788233991]

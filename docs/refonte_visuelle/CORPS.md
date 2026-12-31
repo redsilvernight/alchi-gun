@@ -21,8 +21,8 @@ Planche : `captures/corps_ennemis.png` (face, profil, dos ; tailles réelles x2)
 | ranged_turret | oui | nettoyées (`attack_v3`) | non |
 | shield | oui | nettoyées (`attack_v3`) ; bouclier absent au nord-ouest image 4, passé dans le dos au nord-est 4 et 5 | non |
 | splitter | oui (particules dans la source) | rien | non |
-| boss, boss_02 | non | mains et fiole seulement en attaque | avec la refonte des boss |
+| boss, boss_02 | refaits | oui | `ATHANOR.md`, `CORNUE.md` |
 
-À refaire : les 2 boss. Effets d’attaque retirés : `captures/attaques_nettoyees.png`. Planches de marche : `captures/marche_<ennemi>.png`.
+Effets d’attaque retirés : `captures/attaques_nettoyees.png`. Planches de marche : `captures/marche_<ennemi>.png`.
 
 Glissement : la cadence est calée sur le profil ; de face, de dos et en diagonale le pas est plus court, un léger glissement reste.

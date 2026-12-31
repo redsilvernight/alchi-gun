@@ -10,10 +10,11 @@ const SMOKE: Array[Color] = [Color(0.5, 0.44, 0.44), Color(0.36, 0.31, 0.33), Co
 const BRICK := Color(0.45, 0.22, 0.17)
 const TRAIL := Color(1.0, 0.5, 0.18)
 const EMBER_ARC_HEIGHT := 190.0
+const FIRE: Array[Color] = [WHITE_HOT, GOLD, ORANGE, EMBER, SOOT]
 
-static func embers(parent: Node, at: Vector2, direction: Vector2, count: int, speed: float, spread: float) -> void:
-	MeleeStrikeVfx.burst(parent, at, direction, GOLD, ceili(count * 0.5), speed, spread)
-	MeleeStrikeVfx.burst(parent, at, direction, ORANGE, floori(count * 0.5), speed * 0.75, spread)
+static func embers(parent: Node, at: Vector2, direction: Vector2, count: int, speed: float, spread: float, colors := FIRE) -> void:
+	MeleeStrikeVfx.burst(parent, at, direction, colors[1], ceili(count * 0.5), speed, spread)
+	MeleeStrikeVfx.burst(parent, at, direction, colors[2], floori(count * 0.5), speed * 0.75, spread)
 
 static func bricks(parent: Node, at: Vector2) -> void:
 	MeleeStrikeVfx.burst(parent, at, Vector2.UP, BRICK, 14, 340.0, 80.0)
@@ -21,16 +22,16 @@ static func bricks(parent: Node, at: Vector2) -> void:
 static func smoke(parent: Node, at: Vector2, size: float) -> void:
 	PixelEffect.spawn(parent, at, 0.9, PixelEffect.ABOVE, _paint_smoke.bind(size, randf() * TAU))
 
-static func roar(parent: Node, at: Vector2) -> void:
-	PixelEffect.spawn(parent, at, 0.5, PixelEffect.ABOVE, _paint_roar)
+static func roar(parent: Node, at: Vector2, colors := FIRE) -> void:
+	PixelEffect.spawn(parent, at, 0.5, PixelEffect.ABOVE, _paint_roar.bind(colors))
 
-static func ember_arc(parent: Node, from: Vector2, to: Vector2, delay: float, duration: float, behind: bool) -> PixelEffect:
-	return PixelEffect.spawn(parent, to, duration, 0 if behind else PixelEffect.ABOVE, _paint_ember.bind(from - to, delay / duration))
+static func ember_arc(parent: Node, from: Vector2, to: Vector2, delay: float, duration: float, behind: bool, colors := FIRE) -> PixelEffect:
+	return PixelEffect.spawn(parent, to, duration, 0 if behind else PixelEffect.ABOVE, _paint_ember.bind(from - to, delay / duration, colors))
 
-static func splash(parent: Node, at: Vector2, radius: float) -> void:
-	PixelEffect.spawn(parent, at, 0.45, PixelEffect.ABOVE, _paint_splash.bind(radius))
-	PixelEffect.spawn(parent, at, 0.9, PixelEffect.BELOW, _paint_scorch.bind(radius))
-	embers(parent, at, Vector2.UP, 8, 240.0, 60.0)
+static func splash(parent: Node, at: Vector2, radius: float, colors := FIRE) -> void:
+	PixelEffect.spawn(parent, at, 0.45, PixelEffect.ABOVE, _paint_splash.bind(radius, colors))
+	PixelEffect.spawn(parent, at, 0.9, PixelEffect.BELOW, _paint_scorch.bind(radius, colors))
+	embers(parent, at, Vector2.UP, 8, 240.0, 60.0, colors)
 
 static func blast(parent: Node, at: Vector2, radius: float) -> void:
 	PixelEffect.spawn(parent, at, 0.55, PixelEffect.ABOVE, _paint_blast.bind(radius))
@@ -47,7 +48,7 @@ static func _paint_smoke(effect: PixelEffect, progress: float, size: float, seed
 		_disc(effect, center + Vector2(0.0, 5.0), radius, SMOKE[2])
 		_disc(effect, center, radius * 0.8, SMOKE[mini(int(progress * 3.0), 2)])
 
-static func _paint_roar(effect: PixelEffect, progress: float) -> void:
+static func _paint_roar(effect: PixelEffect, progress: float, colors: Array[Color]) -> void:
 	for wave in 3:
 		var age := progress * 1.5 - wave * 0.22
 		if age <= 0.0 or age >= 1.0:
@@ -56,43 +57,43 @@ static func _paint_roar(effect: PixelEffect, progress: float) -> void:
 		for i in 64:
 			if (i / 4 + wave) % 2 == 0:
 				var point := Vector2.from_angle(TAU * i / 64.0) * radius
-				effect.dot(point, 3 if age < 0.5 else 2, WHITE_HOT if age < 0.35 else (GOLD if age < 0.7 else ORANGE))
+				effect.dot(point, 3 if age < 0.5 else 2, colors[0] if age < 0.35 else (colors[1] if age < 0.7 else colors[2]))
 
-static func _paint_ember(effect: PixelEffect, progress: float, start: Vector2, delay: float) -> void:
+static func _paint_ember(effect: PixelEffect, progress: float, start: Vector2, delay: float, colors: Array[Color]) -> void:
 	var flight := (progress - delay) / (1.0 - delay)
 	if flight <= 0.0:
 		return
-	effect.dot(start.lerp(Vector2.ZERO, flight) * Vector2(1.0, 1.0) - Vector2.ONE * 6.0, 4, Color(SOOT, 0.35 * flight))
+	effect.dot(start.lerp(Vector2.ZERO, flight) * Vector2(1.0, 1.0) - Vector2.ONE * 6.0, 4, Color(colors[4], 0.35 * flight))
 	for ghost in range(7, -1, -1):
 		var moment := flight - ghost * 0.035
 		if moment <= 0.0:
 			continue
 		var point := start.lerp(Vector2.ZERO, moment) + Vector2.UP * sin(moment * PI) * EMBER_ARC_HEIGHT
 		if ghost == 0:
-			_disc(effect, point, 17.0, SOOT)
-			_disc(effect, point, 14.0, ORANGE)
-			_disc(effect, point + Vector2(-2.0, -2.0), 8.0, WHITE_HOT)
+			_disc(effect, point, 17.0, colors[4])
+			_disc(effect, point, 14.0, colors[2])
+			_disc(effect, point + Vector2(-2.0, -2.0), 8.0, colors[0])
 		else:
-			_disc(effect, point, 13.0 - ghost * 1.5, [GOLD, ORANGE, EMBER][mini(ghost / 3, 2)])
+			_disc(effect, point, 13.0 - ghost * 1.5, colors[1 + mini(ghost / 3, 2)])
 
-static func _paint_splash(effect: PixelEffect, progress: float, radius: float) -> void:
+static func _paint_splash(effect: PixelEffect, progress: float, radius: float, colors: Array[Color]) -> void:
 	if progress < 0.3:
-		_disc(effect, Vector2(0.0, -10.0), radius * (0.75 - progress), GOLD, 0.7)
-		_disc(effect, Vector2(0.0, -10.0), radius * (0.5 - progress), WHITE_HOT, 0.7)
+		_disc(effect, Vector2(0.0, -10.0), radius * (0.75 - progress), colors[1], 0.7)
+		_disc(effect, Vector2(0.0, -10.0), radius * (0.5 - progress), colors[0], 0.7)
 	var spread := radius * (1.0 - pow(1.0 - progress, 2.0))
 	for i in 22:
 		var side := Vector2.from_angle(TAU * i / 22.0)
 		var height := (34.0 + 26.0 * absf(sin(i * 2.3))) * sin(progress * PI)
 		var foot := side * spread * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO)
 		var size := 1 + int((1.0 - progress) * 4.0)
-		effect.dot(foot - Vector2(0.0, height * 0.5), size, EMBER)
-		effect.dot(foot - Vector2(0.0, height), size, GOLD if progress < 0.45 else ORANGE)
+		effect.dot(foot - Vector2(0.0, height * 0.5), size, colors[3])
+		effect.dot(foot - Vector2(0.0, height), size, colors[1] if progress < 0.45 else colors[2])
 
-static func _paint_scorch(effect: PixelEffect, progress: float, radius: float) -> void:
+static func _paint_scorch(effect: PixelEffect, progress: float, radius: float, colors: Array[Color]) -> void:
 	for i in 70:
 		var point := Vector2.from_angle(i * 2.4) * radius * 0.8 * sqrt(i / 70.0) * Vector2(1.0, MeleeStrikeVfx.GROUND_RATIO)
 		if absf(sin(i * 12.9)) > progress:
-			effect.dot(point, 3, SOOT if progress > 0.35 or i % 3 > 0 else ORANGE)
+			effect.dot(point, 3, colors[4] if progress > 0.35 or i % 3 > 0 else colors[2])
 
 static func _paint_blast(effect: PixelEffect, progress: float, radius: float) -> void:
 	if progress < 0.45:

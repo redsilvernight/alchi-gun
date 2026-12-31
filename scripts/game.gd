@@ -505,8 +505,6 @@ func _pool_index_for_floor(floor_level: int) -> int:
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
 		player_spawner.spawn(peer_id)
-		if is_instance_valid(current_boss):
-			current_boss._update_health.rpc_id(peer_id, current_boss.max_lifepoint, current_boss.lifepoint)
 
 func _hud_instance(hud: Node) -> void:
 	HUD.add_child(hud)
