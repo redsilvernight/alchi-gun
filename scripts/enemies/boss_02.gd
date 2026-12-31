@@ -26,6 +26,8 @@ const BURST_RELEASE_TIME := 0.07
 const REGROUP_DURATION := 0.67
 const GHOST_INTERVAL := 0.05
 const LANE_ROOM_MARGIN := 64.0
+const WALK_MARGIN := 190.0
+const WALK_TOP_MARGIN := 170.0
 
 @export_group("Arrosage")
 @export var spray_damage := 10.0
@@ -215,12 +217,20 @@ func _walk_to_target() -> void:
 		var drift := toward.orthogonal() * _strafe_side
 		if distance < retreat_range:
 			drift -= toward
+		var inside := _inside_walk_area(global_position)
+		if inside != global_position:
+			drift += global_position.direction_to(inside) * 2.0
 		move(drift.normalized(), speed)
 		if is_on_wall() and not _has_turned:
 			_has_turned = true
 			_strafe_side = -_strafe_side
 	if phase >= 2:
 		_leak()
+
+# Marge haute plus grande : le col est haut et sortirait de l'ecran contre le mur nord.
+func _inside_walk_area(point: Vector2) -> Vector2:
+	var area := _room_area(WALK_MARGIN).grow_side(SIDE_TOP, -WALK_TOP_MARGIN)
+	return point.clamp(area.position, area.end)
 
 func _leak() -> void:
 	var at := ground_position()
@@ -372,7 +382,8 @@ func _burst_tick() -> void:
 func _break_open() -> void:
 	CornueVfx.rupture(get_parent(), global_position + BELLY, 9 if phase == 2 else 18)
 	if phase == 3:
-		CornueVfx.splash(get_parent(), ground_position(), 190.0)
+		for side: Vector2 in [Vector2(-120, 10), Vector2(120, 10), Vector2(-50, 45), Vector2(60, 40)]:
+			CornueVfx.splash(get_parent(), ground_position() + side, 60.0)
 	_shake(11.0 if phase == 2 else 15.0, 0.45)
 	HitStop.trigger_for_damage(1.0, 1.0)
 
@@ -383,7 +394,8 @@ func _on_death_tick() -> void:
 		_shake(5.0, 0.15)
 	if _passed(COLLAPSE_TIME):
 		MeleeStrikeVfx.ground_slam(get_parent(), ground_position(), 140.0)
-		CornueVfx.splash(get_parent(), ground_position(), 170.0)
+		for side: Vector2 in [Vector2(-130, 0), Vector2(130, 0), Vector2(0, 40)]:
+			CornueVfx.splash(get_parent(), ground_position() + side, 70.0)
 		MeleeStrikeVfx.dust(get_parent(), ground_position())
 		_shake(10.0, 0.3)
 

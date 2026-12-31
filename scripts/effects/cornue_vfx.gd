@@ -5,8 +5,8 @@ const ACID: Array[Color] = [Color(0.86, 0.97, 0.6), Color(0.66, 0.84, 0.35), Col
 const GLASS: Array[Color] = [Color(0.86, 0.93, 0.91), Color(0.6, 0.7, 0.72), Color(0.36, 0.46, 0.53)]
 const GLASS_OUTLINE := Color(0.08, 0.1, 0.13)
 const TRAIL := Color(0.3, 0.56, 0.25)
-const JET_STEPS := 34
-const SHARD_LENGTH := 46.0
+const JET_STEPS := 64
+const SHARD_LENGTH := 60.0
 
 static func acid(parent: Node, at: Vector2, direction: Vector2, count: int, speed: float, spread: float) -> void:
 	AthanorVfx.embers(parent, at, direction, count, speed, spread, ACID)
@@ -48,7 +48,7 @@ static func _paint_jet(effect: PixelEffect, progress: float, reach: float, aim: 
 				var point := beak.bezier_interpolate(beak.lerp(control, 0.667), landing.lerp(control, 0.667), landing, along)
 				var wobble := sin(along * 16.0 - clock * 0.9 + stream * 2.0)
 				point.y += wobble * 5.0 * along
-				var size := maxi(1, roundi((6.0 - stream) * (1.0 - along * 0.35) + wobble)) - layer * 2
+				var size := maxi(1, roundi((8.0 - stream) * (1.0 - along * 0.35) + wobble)) - layer * 2
 				if size > 0:
 					effect.dot(point - Vector2.ONE * PixelEffect.BLOCK * size * 0.5, size, [ACID[4], ACID[2], ACID[1]][layer])
 		for i in 7:
