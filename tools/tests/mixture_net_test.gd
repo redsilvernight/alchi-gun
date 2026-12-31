@@ -4,6 +4,7 @@ extends Node
 
 const PORT: int = 47829
 const TIMEOUT: float = 75.0
+const GOODBYE_TIMEOUT: float = 15.0
 const SHOTS_PER_MIXTURE: int = 4
 const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"]]
 const RECIPE: Array[String] = ["res://resources/Ingredients/braise.tres"]
@@ -84,7 +85,13 @@ func _host() -> void:
 		_failures.append("recette imposee par un client")
 		print("HOTE ECHEC : recette imposee par un client")
 	_announce_result.rpc(_enemy.lifepoint, _seen)
-	await get_tree().create_timer(1.0).timeout
+	# Chaque client part apres son verdict : partir avant lui detruirait les noeuds qu'il controle.
+	var give_up: int = Time.get_ticks_msec() + int(GOODBYE_TIMEOUT * 1000.0)
+	while not multiplayer.get_peers().is_empty() and Time.get_ticks_msec() < give_up:
+		await get_tree().process_frame
+	if not multiplayer.get_peers().is_empty():
+		_failures.append("client encore present")
+	print("HOTE %s %s" % ["OK" if _failures.is_empty() else "ECHEC", _failures])
 
 @rpc("authority", "reliable")
 func _announce_result(p_lifepoint: float, events: Dictionary) -> void:
