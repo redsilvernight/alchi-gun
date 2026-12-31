@@ -1,7 +1,7 @@
 """Planches indexees des effets de mixture. Usage : python tools/sprites/vfx/make_fire.py [apercu.png]
 Rouge = niveau * 25 : 1 contour, 2 a 6 du sombre au blanc, 7 fumee, 8 et 9 matiere de l'ingredient."""
 import numpy as np
-from vfx_common import TAU, ball, glyph, grid, outline, save, write_sheet
+from vfx_common import TAU, ball, glyph, grid, halo, outline, paste, polygon, save, stroke, write_sheet
 
 rng = np.random.default_rng(7)
 
@@ -100,6 +100,35 @@ def body(motif, frame):
     return outline(img)
 
 
+def brand(frame):
+    """Tison ardent : buche fendue en vol, bout incandescent devant, petite flamme couchee derriere."""
+    img = np.zeros((22, 22), int)
+    trail = np.rot90(tongue(14, 11, frame / 4, [(0.5, 1.0, 0.32, 0.0), (0.25, 0.6, 0.2, 2.0)]))
+    paste(img, trail, 0, 1 + frame % 2)
+    log = polygon(np.zeros_like(img), [(5, 9), (16, 7), (19, 9), (19, 13), (16, 15), (5, 14)], 8)
+    polygon(log, [(5, 9), (16, 7), (18, 9), (6, 11)], 9)
+    stroke(log, [(7, 13), (12, 12)], 3)
+    stroke(log, [(9, 10), (14, 9)], 1)
+    polygon(log, [(16, 7), (20, 9), (20, 13), (16, 15), (14, 11)], 4)
+    polygon(log, [(17, 9), (20, 10), (20, 12), (17, 13)], 6 if frame % 2 else 5)
+    return paste(img, halo(log), 0, 0)
+
+
+def ash(frame):
+    """Cendre vive : flocons gris qui tournent autour d'un petit coeur de braise."""
+    img = np.zeros((22, 22), int)
+    for k in range(6):
+        a = k * TAU / 6 + frame * TAU / 24
+        r = 7.0 + (k + frame) % 2
+        cx, cy = 10.5 + np.cos(a) * r, 10.5 + np.sin(a) * r
+        size = 3.0 if k % 2 else 2.2
+        flake = polygon(np.zeros_like(img), [(cx - size, cy), (cx - size * 0.2, cy - size), (cx + size, cy - size * 0.3), (cx + size * 0.4, cy + size)], 9 if k % 2 else 8)
+        paste(img, halo(flake), 0, 0)
+    core = outline(ball(22, 22, 11, 11, 5.2, [6, 5, 4, 3], 0.16, frame * 1.5))
+    core[(core > 1) & (grid(22, 22)[1] > 13)] = 8
+    return paste(img, core, 0, 0)
+
+
 SHAPES = {  # eclats 5 a 9 : echarde, flocon, bulle, etoile, plaque
     4: [("", "", "........55", ".......94", "......98", ".....98", "....98", "...98", "..88"), ("", "", "", "", ".888999955", "..88888944"),
         ("", "", "..88", "...98", "....98", ".....98", "......95", ".......5"), ("", "", "", ".....4", "....98", "....98", "....8")],
@@ -167,6 +196,7 @@ def main():
     for k in range(1, 10):
         draw[f"body_{k}"] = lambda f, k=k: body(MOTIFS[k - 1], f)
         draw[f"particle_{k}"] = lambda f, k=k: particle(k - 1, f)
+    draw["body_5"], draw["body_6"] = brand, ash
     write_sheet("feu.png", draw, [(190, 150, 120), (43, 13, 18), (143, 31, 20), (226, 72, 26), (255, 136, 31), (255, 206, 63), (255, 246, 200), (74, 62, 70), (58, 44, 78), (112, 92, 140)])
     accents = np.array([[[0 if c == "." else int(c) for c in row] for row in glyph] for glyph in ACCENTS]).reshape(80, 10)
     save("accents.png", accents)
