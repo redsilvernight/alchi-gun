@@ -91,13 +91,11 @@ func _resolve_hit() -> void:
 func _players_in_reach() -> Array[Node]:
 	if zone_radius > 0.0:
 		return get_tree().get_nodes_in_group("Players").filter(func(player: Node2D) -> bool:
-			var offset := player.global_position - _zone_center
-			offset.y /= MeleeStrikeVfx.GROUND_RATIO
-			return not player.is_dead and offset.length() <= zone_radius)
+			return not player.is_dead and GroundZone.covers(player.global_position, _zone_center, _zone_center, zone_radius))
 	var players: Array[Node] = []
 	for area in _area.get_overlapping_areas():
 		var body := area.get_parent()
-		if body.is_in_group("Players") and not body.is_dead:
+		if body.is_in_group("Players") and not body.is_dead and _direction.dot(body.global_position - _enemy.global_position) >= 0.0:
 			players.append(body)
 	return players
 
