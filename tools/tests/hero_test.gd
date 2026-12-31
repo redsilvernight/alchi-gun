@@ -6,7 +6,7 @@ extends Node
 const PORT := 47831
 const TIMEOUT := 25.0
 const ATTACK_DURATION := 0.375
-const EXPECTED: Array[String] = ["arrivee", "dash", "trainee", "mise en joue", "recul", "eclair", "coup", "commandes libres", "mort", "corps au sol", "corps reste sur place"]
+const EXPECTED: Array[String] = ["arrivee", "dash", "trainee", "mise en joue", "recul", "eclair", "coup", "commandes libres", "mort", "corps au sol", "corps reste sur place", "paquet de marche en retard ignore", "tir entendu", "tir en marchant"]
 
 var _role: String
 var _world: Node2D
@@ -38,7 +38,7 @@ func _run() -> void:
 		await _host(spawner)
 	else:
 		if _role == "late":
-			await _wait(14.0)
+			await _wait(20.0)
 		peer.create_client("127.0.0.1", PORT)
 		multiplayer.multiplayer_peer = peer
 		await multiplayer.connected_to_server
@@ -79,7 +79,7 @@ func _host(spawner: MultiplayerSpawner) -> void:
 	_observe(client_hero)
 	await _wait(1.5)
 	await _act(hero)
-	await _wait(2.5)
+	await _wait(4.5)
 	for target: Node2D in [hero, client_hero]:
 		target.can_take_damage = true
 		target.take_damage(2.0)
@@ -112,7 +112,7 @@ func _client() -> void:
 		await get_tree().process_frame
 	_observe(_other())
 	var hero: Node2D = _players.get_node(str(multiplayer.get_unique_id()))
-	await _wait(2.8)
+	await _wait(4.5)
 	await _act(hero)
 	var give_up := Time.get_ticks_msec() + TIMEOUT * 1000.0
 	while Time.get_ticks_msec() < give_up and not hero.is_dead:
@@ -144,6 +144,14 @@ func _act(hero: Node2D) -> void:
 	await _wait(0.4)
 	if multiplayer.is_server():
 		_expect(shots.size() == 1 and absf((shots[0] - start) / 1000.0 - ATTACK_DURATION) < 0.06, "instant de tir modifie : %s ms" % [shots.map(func(shot: int) -> int: return shot - start)])
+	Input.action_press("move_right")
+	while not hero.weapon.is_water_fire_rate_ready():
+		await get_tree().process_frame
+	Input.action_press("fire_water")
+	await _wait(0.2)
+	Input.action_release("fire_water")
+	await _wait(0.3)
+	Input.action_release("move_right")
 	Input.action_release("aim_left")
 
 func _observe(hero: Node2D) -> void:
@@ -161,6 +169,10 @@ func _observe(hero: Node2D) -> void:
 				_seen["trainee"] = true
 		if animation == "attack-west":
 			_seen["mise en joue"] = true
+		if motion._kick > 0.0 and AudioManager.find_children("*", "AudioStreamPlayer2D", true, false).any(func(voice: AudioStreamPlayer2D) -> bool: return voice.playing):
+			_seen["tir entendu"] = true
+		if motion._kick > 0.0 and animation.begins_with("walk"):
+			_seen["tir en marchant"] = true
 		if animation == "recoil-west" and motion._kick > 0.0:
 			_seen["recul"] = true
 			if hero.get_children().any(func(node: Node) -> bool: return node is PixelEffect):
@@ -171,6 +183,8 @@ func _observe(hero: Node2D) -> void:
 				_seen["commandes libres"] = true
 		if hero.is_dead and animation.begins_with("death"):
 			_seen["mort"] = true
+			hero.shown_animation = &"walk-east"
+			_seen["paquet de marche en retard ignore"] = hero.sprite.animation.begins_with("death")
 			if not corpse.is_finite():
 				corpse = hero.sprite.global_position
 			if hero.sprite.frame == hero.sprite.sprite_frames.get_frame_count(animation) - 1 and hero.sprite.visible:

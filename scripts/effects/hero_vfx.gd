@@ -1,7 +1,6 @@
 class_name HeroVfx
 extends RefCounted
 
-# Palettes : contour, moyen, vif, coeur.
 const WATER_PALETTE: PackedColorArray = [Color(0.06, 0.2, 0.36), Color(0.16, 0.5, 0.82), Color(0.36, 0.8, 1.0), Color(0.92, 1.0, 1.0)]
 const NO_MIXTURE_PALETTE: PackedColorArray = [Color(0.18, 0.07, 0.3), Color(0.44, 0.17, 0.66), Color(0.7, 0.36, 0.96), Color(0.97, 0.92, 1.0)]
 const GLASS_COLOR := Color(0.74, 0.86, 0.86)

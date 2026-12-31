@@ -9,7 +9,7 @@ const DASH_COOLDOWN: float = 0.65
 const DASH_INVULN_DURATION: float = 0.22
 const LOW_HEALTH_RATIO: float = 0.3
 const HIT_RECOIL_DISTANCE: float = 9.0
-const LATE_CLIENT_WINDOW_MSEC: int = 1500
+const TEAMMATE_SHOT_DB: float = -5.0
 @export var hud_scene: PackedScene = preload("res://scenes/HUD/hud.tscn")
 @export var inventory_screen_scene: PackedScene = preload("res://scenes/ui/inventory_screen.tscn")
 @export var alchemy_crafting_scene: PackedScene = preload("res://scenes/ui/alchemy_crafting.tscn")
@@ -46,7 +46,13 @@ var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 var _dash_direction: Vector2 = Vector2.ZERO
 var _shown_fire_type: String = "water"
-var _ready_time_msec: int = 0
+var shown_animation: StringName:
+	get:
+		return ($Sprite2D as AnimatedSprite2D).animation
+	set(value):
+		var body: AnimatedSprite2D = $Sprite2D
+		if not is_dead and not value.begins_with("death") and body.animation != value:
+			body.play(value)
 var _camera_controller: PlayerCameraController
 var _spectator: PlayerSpectator
 var _last_known_lifepoint: float = 0.0
@@ -56,7 +62,6 @@ func _ready() -> void:
 	_last_known_lifepoint = max_lifepoint
 	add_to_group("Players")
 	add_child(_motion)
-	_ready_time_msec = Time.get_ticks_msec()
 	_play_arrival.call_deferred()
 	_camera_controller = PlayerCameraController.new(player_camera)
 	_spectator = PlayerSpectator.new(self, player_camera)
@@ -69,7 +74,6 @@ func _ready() -> void:
 	healed.connect(_on_healed)
 	sprite.play()
 	sprite.animation_finished.connect(_on_sprite_animation_finished)
-	sprite.animation_changed.connect(_on_sprite_animation_changed)
 	if is_multiplayer_authority():
 		player_camera.enabled = true
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -95,7 +99,8 @@ func _ready() -> void:
 		add_child(pause_menu_scene.instantiate())
 	else:
 		player_camera.enabled = false
-		_lie_if_already_dead()
+		if not multiplayer.is_server() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_request_corpse.rpc_id(1)
 
 func enable_dungeon_camera_mode() -> void:
 	_dungeon_camera_mode = true
@@ -120,7 +125,7 @@ func _on_viewport_size_changed() -> void:
 		_camera_controller.update_zoom(get_viewport_rect().size)
 
 func _play_arrival() -> void:
-	while RunManager._loading_screen.visible:
+	while RunManager.is_loading():
 		await get_tree().process_frame
 	if not is_dead:
 		_motion.reveal()
@@ -258,7 +263,7 @@ func _get_facing_direction(aim_direction: Vector2, input_direction: Vector2) -> 
 	return aim_direction
 
 func _update_facing(direction: Vector2, is_moving: bool) -> void:
-	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("recoil")) and sprite.is_playing():
+	if sprite.is_playing() and (sprite.animation.begins_with("attack") or (sprite.animation.begins_with("recoil") and not is_moving)):
 		return
 	if direction.length() < 0.001:
 		return
@@ -298,13 +303,19 @@ func _try_play_attack_animation(direction: Vector2, fire_type: String) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_play_attack_animation(anim_name: String, fire_type: String) -> void:
-	if not is_dead:
-		_play_attack_animation(anim_name, fire_type)
+	if is_dead:
+		return
+	_play_attack_animation(anim_name, fire_type)
+	if anim_name.begins_with("recoil"):
+		weapon.play_fire_sfx_at(fire_type, global_position, TEAMMATE_SHOT_DB)
 
 func _play_attack_animation(anim_name: String, fire_type: String) -> void:
 	_shown_fire_type = fire_type
 	sprite.play(StringName(anim_name))
-	_motion.aim(_facing_label(), _fire_palette())
+	if anim_name.begins_with("recoil"):
+		_motion.shoot(_facing_label(), _fire_palette())
+	else:
+		_motion.aim(_facing_label(), _fire_palette())
 
 func _facing_label() -> String:
 	return sprite.animation.substr(sprite.animation.find("-") + 1)
@@ -328,24 +339,27 @@ func _on_sprite_animation_finished() -> void:
 			weapon.play_mixture_fire_sfx()
 		if is_multiplayer_authority():
 			_camera_controller.shake(2.5, 0.08)
-		sprite.play(StringName("recoil-" + _facing_label()))
+		var recoil_name := "recoil-" + _facing_label()
+		_play_attack_animation(recoil_name, _pending_fire_type)
+		_rpc_play_attack_animation.rpc(recoil_name, _pending_fire_type)
 	request_fire.rpc_id(1, _pending_fire_type, _pending_fire_direction)
 	_pending_fire_type = ""
 
-func _on_sprite_animation_changed() -> void:
-	if sprite.animation.begins_with("recoil"):
-		_motion.shoot(_facing_label(), _fire_palette())
-	if is_multiplayer_authority():
-		return
-	sprite.play()
-	_lie_if_already_dead()
+@rpc("any_peer", "call_remote", "reliable")
+func _request_corpse() -> void:
+	if multiplayer.is_server() and is_dead:
+		_rpc_lie_dead.rpc_id(multiplayer.get_remote_sender_id(), sprite.global_position, String(sprite.animation))
 
-func _lie_if_already_dead() -> void:
-	if sprite.animation.begins_with("death") and not is_dead and Time.get_ticks_msec() - _ready_time_msec < LATE_CLIENT_WINDOW_MSEC:
-		is_dead = true
-		_fall()
-		_motion.lie_dead()
-		_death_animation_done = true
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_lie_dead(at: Vector2, anim_name: String) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or is_dead:
+		return
+	is_dead = true
+	sprite.play(StringName(anim_name))
+	_fall()
+	sprite.global_position = at
+	_motion.lie_dead()
+	_death_animation_done = true
 
 func open_alchemy_crafting() -> void:
 	if alchemy_crafting_screen == null:

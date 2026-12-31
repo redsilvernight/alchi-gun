@@ -22,7 +22,7 @@ const KICK_DISTANCE := 4.0
 const AIM_DURATION := 0.12
 const KNEES_FRAME := 2
 const FALL_FRAME := 6
-# Bout du canon dans l'image de visee : valeurs affichees par tools/sprites/gen_hero_actions.py.
+const WORLD_SCALE := 2.0
 const MUZZLES: Dictionary[String, Vector2] = {
 	"east": Vector2(30, -13), "south-east": Vector2(21, 9), "south": Vector2(4, -8), "south-west": Vector2(-21, 9),
 	"west": Vector2(-30, -13), "north-west": Vector2(-26, -22), "north": Vector2(13, -27), "north-east": Vector2(26, -22),
@@ -51,6 +51,9 @@ func _init(sprite: AnimatedSprite2D) -> void:
 
 static func direction_of(label: String) -> Vector2:
 	return Vector2.from_angle(FacingDirection.LABELS.find(label) * TAU / 8.0)
+
+static func muzzle_offset(direction: Vector2) -> Vector2:
+	return MUZZLES[FacingDirection.label_for(direction)] * WORLD_SCALE
 
 func dash(direction: Vector2, duration: float) -> void:
 	_dash_direction = direction

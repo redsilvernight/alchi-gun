@@ -266,10 +266,12 @@ func _hero_shoots() -> void:
 		var ingredients: Array[Ingredient] = [load(INGREDIENTS_DIR + shot[0] + ".tres")]
 		_player.weapon.mixture_impact_effect = MixtureToEffect.convertir(AlchemyResolver.resoudre(ingredients))
 		await _shoot_once("fire_mixture", shot[1])
+	_player.global_position = CENTER + Vector2(-150, 0)
+	_aim_player(0.0)
+	await get_tree().create_timer(0.3).timeout
 	Input.action_press("move_right")
 	Input.action_press("fire_water")
-	_aim_player(0.0)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(0.8).timeout
 	Input.action_release("move_right")
 	Input.action_release("fire_water")
 	await get_tree().create_timer(0.5).timeout
@@ -280,8 +282,7 @@ func _hero_is_hit() -> void:
 	for i in 2:
 		_player.take_damage(4.0)
 		await get_tree().create_timer(0.8).timeout
-	_player.global_position = CENTER + Vector2(240, 0)
-	_aim_player(PI)
+	_player.global_position = CENTER + Vector2(-100, -115)
 	_player.take_damage(4.0)
 	Input.action_press("move_down")
 	await get_tree().create_timer(0.5).timeout

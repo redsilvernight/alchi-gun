@@ -173,6 +173,13 @@ func _resolve_active_mixture() -> Mixture:
 func can_fire_mixture_locally() -> bool:
 	return can_fire_mixture and tank != null and current_mixture_ammo >= tank.mixture_cost_per_shot
 
+func play_fire_sfx_at(fire_type: String, at: Vector2, volume_db: float) -> void:
+	var signature: MixtureSignature = mixture_impact_effect.get_signature() if fire_type == "mixture" and mixture_impact_effect != null else null
+	if signature == null or signature.style == null or signature.style.fire_sfx == "":
+		AudioManager.play_sfx_at("fire_" + fire_type, at, volume_db)
+	else:
+		AudioManager.play_sfx_at(signature.style.fire_sfx, at, volume_db, signature.pitch)
+
 func play_mixture_fire_sfx() -> void:
 	var signature: MixtureSignature = mixture_impact_effect.get_signature() if mixture_impact_effect != null else null
 	if signature == null or signature.style == null or signature.style.fire_sfx == "":

@@ -34,6 +34,9 @@ var _time_since_launch: float = 0.0
 
 const WALL_STRUCTURE_LAYER: int = 8
 
+const MUZZLE_SLIDE_TIME: float = 0.08
+var _muzzle_offset: Vector2 = Vector2.ZERO
+
 var bounces_remaining: int = 0
 
 func _ready() -> void:
@@ -83,6 +86,9 @@ func launch(from_position: Vector2, aim_direction: Vector2) -> void:
 	_arc_vertical_dir = _arc_bulge_direction(_arc_direction)
 	velocity = _arc_direction * _base_speed
 	rotation = velocity.angle()
+	if shooter_id > 0:
+		_muzzle_offset = HeroMotion.muzzle_offset(_arc_direction).rotated(-rotation)
+		_slide_from_muzzle()
 	if trajectory == TrajectoryType.HOMING:
 		_acquire_homing_target()
 	if impact_effect != null:
@@ -116,6 +122,15 @@ func _physics_process(delta: float) -> void:
 			_process_arc(delta)
 		TrajectoryType.HOMING:
 			_process_homing(delta)
+	if _muzzle_offset != Vector2.ZERO:
+		_slide_from_muzzle()
+
+func _slide_from_muzzle() -> void:
+	var ahead: float = maxf(_muzzle_offset.x - _base_speed * 0.5 * _time_since_launch, 0.0)
+	var aside: float = _muzzle_offset.y * maxf(1.0 - _time_since_launch / MUZZLE_SLIDE_TIME, 0.0)
+	($Sprite2D as Sprite2D).position = Vector2(ahead, aside)
+	if ahead == 0.0 and aside == 0.0:
+		_muzzle_offset = Vector2.ZERO
 
 func _process_linear(delta: float) -> void:
 	global_position += velocity * delta
