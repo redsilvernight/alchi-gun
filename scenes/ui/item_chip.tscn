@@ -17,6 +17,7 @@ theme_override_styles/focus = ExtResource("4_focus")
 script = ExtResource("1_chip")
 
 [node name="Icon" type="TextureRect" parent="."]
+texture_filter = 2
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

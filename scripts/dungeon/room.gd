@@ -59,6 +59,7 @@ var _wall_painter := WallTilePainter.new()
 
 func _ready() -> void:
 	y_sort_enabled = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_trigger.body_entered.connect(_on_trigger_body_entered)
 	_paint_floor()
 	_setup_props_decor_layer()
