@@ -64,7 +64,23 @@ Angle du jet par image de `spray`, à ajouter à l'angle visé (degrés, sens ho
 - `build.py` refuse : bord touché, demi-transparence, couleur hors palette, corps en plusieurs morceaux tant que le verre existe, morceau de moins de 12 px, trou de moins de 4 px, pieds déplacés de plus de 2 px dans une action plantée, niveaux de liquide non croissants.
 - Part d'IA : modèle, poses et rampes écrits en code par Claude. Les concepts (FLUX.2 local) n'ont servi que de référence de forme. Aucun asset tiers.
 
+## Combat
+
+`scenes/enemies/boss_02.tscn`, `scripts/enemies/boss_02.gd` (base commune `boss_base.gd`). Elle tourne autour de la cible et arrose, là où L'Athanor charge. Étage 6 et plus (`bosses.tres`).
+
+| Attaque | Phase | Annonce | Dégâts | Réponse |
+|---|---|---|---|---|
+| Arrosage : secteur de 124°, de 125 à 490 unités, refermé par le jet en 1 s, laisse 3 ou 4 flaques | 1, 2 (deux sens) | 0,70 puis 0,60 s | 10, flaque 6 | sortir, passer derrière le jet, se coller aux pattes |
+| Coup de bec : bond de 460 unités au plus, cercle de 105 | 1, 2 | 0,75 puis 0,65 s | 12 | quitter le cercle, frapper pendant que le bec est au sol |
+| Gouttes en cloche : une par joueur, 6 au moins, cercle de 64 | 2 | 0,62 à 0,82 s | 8 | marcher entre les cercles |
+| Fuites : traînée derrière elle quand elle marche | 2, 3 | 0,40 s | 6 | ne pas la suivre |
+| Rafale : 10 couloirs, le premier sur la cible | 3 | 0,57 s, puis 0,30 s de vol | 8 | se placer entre deux couloirs, puis 1,9 s de noyau nu |
+
+- Traversable pendant toute attaque et toute récupération. Zones visées dans les huit directions des images ; l'autre sens du balayage est le miroir (`flip_h`) de la direction opposée, la lumière change donc de côté le temps de l'attaque.
+- Secteur : `SweepZone`, recréé depuis `action` et `_action_time` (client tardif compris). Autres zones : `GroundZone`, acide par `set_acid`. Rouge : à venir ; vert : acide actif.
+- Avant / après : vie 220 / 220 ; contact 10 / aucun ; projectile 8 (3 puis 5 d'un coup) / jet 10, bec 12, goutte et éclat 8, flaque 6 ; vitesse 100 / 150.
+
 ## État
 - Fait : 17 actions, 30 variantes, 8 directions, planche `captures/cornue_planche.png`, film `captures/cornue.gif`, comparaison `captures/cornue_taille_jeu.png`.
-- Reste à faire : scène et combat (`boss_02`), accord humain sur le modèle.
-- `SpriteShatter` lit l'image sans la marge de l'atlas : seule la dernière image de `death` est entière et peut être brisée par `SpriteMotion.die()`.
+- En jeu : film `captures/cornue_jeu.gif`. Tests : `tools/tests/boss_cornue_test.sh`, `boss_cornue_net_test.sh`.
+- Reste à faire : sons `boss_cornue_*` (voir `SONS.md`), accord humain sur le modèle et le combat.

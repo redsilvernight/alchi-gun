@@ -25,3 +25,16 @@ Repères, inchangés : `enemy_attack_melee` -15,9 ; `boss_phase` -11,5 ; `boss_a
 
 Refaire : `python tools/audio/gen_refonte_sfx.py <dossier temporaire>` ; contrôler : `--check`. Origine : synthèse par script écrit par Claude, aucun échantillon tiers.
 À écouter en jeu par un humain : grognement et rugissement (voix de synthèse), métal de l'impact, tirs de feu répétés, boucle avec 4 cibles en feu.
+
+## La Cornue : sons à créer
+Appelés par `boss_02.gd` dès que le fichier existe ; sinon le son de repli est joué. Gains à ajouter dans `audio_mix.gd`.
+
+| Clé | Moment d'appel | Repli |
+|---|---|---|
+| `boss_cornue_intro` | image 0 de `intro` ; premier jet à 1,1 s | `boss_phase` |
+| `boss_cornue_sweep` | image 0 de `spray_windup` ; jet de 0,7 à 1,7 s (0,6 à 1,6 s en phase 2) | `boss_attack_ranged` |
+| `boss_cornue_peck` | bec au sol | `enemy_attack_melee` |
+| `boss_cornue_lob` | image 0 de `lob` ; départ à 0,07 s | `boss_attack_ranged` |
+| `boss_cornue_phase` | image 0 de `phase2` (rupture à 0,6 s) et `phase3` (à 0,5 s) | `boss_phase` |
+| `boss_cornue_burst` | image 0 de `burst` ; départ à 0,07 s | `boss_attack_ranged` |
+| `boss_cornue_death` | image 0 de `death` ; chute à 0,77 s | `boss_death` |
