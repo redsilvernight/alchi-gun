@@ -92,12 +92,6 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 | `boss_ouroboros_phase` | `boss_athanor_phase` |
 | `boss_ouroboros_death` | `boss_cornue_death` |
 
-### Point de reprise
-- Fait : combat, tests, film, documentation.
-- Dernier changement non retesté : en phase 3, la mort commence à l’image 3 de `eclate` (`BARE_BURST_FRAME`).
-- Suite : relancer `boss_ouroboros_test.sh`, `boss_ouroboros_net_test.sh`, `boss_cornue_test.sh`.
-- Suite : regarder une planche du film final, puis retirer ce point de reprise.
-
 ## Durée du combat
 Vraies balles d'eau du pistolet de base, sans interface, tir continu, 5 parties par ligne, même script pour les trois boss. Vie 95, comme La Cornue.
 
