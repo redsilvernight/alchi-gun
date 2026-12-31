@@ -4,7 +4,7 @@ extends PixelSprites
 const FADE_TIME: float = 0.45
 const WIDE_BODY: float = 60.0
 const DEFAULT_BODY: Vector2 = Vector2(48.0, 96.0)
-const EDGE_GAP: float = 10.0
+const EDGE_GAP: float = 13.0
 const SOLID_GAP: float = 6.0
 const WISP_GAP: float = 27.0
 

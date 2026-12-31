@@ -36,7 +36,7 @@ var _status_elapsed: float = STATUS_INTERVAL
 var _loop_elapsed: float = 0.0
 var _ground: MixtureGround
 var _alerts: Array[Node] = []
-var _covered_enemies: Array[Node] = []
+var _covered_bodies: Array[Node] = []
 var _bands: Array[PixelSprites] = []
 var _tongues: Array[Tongue] = []
 
@@ -123,19 +123,19 @@ func _process(delta: float) -> void:
 	_status_elapsed += delta
 	if _status_elapsed >= STATUS_INTERVAL:
 		_status_elapsed = 0.0
-		for enemy in _enemies_inside():
+		for enemy in _bodies_near("Enemies", _radius):
 			MixtureStatusVfx.attach(enemy, _signature, STATUS_INTERVAL * 1.6)
 
-func _enemies_inside() -> Array[Node]:
-	return get_tree().get_nodes_in_group("Enemies").filter(func(enemy: Node) -> bool:
-		return enemy is Node2D and (enemy as Node2D).global_position.distance_to(global_position) <= _radius)
+func _bodies_near(group: String, reach: float) -> Array[Node]:
+	return get_tree().get_nodes_in_group(group).filter(func(body: Node) -> bool:
+		return body is Node2D and (body as Node2D).global_position.distance_to(global_position) <= reach)
 
 func _update_loop_sfx(delta: float) -> void:
 	_loop_elapsed += delta
 	if _signature.style.zone_loop_sfx == "" or _loop_elapsed < _signature.style.zone_loop_interval:
 		return
 	_loop_elapsed = 0.0
-	var attenuation_db: float = EMPTY_ATTENUATION_DB if _enemies_inside().is_empty() else 0.0
+	var attenuation_db: float = EMPTY_ATTENUATION_DB if _bodies_near("Enemies", _radius).is_empty() else 0.0
 	AudioManager.play_sfx_at(_signature.style.zone_loop_sfx, global_position, _volume_db - attenuation_db, _signature.pitch)
 
 func _refresh() -> void:
@@ -146,8 +146,9 @@ func _refresh() -> void:
 	var fade: float = clampf((_age - _duration) / FADE_TIME, 0.0, 1.0)
 	_ground.update(_age, clampf((_age + PixelSprites.STEP) / GROW_TIME, 0.0, 1.0), 1.0 - fade)
 	_alerts = get_tree().get_nodes_in_group(PixelEffect.ALERTS)
-	if _signature.style.motion != MixtureFamilyStyle.Motion.RISE:
-		_covered_enemies = _enemies_inside()
+	# Un corps juste derriere le bord est encore masque par ce qui se dresse devant lui.
+	var reach: float = _radius + BODY_CLEARANCE.y
+	_covered_bodies = _bodies_near("Enemies", reach) + _bodies_near("Players", reach)
 	_ground.set_dimmed(_ground_is_under_alert())
 	for band in _bands:
 		band.clear()
@@ -164,13 +165,13 @@ func _is_under_alert(foot: Vector2) -> bool:
 	var at: Vector2 = global_position + foot
 	return _alerts.any(func(alert: Node) -> bool: return alert.warns_at(at) or alert.warns_at(at - Vector2(0.0, ALERT_CLEARANCE)))
 
-# Hors du feu, dont les langues sont ajourees, aucun volume ne se dresse juste devant un ennemi.
-func _hides_enemy(foot: Vector2) -> bool:
+# Aucun volume ne se dresse juste devant un ennemi ou un heros.
+func _hides_body(foot: Vector2) -> bool:
 	var at: Vector2 = global_position + foot
 	var band_y: float = _band_at(foot.y).global_position.y
-	return _covered_enemies.any(func(enemy: Node2D) -> bool:
-		var offset: Vector2 = at - enemy.global_position
-		return band_y >= enemy.global_position.y and absf(offset.x) < BODY_CLEARANCE.x and offset.y > -CHARACTER_FOOT and offset.y < BODY_CLEARANCE.y)
+	return _covered_bodies.any(func(body: Node2D) -> bool:
+		var offset: Vector2 = at - body.global_position
+		return band_y >= body.global_position.y and absf(offset.x) < BODY_CLEARANCE.x and offset.y > -CHARACTER_FOOT and offset.y < BODY_CLEARANCE.y)
 
 func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 	var size: int = mini(tongue.size, floori((_age - tongue.delay) / TONGUE_GROW_TIME))
@@ -186,8 +187,9 @@ func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 		foot = foot.rotated(orbit_age * tongue.orbit_speed)
 		for i in 2:
 			var ghost: Vector2 = tongue.foot.rotated((orbit_age - 0.09 * (i + 1)) * tongue.orbit_speed)
-			_draw_at(&"puff", 3 + i, ghost - Vector2(0.0, 12.0 + _hop(tongue, orbit_age - 0.09 * (i + 1))), ghost.y)
-		if _hides_enemy(foot):
+			if not _hides_body(ghost):
+				_draw_at(&"puff", 3 + i, ghost - Vector2(0.0, 12.0 + _hop(tongue, orbit_age - 0.09 * (i + 1))), ghost.y)
+		if _hides_body(foot):
 			return
 		_draw_at(_signature.body if size == 1 else &"particle_3", step + tongue.phase, foot - Vector2(0.0, 24.0 + _hop(tongue, orbit_age)), foot.y)
 		return
@@ -196,7 +198,7 @@ func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 	var frame: int = style.frame_at(own_step, tongue.phase)
 	if fade > 0.0 and style.motion != MixtureFamilyStyle.Motion.RISE:
 		frame = style.closing_frame(fade)
-	if frame < 0 or _is_under_alert(foot) or _hides_enemy(foot):
+	if frame < 0 or _is_under_alert(foot) or _hides_body(foot):
 		return
 	var band: PixelSprites = _band_at(foot.y)
 	band.add_standing(PixelSprites.TONGUES[size], frame, foot - band.position)
