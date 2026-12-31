@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		move(input_direction, speed)
 	if _dungeon_camera_mode:
-		_camera_controller.update_room_limits(global_position)
+		_camera_controller.follow(global_position)
 
 func _start_dash(input_direction: Vector2, facing_direction: Vector2) -> void:
 	var direction: Vector2 = input_direction if input_direction.length() > 0.0 else facing_direction

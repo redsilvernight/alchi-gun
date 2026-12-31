@@ -79,7 +79,6 @@ Relancés le 2026-12-31 sur `task/refonte-essai` (`5dfb4ba`), tous en code 0 : i
 - Aucun son écouté par un humain : niveaux mesurés seulement.
 - Deux vraies machines, partie à 3 ou 4 joueurs, latence, manette.
 - Difficulté et plaisir de jeu. Bomber, phantom et swift ne blessaient jamais sur `main` ; ils infligent maintenant 12, 5 et 3.
-- Scintillement éventuel du sol quand la caméra bouge (`texture_filter` dans `room.gd`).
 - Option « Éclairage dynamique » coupée.
 - Dernières corrections des décors et de l'Ouroboros : contrôlées par l'agent principal, sans troisième review.
 
