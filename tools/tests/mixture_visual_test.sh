@@ -4,7 +4,7 @@ set -uo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd -W 2>/dev/null || pwd)
 godot=${GODOT:-$(ls "$LOCALAPPDATA"/Microsoft/WinGet/Packages/GodotEngine*/*_console.exe | head -1)}
 logs=$(mktemp -d); trap 'rm -rf "$logs"' EXIT
-[ $# -gt 0 ] || set -- base 0 1 2 3 5
+[ $# -gt 0 ] || set -- base 0 1 2 3 4 5 6 7
 for part in "$@"; do
   { timeout 300 "$godot" --headless --path "$repo" res://tools/tests/mixture_visual_test.tscn -- "$part" > "$logs/$part" 2>&1; echo "code $?" >> "$logs/$part"; } &
 done

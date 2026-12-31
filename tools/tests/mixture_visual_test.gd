@@ -19,7 +19,10 @@ const COVER_CASES: Dictionary[int, Array] = {
 	1: ["eclat_cryogene", "larme_banquise", "brume_polaire", "gel_eternel"],
 	2: ["venin_necrosant", "sang_hydre", "spore_pourpre", "bile_de_vitriol"],
 	3: ["eclair_zeus", "nerf_foudre", "griffe_orage", "orage_captif"],
+	4: ["baume_regenerant", "seve_de_vie", "nectar_ambroisie", "racine_apaisante"],
 	5: ["grenade_artisanale", "poudre_fulminante", "noyau_instable", "charge_sismique"],
+	6: ["bille_rebondissante"],
+	7: ["noyau_gravitationnel"],
 }
 # Un corps en orbite saute : son bas peut depasser le pied controle par la zone.
 const HOP_MARGIN := Vector2(0.0, 12.0)
@@ -62,7 +65,7 @@ func _check_signatures() -> void:
 				_check(a.particles != b.particles, "meme particule : %s" % label)
 				_check(absf(12.0 * log(a.pitch / b.pitch) / log(2.0)) >= MIN_PITCH_GAP, "moins d'un demi-ton : %s" % label)
 				_check(a.palette[8] != b.palette[8], "meme matiere : %s" % label)
-				_check(type == 0 or not a.is_styled() or _shot_pixels(a) != _shot_pixels(b), "meme projectile : %s" % label)
+				_check(_shot_pixels(a) != _shot_pixels(b), "meme projectile : %s" % label)
 	for type in COVER_CASES:
 		for ingredient: Ingredient in MixtureSignature._family(type):
 			for color in MixtureSignature.of(type, PackedStringArray([ingredient.get_id()])).palette:
@@ -155,11 +158,12 @@ func _depth(node: CanvasItem) -> int:
 func _check_family_covers(type: int) -> void:
 	var sheet: Image = MixtureFamilyStyle.of(type).sheet.get_image()
 	var worst: float = 0.0
-	for file in DirAccess.get_files_at(ENEMIES_DIR):
-		if not file.begins_with("enemy") or SKIPPED.any(func(word: String) -> bool: return file.contains(word)):
+	var bodies: Array = Array(DirAccess.get_files_at(ENEMIES_DIR)).map(func(file: String) -> String: return ENEMIES_DIR + file)
+	for file: String in bodies + ["res://scenes/player.tscn"]:
+		if not file.get_file().begins_with("enemy") and not file.ends_with("player.tscn") or SKIPPED.any(func(word: String) -> bool: return file.contains(word)):
 			continue
 		for id: String in COVER_CASES[type]:
-			var enemy: Node2D = _still(ENEMIES_DIR + file)
+			var enemy: Node2D = _still(file)
 			MixtureStatusVfx.attach(enemy, MixtureSignature.of(type, PackedStringArray([id])), 60.0)
 			var status: MixtureStatusVfx = enemy.get_node("MixtureStatus%d" % type)
 			_check(_depth(status) == _depth(enemy), "statut trie avec le corps")
@@ -173,7 +177,7 @@ func _check_family_covers(type: int) -> void:
 				cover = maxf(cover, covered.x)
 				face = maxf(face, covered.y)
 			worst = maxf(worst, cover)
-			_check(cover <= MAX_COVER and face <= MAX_COVER, "%s %s : corps couvert %d %%, visage et buste %d %%" % [file, id, cover * 100.0, face * 100.0])
+			_check(cover <= MAX_COVER and face <= MAX_COVER, "%s %s : corps couvert %d %%, visage et buste %d %%" % [file.get_file(), id, cover * 100.0, face * 100.0])
 			enemy.free()
 	print("type %d : corps couvert au plus a %d %%" % [type, worst * 100.0])
 
@@ -219,13 +223,9 @@ func _cover(status: MixtureStatusVfx, sheet: Image, body: Dictionary) -> Vector2
 
 func _check_families() -> void:
 	var fire: MixtureFamilyStyle = MixtureFamilyStyle.of(0)
-	# Les familles sans planche empruntent celle du feu pour prouver que la base suffit aux 8 types.
 	var styles: Array[MixtureFamilyStyle] = []
 	for type in MixtureFamilyStyle.PATHS.size():
 		var style: MixtureFamilyStyle = MixtureFamilyStyle.of(type)
-		if style.sheet == null:
-			style.sheet = fire.sheet
-			style.zone_shader = fire.zone_shader
 		style.impact_sfx = fire.impact_sfx
 		styles.append(style)
 	MixtureSignature._cache.clear()
@@ -249,7 +249,49 @@ func _check_families() -> void:
 	_seen.clear()
 	await _fire([MixtureSignature._family(6)[0], MixtureSignature._family(0)[0]], 6)
 	_check(_seen.get("impact", 0) == 1, "egalite : le premier type verse domine")
-	print("8 types joues avec un style factice")
+	print("8 types joues")
+	_check_heal_target()
+	_check_bounce_poses()
+
+# Le soin se lit sur le tireur, jamais sur l'ennemi touche ; sans ennemi touche, personne n'est soigne.
+func _check_heal_target() -> void:
+	var signature := MixtureSignature.of(4, PackedStringArray(["seve_de_vie"]))
+	var heal := ImpactHeal.new()
+	heal.ingredients = PackedStringArray(["seve_de_vie"])
+	for is_enemy: bool in [true, false]:
+		var target := Dummy.new()
+		var shooter := Dummy.new()
+		add_child(target)
+		add_child(shooter)
+		if is_enemy:
+			target.add_to_group("Enemies")
+		heal.spawn_visual(get_tree(), Vector2.ZERO, target, shooter)
+		_check(shooter.has_node("MixtureStatus4") == is_enemy, "soin sur le tireur, ennemi touche : %s" % is_enemy)
+		_check(not target.has_node("MixtureStatus4"), "ennemi soigne en apparence")
+		_check(not is_enemy or shooter.get_node("MixtureStatus4").signature == signature, "signature du soin")
+		target.free()
+		shooter.free()
+
+func _check_bounce_poses() -> void:
+	var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
+	add_child(bullet)
+	bullet.set_process(false)
+	bullet.set_physics_process(false)
+	var vfx := MixtureProjectileVfx.new()
+	vfx.setup(MixtureSignature.of(6, PackedStringArray(["bille_rebondissante"])))
+	vfx._bullet = bullet
+	add_child(vfx)
+	bullet.velocity = Vector2(100, 40)
+	bullet.set_bounce(1)
+	vfx._process(0.01)
+	bullet._bounce_off(Vector2.UP)
+	var poses: Array = []
+	for i in 3:
+		vfx._process(0.1 if i > 0 else 0.01)
+		poses.append([int(vfx._sources[-1].position.x) / 22, vfx._transpositions[-1]])
+	_check(poses == [[MixtureFamilyStyle.Pose.SQUASHED, true], [MixtureFamilyStyle.Pose.STRETCHED, false], [MixtureFamilyStyle.Pose.STRETCHED, false]], "bille ecrasee contre le sol puis etiree : %s" % [poses])
+	bullet.free()
+	vfx.free()
 
 func _fire(recipe: Array, type: int) -> void:
 	var ingredients: Array[Ingredient] = []

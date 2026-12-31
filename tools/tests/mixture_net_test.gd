@@ -6,7 +6,7 @@ const PORT: int = 47829
 const TIMEOUT: float = 75.0
 const GOODBYE_TIMEOUT: float = 15.0
 const SHOTS_PER_MIXTURE: int = 4
-const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"]]
+const MIXTURES: Array = [["huile_enflammee"], ["braise"], ["coulee_de_lave", "coulee_de_lave", "coulee_de_lave", "brume_polaire", "brume_polaire"], ["gel_eternel"], ["bile_de_vitriol"], ["etincelle_vive"], ["eclat_meteore"], ["seve_de_vie"], ["bille_rebondissante"], ["noyau_gravitationnel"]]
 const RECIPE: Array[String] = ["res://resources/Ingredients/braise.tres"]
 const ENEMY: Dictionary = {"scene_path": "res://scenes/enemies/enemy_melee.tscn", "position": Vector2(930, 480)}
 
@@ -71,7 +71,7 @@ func _host() -> void:
 		for i in SHOTS_PER_MIXTURE:
 			var effect: ImpactEffect = _effect(names)
 			weapon._fire_bullet(1.0, 420.0, weapon.global_position.direction_to(_enemy.global_position), Bullet.TrajectoryType.LINEAR, effect, Weapon.MIXTURE_BULLET_SCENE)
-			damage_of[names[0]] = effect.effets.reduce(func(sum: float, sub: ImpactEffect) -> float: return sum + sub.damage, 1.0)
+			damage_of[names[0]] = effect.effets.reduce(func(sum: float, sub: ImpactEffect) -> float: return sum + (sub.damage if "damage" in sub else 0.0), 1.0)
 			await get_tree().create_timer(1.0).timeout
 	await get_tree().create_timer(8.0).timeout
 	# Un tir touche deux fois un ennemi (CollisionArea et Hurtbox), comme sur main : on compte les impacts.
@@ -116,7 +116,9 @@ func _client() -> void:
 		if _enemy.lifepoint != known_health[0]:
 			_failures.append("vie changee sans message de l'hote")
 		for type in MixtureFamilyStyle.PATHS.size():
-			var status: MixtureStatusVfx = _enemy.get_node_or_null("MixtureStatus%d" % type)
+			# Le soin se voit sur le tireur, les autres statuts sur la cible.
+			var bearer: Node = _game.players.get_node("1") if type == Ingredient.TypeAlchimie.SOIN else _enemy
+			var status: MixtureStatusVfx = bearer.get_node_or_null("MixtureStatus%d" % type)
 			if status != null:
 				_seen_status(status.signature)
 				_has_heard_loop = _has_heard_loop or status._loop != null
@@ -124,8 +126,8 @@ func _client() -> void:
 		var id: String = names[0]
 		_expect("tir " + id, SHOTS_PER_MIXTURE)
 		_expect("projectile " + id, SHOTS_PER_MIXTURE)
-		_expect("statut " + id, 1)
-		if Ingredient.from_id(id).zone_base > 0.0:
+		_expect("statut " + id, 0 if id == "bille_rebondissante" else 1)
+		if _effect(names).effets.any(func(sub: ImpactEffect) -> bool: return sub.get_radius() > 0.0):
 			_expect("zone " + id, SHOTS_PER_MIXTURE)
 		_expect("impact " + id, SHOTS_PER_MIXTURE)
 	_expect("anneau de glace", SHOTS_PER_MIXTURE)
