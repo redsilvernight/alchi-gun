@@ -62,6 +62,54 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 - L'axe des segments et de la queue est allongé dans le modèle pour garder la même longueur à l'écran dans toutes les directions. Les profils de la tête (00 et 08) sont tournés de 14° vers la caméra pour montrer la gueule.
 - Part d'IA : modèle, poses et rampes écrits en code par Claude. Les concepts (FLUX.2 local) n'ont servi que de référence de forme. Aucun asset tiers.
 
+## Combat
+
+`scenes/enemies/boss_03.tscn`, `scripts/enemies/boss_03.gd` (attaques), `ouroboros_path.gd` (trace), `ouroboros_body.gd` (un serpent), `ouroboros_piece.gd` (une pièce). Étage 11 et plus (`bosses.tres`). 12 tonneaux, puis deux fois 6, puis 12.
+
+| Attaque | Phase | Annonce | Dégâts | Réponse |
+|---|---|---|---|---|
+| Étreinte : l'anneau s'enroule en 1,4 s environ (sans danger), puis se resserre de 265 à 181 unités | 1, 3 | 1,6 puis 1,45 s, disque de 148 | 14 | sortir entre la gueule et la queue |
+| Morsure : couloir de 72 de large de chaque côté, du crâne à la gueule | 1, 2, 3 (deux de suite) | 0,72 puis 0,62 s | 12 | pas de côté |
+| Morsures croisées : une par serpent, la seconde 0,35 s après | 2 | 0,72 s chacune | 12 | quitter le croisement |
+| Crachat : 3, 4 puis 5 flaques de 70, une par joueur, posées 3 s | 1, 2, 3 | 0,70 s | 6 | marcher entre les flaques |
+| Traînée : flaque de 34 derrière la queue, 1,2 s | 3 | 0,40 s | 6 | ne pas suivre la queue |
+| Noyau à nu après chaque attaque, 2 s | 3 | cercle doré | aucun | tirer dessus : dégâts doublés |
+
+- Phases à 66 % et 33 %. Entrée 2,45 s : flaque, sortie pièce par pièce, anneau fermé. Mort : tonneaux de la queue à la tête, puis la tête ; aucune zone dès la première image.
+- Corps traversable partout, sauf pendant le resserrement : il fait mur, mais rien ne bloque entre le crâne et la queue. L'ouverture donne toujours sur la salle. Joueur dans un coin : l'étreinte est refusée, une autre attaque part.
+- Une morsure ou une flaque qui ne laisserait aucun point libre à portée d'un joueur visé n'est pas lancée (`_leaves_way_out`).
+- Le corps seul ne blesse jamais. Zones : `GroundZone`, argent par `set_mercury` ; `set_ratio(1.0)` donne le disque de l'étreinte, rond à l'écran comme l'anneau.
+- Une seule `Hurtbox` pour tout le corps : une balle, une touche. Chaque pièce est dans le groupe `Enemies` pour que les zones des mixtures l'atteignent ; plusieurs pièces touchées dans la même image comptent pour un seul coup.
+- Réseau : aucune position envoyée en continu. À chaque élan, le serveur envoie tête, direction, but, longueur et durée ; chacun refait la même trace. Trace complète envoyée à l'arrivée d'un client, à la scission et à la réunion.
+
+| Son | Repli actuel |
+|---|---|
+| `boss_ouroboros_intro` | `boss_cornue_intro` |
+| `boss_ouroboros_constrict` | `boss_athanor_charge` |
+| `boss_ouroboros_bite` (morsure et fermeture de l'anneau) | `boss_cornue_peck` |
+| `boss_ouroboros_spit` | `boss_cornue_lob` |
+| `boss_ouroboros_split` | `boss_cornue_burst` |
+| `boss_ouroboros_phase` | `boss_athanor_phase` |
+| `boss_ouroboros_death` | `boss_cornue_death` |
+
+### Point de reprise
+- Fait : combat, tests, film, documentation.
+- Dernier changement non retesté : en phase 3, la mort commence à l’image 3 de `eclate` (`BARE_BURST_FRAME`).
+- Suite : relancer `boss_ouroboros_test.sh`, `boss_ouroboros_net_test.sh`, `boss_cornue_test.sh`.
+- Suite : regarder une planche du film final, puis retirer ce point de reprise.
+
+## Durée du combat
+Vraies balles d'eau du pistolet de base, sans interface, tir continu, 5 parties par ligne, même script pour les trois boss. Vie 95, comme La Cornue.
+
+| Boss, étage | Durée |
+|---|---|
+| L'Athanor, 11 | 13,5 s |
+| La Cornue, 11 | 19,4 s |
+| L'Ouroboros, 11 | 19,4 s (18,4 à 20,9), noyau visé quand il est à nu |
+
+Coût, 2 serpents et 10 zones : 0,43 ms de script par image ; image complète en fenêtre 1,47 ms (médiane), contre 0,88 ms sans boss.
+
 ## État
 - Fait : 1244 images, planche `captures/ouroboros_planche.png`, film assemblé `captures/ouroboros_anim.gif`, comparaison `captures/ouroboros_taille_jeu.png` (images assemblées hors du jeu).
-- Reste à faire : scène et combat, capture en jeu, accord humain sur le modèle.
+- En jeu : film `captures/ouroboros_jeu.gif`. Tests : `tools/tests/boss_ouroboros_test.sh`, `boss_ouroboros_net_test.sh`.
+- Reste à faire : sons propres `boss_ouroboros_*`, accord humain sur le modèle et le combat.

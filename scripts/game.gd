@@ -33,6 +33,7 @@ const BOSS_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/bosses.tres"
 const BOSS_SCENE_PATHS: Array[String] = [
 	"res://scenes/enemies/boss_01.tscn",
 	"res://scenes/enemies/boss_02.tscn",
+	"res://scenes/enemies/boss_03.tscn",
 ]
 const BOSS_HEALTHBAR_SCENE_PATH: String = "res://scenes/ui/boss_healthbar.tscn"
 const RUN_SUMMARY_PANEL_SCENE_PATH: String = "res://scenes/ui/run_summary_panel.tscn"
