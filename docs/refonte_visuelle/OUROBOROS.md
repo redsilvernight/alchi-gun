@@ -27,7 +27,8 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 | tete mord | 5 | 14/s | 0,36 s | non | 1 : mâchoire fermée, tête en avant |
 | tete crache | 8 | 12/s | 0,67 s | non | 0 à 3 annonce ; 4 : départ du jet (4 à 6) |
 | tete hit | 3 | 14/s | 0,21 s | non | |
-| tete brisee | 4 | 6/s | 0,67 s | oui | phase 3 |
+| tete brisee | 4 | 6/s | 0,67 s | oui | phase 3, repos |
+| tete ouvre_p3, mord_p3, crache_p3, hit_p3 | 6, 5, 8, 3 | comme la version intacte | | non | phase 3 : mêmes images de contact et même gueule |
 | segment, queue : idle, fissure, a_nu | 4 | 6/s | 0,67 s | oui | phases 1, 2, mercure sans carapace |
 | segment eclate | 8 | 12/s | 0,67 s | non | 1 : la carapace part ; 7 est identique à `flaque boucle` 0 |
 | noyau idle | 6 | 8/s | 0,75 s | oui | |
@@ -62,5 +63,5 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 - Part d'IA : modèle, poses et rampes écrits en code par Claude. Les concepts (FLUX.2 local) n'ont servi que de référence de forme. Aucun asset tiers.
 
 ## État
-- Fait : 892 images, planche `captures/ouroboros_planche.png`, film assemblé `captures/ouroboros_anim.gif`, comparaison `captures/ouroboros_taille_jeu.png` (images assemblées hors du jeu).
-- Reste à faire : scène et combat, capture en jeu, accord humain sur le modèle. `ouvre`, `mord`, `crache` et `hit` n'existent qu'avec le crâne intact : en phase 3, la tête brisée se répare le temps d'une attaque.
+- Fait : 1244 images, planche `captures/ouroboros_planche.png`, film assemblé `captures/ouroboros_anim.gif`, comparaison `captures/ouroboros_taille_jeu.png` (images assemblées hors du jeu).
+- Reste à faire : scène et combat, capture en jeu, accord humain sur le modèle.

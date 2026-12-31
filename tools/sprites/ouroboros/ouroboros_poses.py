@@ -6,7 +6,8 @@ TURNS = [f"{k:02d}" for k in range(16)]  # 00 = est, puis sens horaire a l'ecran
 PIECES = {
     "tete": (160, (80, 100), {
         "idle": (4, 6, True, 16), "ouvre": (6, 12, False, 16), "mord": (5, 14, False, 16),
-        "crache": (8, 12, False, 16), "hit": (3, 14, False, 16), "brisee": (4, 6, True, 16)}),
+        "crache": (8, 12, False, 16), "hit": (3, 14, False, 16), "brisee": (4, 6, True, 16),
+        "ouvre_p3": (6, 12, False, 16), "mord_p3": (5, 14, False, 16), "crache_p3": (8, 12, False, 16), "hit_p3": (3, 14, False, 16)}),
     "segment": (96, (48, 62), {"idle": (4, 6, True, 16), "fissure": (4, 6, True, 16), "a_nu": (4, 6, True, 16), "eclate": (8, 12, False, 1)}),
     "queue": (160, (80, 90), {"idle": (4, 6, True, 16), "fissure": (4, 6, True, 16), "a_nu": (4, 6, True, 16)}),
     "noyau": (96, (48, 70), {"idle": (6, 8, True, 1)}),
@@ -30,7 +31,8 @@ def at(values, i):
 def head(action, i, count):
     """Avance, hauteur, tangage (degres, positif = nez leve), machoire (degres), gorge (mercure en bouche), jet, bouge (ecart des plaques)."""
     t = 2 * pi * i / count
-    p = dict(x=0.0, z=0.0, pitch=12.0, jaw=26.0, gulp=0.0, jet=0.0, burst=0.0, time=i / count, broken=action == "brisee")
+    p = dict(x=0.0, z=0.0, pitch=12.0, jaw=26.0, gulp=0.0, jet=0.0, burst=0.0, time=i / count, broken=action == "brisee" or action.endswith("_p3"))
+    action = action.removesuffix("_p3")
     if action in ("idle", "brisee"):
         p.update(z=.03 * sin(t), jaw=26 + 4 * sin(t), burst=.02 + .02 * sin(t))
     elif action == "ouvre":

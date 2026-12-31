@@ -20,7 +20,7 @@ ROOT, CAPTURES, PAPER = cornue.ROOT, cornue.CAPTURES, cornue.PAPER
 ASSETS, FRAMES = ROOT / "assets/enemies/ouroboros", ROOT / "resources/sprite_frames"
 SMALLEST = 12
 ALLOWED = {OUTLINE} | {c for ramp in RAMPS.values() for c in ramp}
-SCATTERED = {("tete", "crache"), ("tete", "brisee"), ("segment", "eclate"), ("noyau", "idle"), ("flaque", "apparition"), ("flaque", "disparition")}
+SCATTERED = {("tete", "crache"), ("tete", "brisee"), ("tete", "ouvre_p3"), ("tete", "mord_p3"), ("tete", "crache_p3"), ("tete", "hit_p3"), ("segment", "eclate"), ("noyau", "idle"), ("flaque", "apparition"), ("flaque", "disparition")}
 
 
 def prepare(job):

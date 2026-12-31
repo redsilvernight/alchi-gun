@@ -9,7 +9,7 @@ bench="${GAME_WORKBENCH:-E:/Softwares/game-workbench}"
 export UV_CACHE_DIR="${UV_CACHE_DIR:-E:/Softwares/uv-cache}" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$raw"
 pids=()
-for job in "tete idle,ouvre" "tete mord,brisee" "tete crache" "tete hit" "segment idle,fissure" "segment a_nu,eclate" "queue idle,fissure" "queue a_nu" "noyau all" "flaque all"; do
+for job in "tete idle,ouvre" "tete mord,brisee" "tete crache" "tete hit" "tete ouvre_p3,mord_p3" "tete crache_p3,hit_p3" "segment idle,fissure" "segment a_nu,eclate" "queue idle,fissure" "queue a_nu" "noyau all" "flaque all"; do
   "$blender" -b --factory-startup --python-exit-code 1 -P ouroboros_render.py -- "$raw" $job > "$raw/${job//[ ,]/_}.log" 2>&1 &
   pids+=($!)
 done
