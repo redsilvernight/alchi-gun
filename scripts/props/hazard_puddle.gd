@@ -1,8 +1,6 @@
 class_name HazardPuddle
 extends Node2D
 
-const EXPLOSION_VFX_SCENE: String = "res://scenes/effects/area_effect_vfx.tscn"
-
 @export var trigger_type: Ingredient.TypeAlchimie = Ingredient.TypeAlchimie.FEU
 @export var explosion_damage: float = 4.0
 @export var explosion_radius: float = 90.0
@@ -27,10 +25,11 @@ func _trigger() -> void:
 	_whole_sprite.visible = false
 	_triggered_sprite.visible = true
 	_hurtbox.monitorable = false
-	var vfx: Node2D = (load(EXPLOSION_VFX_SCENE) as PackedScene).instantiate()
-	get_tree().current_scene.add_child(vfx)
-	vfx.global_position = global_position
-	vfx.play(Ingredient.TypeAlchimie.EXPLOSIF, explosion_radius, 0.0, explosion_damage)
+	var blast := ImpactArea.new()
+	blast.type_alchimie = Ingredient.TypeAlchimie.EXPLOSIF
+	blast.radius = explosion_radius
+	blast.damage = explosion_damage
+	blast.spawn_visual(get_tree(), global_position)
 	if not multiplayer.is_server():
 		return
 	for enemy in get_tree().get_nodes_in_group("Enemies"):
