@@ -134,26 +134,31 @@ func _check_sounds() -> void:
 		bullet.launch(Vector2.ZERO, Vector2.RIGHT)
 		_check(bullet.impact_sfx_key == ("impact_feu" if names[0] == "braise" else "impact_mixture"), "son d'impact : %s" % names[0])
 		bullet.queue_free()
-	var signature: MixtureSignature = MixtureSignature.of(Ingredient.TypeAlchimie.FEU, PackedStringArray(["braise"]))
 	await get_tree().create_timer(1.0).timeout
-	_check(_loop_count() == 0, "aucune boucle au depart")
+	for type in MixtureFamilyStyle.PATHS.size():
+		if MixtureFamilyStyle.of(type).status_loop_sfx != "":
+			await _check_loop(MixtureSignature.of(type, PackedStringArray()))
+	print("boucles de statut verifiees")
+
+func _check_loop(signature: MixtureSignature) -> void:
+	var key: String = signature.style.status_loop_sfx
+	_check(_loop_count(key) == 0, "aucune boucle au depart : %s" % key)
 	for ending in ["fin du statut", "mort", "cible liberee"]:
 		var target := Dummy.new()
 		add_child(target)
 		MixtureStatusVfx.attach(target, signature, 0.3)
 		MixtureStatusVfx.attach(target, signature, 0.3)
 		await get_tree().create_timer(0.1).timeout
-		_check(_loop_count() == 1, "une seule boucle pendant le statut (%s)" % ending)
+		_check(_loop_count(key) == 1, "une seule boucle pendant le statut (%s, %s)" % [key, ending])
 		if ending == "mort":
 			target.is_dead = true
 		elif ending == "cible liberee":
 			target.queue_free()
 		await get_tree().create_timer(0.3 if ending == "fin du statut" else 0.1).timeout
-		_check(_loop_count() == 0, "boucle liberee : %s" % ending)
-	print("boucle de statut verifiee")
+		_check(_loop_count(key) == 0, "boucle liberee : %s, %s" % [key, ending])
 
-func _loop_count() -> int:
-	return get_tree().get_node_count_in_group("sfx_loop_status_feu_loop")
+func _loop_count(key: String) -> int:
+	return get_tree().get_node_count_in_group("sfx_loop_" + key)
 
 func _check(is_valid: bool, label: String) -> void:
 	if not is_valid:

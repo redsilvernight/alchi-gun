@@ -13,3 +13,6 @@ motion = 2
 zone_sfx = "impact_area_poison"
 zone_loop_sfx = "impact_area_poison_loop"
 zone_loop_interval = 0.9
+fire_sfx = "fire_mixture_poison"
+impact_sfx = "impact_poison"
+status_loop_sfx = "status_poison_loop"

@@ -13,3 +13,6 @@ motion = 1
 zone_sfx = "impact_area_glace"
 zone_loop_sfx = "impact_area_glace_grip"
 zone_loop_interval = 1.4
+fire_sfx = "fire_mixture_glace"
+impact_sfx = "impact_glace"
+status_loop_sfx = "status_glace_loop"

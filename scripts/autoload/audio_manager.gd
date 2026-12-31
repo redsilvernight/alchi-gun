@@ -4,11 +4,16 @@ const SFX_DIR: String = "res://assets/audio/sfx/"
 const MUSIC_DIR: String = "res://assets/audio/music/"
 
 const SFX_POOL_SIZE: int = 20
-const SFX_2D_POOL_SIZE: int = 14
+const SFX_2D_POOL_SIZE: int = 24
+const MAX_MIXTURE_VOICES: int = 8
+const ALERT_PRIORITY: float = 1000.0
 
 const SFX_2D_MAX_DISTANCE: float = 1600.0
 const SFX_2D_ATTENUATION: float = 1.4
 const MAX_VOICES_PER_LOOP: int = 4
+const MAX_LOOP_VOICES: int = 8
+const LOOP_GROUP: StringName = &"sfx_loop"
+const MAX_VARIANTS: int = 3
 
 const MUSIC_FADE_DURATION: float = 1.2
 const MUSIC_SILENT_OFFSET_DB: float = -40.0
@@ -61,45 +66,50 @@ func play_sfx(key: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 		return
 	var player: AudioStreamPlayer = _take_sfx_player()
 	player.stream = stream
-	player.bus = "UI" if AudioMix.is_ui(key) else "SFX"
+	player.bus = AudioMix.bus_for(key)
 	player.volume_db = AudioMix.gain_db(key) + volume_db
 	player.pitch_scale = _pitch_for(key) * pitch
 	player.play()
 	_apply_duck_for(key)
 
 
-func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0) -> void:
-	if not _consume_rate_limit(key):
-		return
+## Renvoie la voix utilisée, ou null si le son n'est pas joué.
+func play_sfx_at(key: String, position: Vector2, volume_db: float = 0.0, pitch: float = 1.0, from: float = 0.0) -> AudioStreamPlayer2D:
 	var stream: AudioStream = _load_sfx(key)
-	if stream == null:
-		return
-	var player: AudioStreamPlayer2D = _take_sfx_2d_player()
+	if stream == null or from >= stream.get_length():
+		return null
+	var bus: StringName = AudioMix.bus_for(key)
+	var player: AudioStreamPlayer2D = _take_sfx_2d_player(bus)
+	if player == null or not _consume_rate_limit(key):
+		return null
 	player.stream = stream
+	player.bus = bus
 	player.global_position = position
 	player.volume_db = AudioMix.gain_db(key) + volume_db
 	player.pitch_scale = _pitch_for(key) * pitch
-	player.play()
+	player.play(from)
 	_apply_duck_for(key)
+	return player
 
 
 ## Boucle portée par la cible, libérée avec elle ou par queue_free().
-## Renvoie null au-delà de MAX_VOICES_PER_LOOP voix pour la même clé.
+## Renvoie null au-delà de MAX_VOICES_PER_LOOP voix pour la même clé ou de MAX_LOOP_VOICES en tout.
 func attach_loop(key: String, target: Node2D, volume_db: float = 0.0, pitch: float = 1.0) -> AudioStreamPlayer2D:
 	var group: StringName = "sfx_loop_" + key
-	if get_tree().get_node_count_in_group(group) >= MAX_VOICES_PER_LOOP:
+	if get_tree().get_node_count_in_group(group) >= MAX_VOICES_PER_LOOP or get_tree().get_node_count_in_group(LOOP_GROUP) >= MAX_LOOP_VOICES:
 		return null
 	var stream: AudioStream = _load_sfx(key)
 	if stream == null:
 		return null
 	var player := AudioStreamPlayer2D.new()
 	player.stream = stream
-	player.bus = "SFX"
+	player.bus = AudioMix.bus_for(key)
 	player.max_distance = SFX_2D_MAX_DISTANCE
 	player.attenuation = SFX_2D_ATTENUATION
 	player.volume_db = AudioMix.gain_db(key) + volume_db
 	player.pitch_scale = _pitch_for(key) * pitch
 	player.add_to_group(group)
+	player.add_to_group(LOOP_GROUP)
 	target.add_child(player)
 	player.play(randf() * stream.get_length())
 	return player
@@ -207,15 +217,25 @@ func _take_sfx_player() -> AudioStreamPlayer:
 	return candidate
 
 
-func _take_sfx_2d_player() -> AudioStreamPlayer2D:
-	var candidate: AudioStreamPlayer2D = _sfx_2d_pool[0]
-	var least_remaining: float = INF
-	for player in _sfx_2d_pool:
-		if not player.playing:
-			return player
+## Au-delà de MAX_MIXTURE_VOICES, une mixture remplace la mixture la plus proche de sa fin.
+## Seule une alerte peut couper une alerte : sinon renvoie null et le son est abandonné.
+func _take_sfx_2d_player(bus: StringName) -> AudioStreamPlayer2D:
+	var is_mixture: bool = bus == AudioMix.MIXTURES_BUS
+	var playing: Array[AudioStreamPlayer2D] = _sfx_2d_pool.filter(func(player: AudioStreamPlayer2D) -> bool: return player.playing)
+	var mixtures: Array[AudioStreamPlayer2D] = playing.filter(func(player: AudioStreamPlayer2D) -> bool: return player.bus == AudioMix.MIXTURES_BUS)
+	var is_full: bool = is_mixture and mixtures.size() >= MAX_MIXTURE_VOICES
+	if not is_full and playing.size() < _sfx_2d_pool.size():
+		return _sfx_2d_pool[_sfx_2d_pool.find_custom(func(player: AudioStreamPlayer2D) -> bool: return not player.playing)]
+	var candidate: AudioStreamPlayer2D = null
+	var lowest: float = INF
+	for player in (mixtures if is_full else playing):
 		var remaining: float = _remaining_time(player.stream, player.get_playback_position())
-		if remaining < least_remaining:
-			least_remaining = remaining
+		if player.bus == AudioMix.ALERTS_BUS:
+			if bus != AudioMix.ALERTS_BUS:
+				continue
+			remaining += ALERT_PRIORITY
+		if remaining < lowest:
+			lowest = remaining
 			candidate = player
 	return candidate
 
@@ -231,16 +251,24 @@ func preload_sfx(key: String) -> bool:
 
 
 func _load_sfx(key: String) -> AudioStream:
-	if _sfx_cache.has(key):
-		return _sfx_cache[key]
-	for ext in [".ogg", ".wav"]:
-		var path: String = SFX_DIR + key + ext
-		if ResourceLoader.exists(path):
-			var stream: AudioStream = load(path)
-			_sfx_cache[key] = stream
-			return stream
+	if not _sfx_cache.has(key):
+		_sfx_cache[key] = _find_variants(key)
+	if not _sfx_cache[key].is_empty():
+		return _sfx_cache[key].pick_random()
 	push_warning("AudioManager: SFX introuvable pour la clé '%s'" % key)
 	return null
+
+
+## Variantes : <clé>, <clé>_2, <clé>_3, tirées au hasard à chaque lecture.
+func _find_variants(key: String) -> Array[AudioStream]:
+	var streams: Array[AudioStream] = []
+	for i in range(1, MAX_VARIANTS + 1):
+		for ext in [".ogg", ".wav"]:
+			var path: String = SFX_DIR + key + ("" if i == 1 else "_%d" % i) + ext
+			if ResourceLoader.exists(path):
+				streams.append(load(path))
+				break
+	return streams
 
 
 func _load_music(key: String) -> AudioStream:

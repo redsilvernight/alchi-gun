@@ -7,7 +7,7 @@ const GUARD_COLOR := Color(0.82, 0.92, 1.0)
 const LEAF_COLOR := Color(0.47, 0.88, 0.36)
 const PETAL_COLOR := Color(1.0, 0.6, 0.74)
 const HEAL_OUTLINE := Color(0.14, 0.24, 0.16)
-const EXPLOSION_SFX := "impact_area_explosif"
+const EXPLOSION_SFX := "enemy_blast"
 const SHELL_HEIGHT := 230.0
 const MUZZLE_DURATION := 0.12
 

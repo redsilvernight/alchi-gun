@@ -13,3 +13,6 @@ motion = 3
 zone_sfx = "impact_area_electrique"
 zone_loop_sfx = "impact_area_electrique_loop"
 zone_loop_interval = 0.5
+fire_sfx = "fire_mixture_electrique"
+impact_sfx = "impact_electrique"
+status_loop_sfx = "status_electrique_loop"

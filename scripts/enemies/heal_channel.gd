@@ -4,7 +4,8 @@ extends AnnouncedAttack
 const HAND_HEIGHT := 2.0
 const HAND_DISTANCE := 34.0
 const CHANNEL_TINT := Color(0.62, 0.88, 0.5, 0.35)
-const HEAL_SFX := "pickup_ingredient"
+const CHANNEL_SFX := "enemy_heal_channel"
+const HEAL_SFX := "enemy_heal_bloom"
 
 @export var recover := 0.3
 @export var aim_frame := 5
@@ -43,6 +44,7 @@ func _rpc_channel(target_path: NodePath, elapsed := 0.0) -> void:
 	_begin(_enemy.global_position.direction_to(_target.global_position), elapsed)
 	_has_healed = false
 	_has_bloomed = false
+	_play_warning_sfx(CHANNEL_SFX, elapsed)
 	_warning = PixelEffect.spawn(_enemy.get_parent(), _enemy.global_position, INF, PixelEffect.ABOVE, _paint_stream)
 
 func _animate() -> void:

@@ -11,3 +11,6 @@ sheet = ExtResource("2")
 zone_shader = ExtResource("3")
 motion = 4
 zone_sfx = "impact_area_explosif"
+fire_sfx = "fire_mixture_explosif"
+impact_sfx = "impact_explosif"
+status_loop_sfx = "status_explosif_loop"
