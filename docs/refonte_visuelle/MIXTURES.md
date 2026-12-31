@@ -19,7 +19,8 @@ Decor -10, sol des mixtures -5 (accents -4), alertes ennemies -1, creatures et f
 3. Shader de zone : `#include "zone_common.gdshaderinc"`, `int rim(float edge, float angle, float dither)` pour le bord, `int pattern(vec2 cell, float depth, float angle, float dither)` pour le sol, puis `#include "zone_fragment.gdshaderinc"`. `motif` et `variant` (particule de l'ingredient) separent les sols. Modele : `zone_glace.gdshader`.
 4. Remplir dans le `.tres` : `sheet`, `zone_shader`, `fire_sfx` (tir), `impact_sfx` (impact sans zone), `status_loop_sfx` (fichier en boucle, porte par `attach_loop`), `zone_sfx`, `zone_loop_sfx`. Son vide : ancien son ou silence. `mixture_data_test.sh` verifie les cles. `sheet` active la famille ; sans elle, l'ancien visuel reste.
 5. Aucun code : tir, impact, zone et statut viennent de `ImpactEffect.spawn_visual` pour les 8 types, REBOND dominant compris. SOIN pose un statut visuel de 0,8 s sur le tireur (`get_status_target`).
-6. Mouvement : champ `motion` du `.tres`, seule option ajoutee a la base, car le feu montait en boucle partout. `RISE` monte (feu), `FREEZE` pousse, se fige, se brise et neige (glace), `OOZE` gonfle, creve et coule (poison), `JUMP` saute par a-coups (electrique), `BLAST` pulse, detone et fume (explosif), `BLOOM` fleurit et s'envole (soin), `BOUNCE` s'ecrase et s'etire (rebond), `SPIRAL` aspire vers le centre (attraction). Les suites d'images, la densite et le rythme sont dans les tables de `MixtureFamilyStyle` ; une famille de plus y ajoute une ligne.
+6. Soin : une figure par ingredient dans `MixtureStatusVfx._draw_care`, choisie par la particule (pluie, chapelets, ailes, ronde, eventail, fleurs en orbite, plants, croix). Le test limite la part commune a 40 %.
+7. Mouvement : champ `motion` du `.tres`, seule option ajoutee a la base, car le feu montait en boucle partout. `RISE` monte (feu), `FREEZE` pousse, se fige, se brise et neige (glace), `OOZE` gonfle, creve et coule (poison), `JUMP` saute par a-coups (electrique), `BLAST` pulse, detone et fume (explosif), `BLOOM` fleurit et s'envole (soin), `BOUNCE` s'ecrase et s'etire (rebond), `SPIRAL` aspire vers le centre (attraction). Les suites d'images, la densite et le rythme sont dans les tables de `MixtureFamilyStyle` ; une famille de plus y ajoute une ligne.
 
 ## Ajouter une signature
 1. Dans `resources/Ingredients/<id>.tres`, groupe Signature : `motif` (1 eclats, 2 coulant, 3 dansant, 4 massif), `particule` (1 a 9, lignes `particle_N` de la planche), `couleur_matiere` (indices 8 et 9), `hauteur_son`.
@@ -40,10 +41,10 @@ Tir, impact, zone et statut des huit familles sont branches dans les `.tres` ; l
 
 ## Connu
 - Un tir touche deux fois un ennemi (`CollisionArea` et `Hurtbox`), comme sur main : degats, impact et zone sont doubles. Corriger changerait l'equilibrage.
-- A l'impact d'un motif massif ou explosif, l'eclair couvre la cible pendant environ 0,15 s, comme pour le feu.
+- L'eclair d'impact passe sous les creatures (`BURST_LAYER`) ; une seule image d'etoile, 0,055 s, passe devant la cible.
 - Egalite de types : le premier type verse domine.
 - L'ancien effet `scripts/effects/area_effect_vfx.gd` (z 0) n'est plus joue : les huit familles ont leur planche et la flaque explosive utilise l'effet Explosif. Il reste comme repli d'un style sans planche ; suppression a valider.
-- Contre un ennemi, la bille consomme ses ricochets en quelques images (double contact, comme sur main) : le rebond se voit surtout contre les murs.
+- Contre un ennemi, la bille consomme ses ricochets en quelques images (double contact, regle identique sur main, laissee telle quelle) : le rebond se voit surtout contre les murs.
 - Soin et Rebond n'ont pas de zone en jeu, meme si deux ingredients de soin portent une `zone_base`.
 - `cendre_ardente.tres` s'appelle « Centre Ardente » en jeu : faute de frappe probable, nom laisse tel quel.
 
