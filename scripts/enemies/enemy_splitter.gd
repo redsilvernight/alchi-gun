@@ -10,6 +10,7 @@ const SWELL_DURATION := 0.5
 @export var split_spawn_radius: float = 48.0
 var target: Node2D = null
 var _has_split: bool = false
+var _swell: Tween = null
 @onready var sprite: AnimatedSprite2D = $Sprite2D
 var _last_facing_direction: Vector2 = Vector2.DOWN
 
@@ -19,6 +20,12 @@ func _ready() -> void:
 	super()
 	state_machine = EnemyStateMachine.new(EnemyStateIdle.new(self, EnemyStateChase.new(self)))
 	sprite.play()
+	if multiplayer.is_server():
+		multiplayer.peer_connected.connect(_on_peer_connected)
+
+func _on_peer_connected(peer_id: int) -> void:
+	if _swell != null and _swell.is_running():
+		_rpc_split.rpc_id(peer_id, _swell.get_total_elapsed_time())
 
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
@@ -57,9 +64,9 @@ func _split() -> void:
 	_rpc_split.rpc()
 
 @rpc("authority", "call_local", "reliable")
-func _rpc_split() -> void:
+func _rpc_split(elapsed := 0.0) -> void:
 	_has_split = true
-	AudioManager.play_sfx_at("enemy_split", global_position)
+	AudioManager.play_sfx_at("enemy_split", global_position, 0.0, 1.0, elapsed)
 	_strike.process_mode = PROCESS_MODE_DISABLED
 	sprite.pause()
 	var rest_position := sprite.position
@@ -68,9 +75,11 @@ func _rpc_split() -> void:
 		var beat := floorf(progress * 8.0) / 8.0
 		sprite.scale = rest_scale * Vector2(1.0 + SWELL * beat, 1.0 + SWELL * beat * (0.6 if int(progress * 8.0) % 2 == 0 else 1.0))
 		sprite.position = rest_position + Vector2(5.0 * beat * (1.0 if int(progress * 16.0) % 2 == 0 else -1.0), -24.0 * beat)
-	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_method(swell, 0.0, 1.0, SWELL_DURATION)
-	tween.tween_callback(_burst)
+	_swell = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	_swell.tween_method(swell, 0.0, 1.0, SWELL_DURATION)
+	_swell.tween_callback(_burst)
+	if elapsed > 0.0:
+		_swell.custom_step(elapsed)
 
 func _burst() -> void:
 	AudioManager.play_sfx_at("creature_shatter", global_position)
