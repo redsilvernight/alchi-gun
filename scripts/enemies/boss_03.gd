@@ -33,7 +33,7 @@ const SHELL_PARAMETERS: Array[StringName] = [&"flash", &"stretch", &"recoil", &"
 const ORBIT_RADIUS := 300.0
 const PULL_ORBIT_RADIUS := 170.0
 const LUNGE_TIME := OuroborosPilot.LUNGE_TIME
-const CORE_CLEARANCE := 250.0
+const CORE_CLEARANCE := 320.0
 const HEAD_VISUAL_RADIUS := 78.0
 const PIECE_VISUAL_RADIUS := 54.0
 
@@ -411,11 +411,14 @@ func _leaves_way_out(from: Vector2, to: Vector2, radius: float, warning: float, 
 # La tete se tourne d'abord vers la cible ; de deux serpents, celui qui y arrive le plus vite crache.
 func _start_spit() -> bool:
 	var plans := []
-	var least := INF
+	var best := INF
+	var least := 0.0
 	for i in _bodies.size():
 		var plan := _pilot.turn_to(_bodies[i], _home(i), _target_ground(), hunt_speed)
 		var duration: float = 0.0 if plan.is_empty() else plan.delay + plan.travel
-		if duration < least:
+		var rank := duration if _pilot.is_home(_bodies[i], _home(i)) else duration + 10.0
+		if rank < best:
+			best = rank
 			least = duration
 			_spitter = i
 			plans.clear()
@@ -551,12 +554,12 @@ func _place_core() -> void:
 		_core.set_present(is_exposed)
 		_core.get_node("Hurtbox").set_deferred("collision_layer", 128 if is_exposed else 0)
 
-# Noyau a nu : les balles passent a travers les tonneaux qui l'entourent.
+# Noyau a nu : les balles passent a travers les pieces qui l'entourent.
 func _place_shapes() -> void:
 	for i in _hurts.size():
 		_hurts[i].global_position = _pool[i].center()
 		_solids[i].global_position = _pool[i].ground
-		var is_hittable := _pool[i].visible and not (_core.visible and i > 0 and _pool[i].ground.distance_to(_core.ground) < CORE_CLEARANCE)
+		var is_hittable := _pool[i].visible and not (_core.visible and _pool[i].ground.distance_to(_core.ground) < CORE_CLEARANCE)
 		if _hurts[i].disabled == is_hittable:
 			_hurts[i].set_deferred("disabled", not is_hittable)
 
@@ -634,7 +637,7 @@ func _split() -> void:
 	second.set_pieces(_chain([SEGMENTS + 3, 12, 11, 10, 9, 8, 7, SEGMENTS + 1]))
 	whole.set_pieces(_chain([0, 1, 2, 3, 4, 5, 6, SEGMENTS + 2]))
 	_bodies = [whole, second]
-	_pilot.share_room(whole.head_ground(), second.head_ground())
+	_pilot.share_room(whole.pieces[HALF / 2].ground, second.path.point_at(second.head_arc - second.length() * 0.5))
 	_share_bodies()
 
 # Une seule trace : celle de la seconde moitie, un raccord, puis celle de la premiere.

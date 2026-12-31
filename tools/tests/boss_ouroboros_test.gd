@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Usage : bash tools/tests/boss_ouroboros_test.sh [attaques|issues|corps|phases]
+# Usage : bash tools/tests/boss_ouroboros_test.sh [attaques|issues|corps|phases|salle]
 
 const BOSS := "res://scenes/enemies/boss_03.tscn"
 const TIMEOUT := 14.0
@@ -47,6 +47,7 @@ func _run() -> void:
 		await _test_bullets()
 		await _test_mixtures()
 		await _test_core()
+		await _test_one_impact()
 		await _test_silhouette()
 		await _test_cost()
 	if groups.is_empty() or groups.has("phases"):
@@ -56,6 +57,9 @@ func _run() -> void:
 		await _test_patterns()
 		for boss_phase in [1, 2, 3]:
 			await _test_death(boss_phase)
+	if groups.is_empty() or groups.has("salle"):
+		await _test_stays_in_room()
+		await _test_two_halves()
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))
 	quit(_failures)
 
@@ -195,6 +199,9 @@ func _test_pools() -> void:
 	for is_inside: bool in [true, false]:
 		await _spawn(CENTER + Vector2(300, 0))
 		_boss._start_spit()
+		await _until_action(&"spit")
+		var head: RefCounted = _boss._bodies[0]
+		_check(absf(head.heading().angle_to(_feet() - head.head_ground())) < PI * 0.25, "crachat : la tete fait face au joueur")
 		await _until(func() -> bool: return _boss._zones.any(is_instance_valid))
 		_check(_boss._zones.size() == 3, "crachat : trois flaques")
 		var zone: Node2D = _boss._zones[0]
@@ -436,6 +443,16 @@ func _test_core() -> void:
 		_shoot(core.global_position - along * 130.0, along)
 		await _frames(45)
 		_check(is_equal_approx(life - _boss.lifepoint, _boss.core_multiplier), "noyau : balle a %.0f degats pour 1" % (life - _boss.lifepoint))
+	var doubled := 0
+	for turn in 16:
+		_boss.lifepoint = _boss.max_lifepoint
+		var aim := Vector2.from_angle(TAU * turn / 16.0)
+		var life: float = _boss.lifepoint
+		var from: Vector2 = core.global_position - aim * 260.0
+		_shoot(from if FLOOR.has_point(from) else core.global_position - aim * 100.0, aim)
+		await _frames(45)
+		doubled += int(is_equal_approx(life - _boss.lifepoint, _boss.core_multiplier))
+	_check(doubled >= 14, "noyau : %d tirs vises sur 16 comptent double" % doubled)
 	var zone: Resource = load(EFFECTS + "impact_area.gd").new()
 	zone.damage = 2.0
 	zone.radius = 150.0
@@ -447,6 +464,58 @@ func _test_core() -> void:
 	_boss._start_walk()
 	await _frames(3)
 	_check(not core.visible and core.get_node("Hurtbox").collision_layer == 0, "noyau : cache hors repos")
+
+# Balle a zone qui touche le noyau et le corps dans la meme image : une seule zone posee.
+func _test_one_impact() -> void:
+	await _spawn(Vector2(120, 120), 3)
+	_boss._start(&"exposed", 60.0)
+	_boss._bodies[0].stop()
+	await _frames(3)
+	var bullet := _shoot(Vector2(120, 700), Vector2.RIGHT, 1.0)
+	var life: float = _boss.lifepoint
+	bullet._on_area_entered(_boss._core.get_node("Hurtbox"))
+	bullet._on_area_entered(_boss.get_node("Hurtbox"))
+	_check(is_equal_approx(life - _boss.lifepoint, _boss.core_multiplier), "balle : consommee par la premiere piece touchee")
+	await _frames(2)
+
+# Joueur immobile dans chaque angle et contre chaque mur : ni la tete ni le corps ne quittent la salle, il est touche, et le combat finit.
+func _test_stays_in_room() -> void:
+	for place: Vector2 in [FLOOR.position, FLOOR.end, Vector2(FLOOR.end.x, FLOOR.position.y), Vector2(FLOOR.position.x, FLOOR.end.y), Vector2(CENTER.x, FLOOR.position.y), Vector2(CENTER.x, FLOOR.end.y), Vector2(FLOOR.position.x, CENTER.y), Vector2(FLOOR.end.x, CENTER.y)]:
+		for run in 3:
+			seed(100 + run)
+			await _spawn(place)
+			var worst := 0.0
+			var hits := 0
+			var frames := 0
+			var last_hit := 0
+			var longest := 0
+			while is_instance_valid(_boss) and not _boss.is_dead and frames < 60 * 90:
+				_player.position = place - FEET
+				_player.can_take_damage = true
+				for piece: Node2D in _boss._pool:
+					if piece.visible:
+						worst = maxf(worst, piece.ground.distance_to(piece.ground.clamp(Vector2(92, 92), Vector2(1252, 868))))
+				if frames % 15 == 0:
+					_boss.take_damage(_boss.max_lifepoint / 100.0)
+				frames += 1
+				await physics_frame
+				if _lost() > 0.0:
+					hits += 1
+					last_hit = frames
+					_heal()
+				longest = maxi(longest, frames - last_hit)
+			_check(worst < 6.0 and hits >= 3 and longest < 60 * 11 and frames < 60 * 90, "salle : joueur en %s, graine %d, corps hors des bords de %.0f, %d coups, %.1f s de repit au plus, fini en %.0f s" % [place, run, worst, hits, longest / 60.0, frames / 60.0])
+
+func _test_two_halves() -> void:
+	await _spawn(CENTER, 2)
+	var mixed := 0
+	for frame in 60 * 40:
+		_player.can_take_damage = false
+		_player.position = CENTER + Vector2(330 * sin(frame * 0.013), 200 * cos(frame * 0.009)) - FEET
+		if _boss._bodies[0].pieces.any(func(piece: Node2D) -> bool: return _boss._bodies[1].pieces.any(func(other: Node2D) -> bool: return piece.ground.distance_to(other.ground) < 80.0)):
+			mixed += 1
+		await physics_frame
+	_check(mixed < 60 * 40 * 0.08, "phase 2 : serpents superposes %.0f %% du temps" % (mixed / 24.0))
 
 func _test_silhouette() -> void:
 	await _spawn(Vector2(120, 120))
@@ -561,7 +630,7 @@ func _test_patterns() -> void:
 		var two_bites := false
 		for frame in 60 * 45:
 			_player.can_take_damage = false
-			_player.position = CENTER + Vector2(330 * sin(frame * 0.013), 200 * cos(frame * 0.009)) - FEET
+			_player.position = CENTER + Vector2((150 if boss_phase == 2 else 330) * sin(frame * 0.013), 200 * cos(frame * 0.009)) - FEET
 			seen[_boss.action] = true
 			two_bites = two_bites or (_boss.action == &"bite" and _boss._bite_duration() > 0.5)
 			for piece: Node2D in _boss._pool:

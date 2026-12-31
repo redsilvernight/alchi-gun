@@ -64,7 +64,7 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 
 ## Combat
 
-`scenes/enemies/boss_03.tscn`, `scripts/enemies/boss_03.gd` (attaques), `ouroboros_path.gd` (trace), `ouroboros_body.gd` (un serpent), `ouroboros_piece.gd` (une pièce). Étage 11 et plus (`bosses.tres`). 12 tonneaux, puis deux fois 6, puis 12.
+`scenes/enemies/boss_03.tscn`, `scripts/enemies/boss_03.gd` (attaques), `ouroboros_pilot.gd` (choix des trajectoires, serveur seulement), `ouroboros_path.gd` (trace), `ouroboros_body.gd` (un serpent), `ouroboros_piece.gd` (une pièce). Étage 11 et plus (`bosses.tres`). 12 tonneaux, puis deux fois 6, puis 12.
 
 | Attaque | Phase | Annonce | Dégâts | Réponse |
 |---|---|---|---|---|
@@ -73,11 +73,14 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 | Morsures croisées : une par serpent, la seconde 0,35 s après | 2 | 0,72 s chacune | 12 | quitter le croisement |
 | Crachat : 3, 4 puis 5 flaques de 70, une par joueur, posées 3 s | 1, 2, 3 | 0,70 s | 6 | marcher entre les flaques |
 | Traînée : flaque de 34 derrière la queue, 1,2 s | 3 | 0,40 s | 6 | ne pas suivre la queue |
-| Noyau à nu après chaque attaque, 2 s | 3 | cercle doré | aucun | tirer dessus : dégâts doublés |
+| Noyau à nu après chaque attaque, 2 s | 3 | cercle doré | aucun | tirer dessus : dégâts doublés ; les balles traversent les pièces à moins de 320 unités |
 
 - Phases à 66 % et 33 %. Entrée 2,45 s : flaque, sortie pièce par pièce, anneau fermé. Mort : tonneaux de la queue à la tête, puis la tête ; aucune zone dès la première image.
 - Corps traversable partout, sauf pendant le resserrement : il fait mur, mais rien ne bloque entre le crâne et la queue. L'ouverture donne toujours sur la salle. Joueur dans un coin : l'étreinte est refusée, une autre attaque part.
 - Une morsure ou une flaque qui ne laisserait aucun point libre à portée d'un joueur visé n'est pas lancée (`_leaves_way_out`).
+- La salle est figée à l'apparition. Une trace ne quitte jamais son aire : à chaque pas, un virage serré (rayon 110) doit y tenir en entier, à gauche ou à droite, et sert de secours. Une morsure peut finir plus près d'un mur : l'élan suivant recule d'abord sur la trace.
+- Phase 2 : chaque serpent garde sa moitié de salle et n'en sort que le temps d'une morsure. Avant de cracher, la tête se tourne vers la cible (action `aim`).
+- Le bord des zones est répété au-dessus du corps (`GroundZone.show_contour`).
 - Le corps seul ne blesse jamais. Zones : `GroundZone`, argent par `set_mercury` ; `set_ratio(1.0)` donne le disque de l'étreinte, rond à l'écran comme l'anneau.
 - Une seule `Hurtbox` pour tout le corps : une balle, une touche. Chaque pièce est dans le groupe `Enemies` pour que les zones des mixtures l'atteignent ; plusieurs pièces touchées dans la même image comptent pour un seul coup.
 - Réseau : aucune position envoyée en continu. À chaque élan, le serveur envoie tête, direction, but, longueur et durée ; chacun refait la même trace. Trace complète envoyée à l'arrivée d'un client, à la scission et à la réunion.
@@ -101,7 +104,9 @@ Vraies balles d'eau du pistolet de base, sans interface, tir continu, 5 parties 
 | La Cornue, 11 | 19,4 s |
 | L'Ouroboros, 11 | 19,4 s (18,4 à 20,9), noyau visé quand il est à nu |
 
-Coût, 2 serpents et 10 zones : 0,43 ms de script par image ; image complète en fenêtre 1,47 ms (médiane), contre 0,88 ms sans boss.
+Dans `game.tscn`, étage 11, 4 tirs par seconde, 36 parties (angles, murs, immobile, esquive, au hasard) : 23 à 32 s, toutes finies.
+
+Coût (mesuré avant les contours de zones), 2 serpents et 10 zones : 0,43 ms de script par image ; image complète en fenêtre 1,47 ms (médiane), contre 0,88 ms sans boss.
 
 ## État
 - Fait : 1244 images, planche `captures/ouroboros_planche.png`, film assemblé `captures/ouroboros_anim.gif`, comparaison `captures/ouroboros_taille_jeu.png` (images assemblées hors du jeu).

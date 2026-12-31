@@ -14,6 +14,7 @@ const HALF_WIDTH := 60.0
 const RETREAT_LIMIT := 390.0
 const RETREAT_SPEED := 900.0
 const RETREAT_TIMES := Vector2(0.12, 0.35)
+const RETURN_SPEED := 640.0
 const COIL_LENGTH := 3400.0
 const COIL_PRECISION := 14.0
 const HUNT_LENGTH := 1200.0
@@ -46,9 +47,12 @@ func fit_circle(center: Vector2, radius: float, area: Rect2) -> Vector2:
 	var middle := area.get_center()
 	return center.clamp(free.position.min(middle), free.end.max(middle))
 
-# Un serpent qui vient de se separer rejoint sa moitie avant d'y rester.
+# Un serpent qui vient de se separer rejoint sa moitie, plus vite et sans mordre, avant d'y rester.
+func is_home(body: OuroborosBody, home: Rect2) -> bool:
+	return home == room or body.retreat_to(home, RETREAT_LIMIT if body.acts() else 0.0) >= 0
+
 func _area_for(body: OuroborosBody, home: Rect2) -> Rect2:
-	return home if home == room or body.retreat_to(home, RETREAT_LIMIT if body.acts() else 0.0) >= 0 else room
+	return home if is_home(body, home) else room
 
 func _plan(body: OuroborosBody, area: Rect2, goal: Vector2, radius: float, turn: float, length: float, travel: float, bend: float) -> Dictionary:
 	var plan := body.new_plan(goal, radius, turn, length, travel, bend, area, RETREAT_LIMIT)
@@ -71,7 +75,7 @@ func glide(body: OuroborosBody, home: Rect2, goal: Vector2, radius: float, pace:
 			least = cost
 			best = plan
 	best.travel = maxf(duration - best.retreat, 0.05)
-	best.length = pace * best.travel
+	best.length = (pace if area == home else maxf(pace, RETURN_SPEED)) * best.travel
 	return best
 
 func coil(body: OuroborosBody, target: Vector2, radius: float, speed: float) -> Dictionary:
@@ -102,11 +106,12 @@ func _coil_steps(points: PackedVector2Array, center: Vector2, radius: float, tur
 	return 0
 
 func hunt(body: OuroborosBody, home: Rect2, target: Vector2, near: float, far: float, speed: float) -> Dictionary:
-	var area := _area_for(body, home)
+	if not is_home(body, home):
+		return {}
 	var best := {}
 	var least := far
 	for bend in BENDS:
-		var plan := _plan(body, area, target, 0.0, 0.0, HUNT_LENGTH, 1.0, bend)
+		var plan := _plan(body, home, target, 0.0, 0.0, HUNT_LENGTH, 1.0, bend)
 		var last: Vector2 = plan.point - plan.heading * OuroborosPath.STEP
 		var steps := 0
 		for point in body.trace_plan(plan):
@@ -158,7 +163,9 @@ func spit(body: OuroborosBody, home: Rect2, target: Vector2, windup: float) -> D
 	return plan
 
 func bite(body: OuroborosBody, home: Rect2, target: Vector2, reach: float, radius: float) -> Dictionary:
-	var plan := _plan(body, _area_for(body, home), target, 0.0, 0.0, 0.0, LUNGE_TIME, LUNGE_BEND)
+	if not is_home(body, home):
+		return {}
+	var plan := _plan(body, home, target, 0.0, 0.0, 0.0, LUNGE_TIME, LUNGE_BEND)
 	var from: Vector2 = plan.point
 	var to_target := target - from
 	if to_target.length() > reach or absf(plan.heading.angle_to(to_target)) > 0.9:
