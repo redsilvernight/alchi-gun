@@ -132,6 +132,10 @@ func _slide_from_muzzle() -> void:
 	if ahead == 0.0 and aside == 0.0:
 		_muzzle_offset = Vector2.ZERO
 
+func drawn_position() -> Vector2:
+	var sprite: Node2D = get_node_or_null("Sprite2D")
+	return to_global(sprite.position) if sprite != null else global_position
+
 func _process_linear(delta: float) -> void:
 	global_position += velocity * delta
 
