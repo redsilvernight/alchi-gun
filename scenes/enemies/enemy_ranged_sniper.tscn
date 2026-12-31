@@ -51,6 +51,7 @@ lock = 0.3
 recover = 0.4
 recoil = 18.0
 aim_length = 900.0
+aim_sfx = "enemy_sniper_aim"
 aim_frame = 4
 flash_color = Color(0.6, 0.95, 0.9, 1)
 

@@ -4,7 +4,7 @@ const GROUND_POINT := Vector2(0.0, 8.0)
 const BLINK_COLOR := Color(1.0, 0.36, 0.28)
 const SLOW_BLINK := 0.16
 const FAST_BLINK := 0.07
-const ARMING_SFX := "ui_toggle"
+const ARMING_SFX := "enemy_mine_arm"
 
 @export var explosion_damage: float = 16.0
 @export var explosion_radius: float = 140.0

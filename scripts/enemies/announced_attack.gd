@@ -19,6 +19,8 @@ const TINT_END := 0.85
 var _time := -1.0
 var _direction := Vector2.DOWN
 var _warning: Node2D = null
+var _warning_voice: AudioStreamPlayer2D = null
+var _warning_stream: AudioStream = null
 
 func _ready() -> void:
 	_sprite.animation_changed.connect(_on_animation_changed)
@@ -31,6 +33,7 @@ func _exit_tree() -> void:
 
 func _on_died() -> void:
 	_clear_warning()
+	_stop_warning_sfx()
 	_time = -1.0
 
 func _on_animation_changed() -> void:
@@ -79,12 +82,23 @@ func cancel() -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_cancel() -> void:
 	_clear_warning()
+	_stop_warning_sfx()
 	if is_striking():
 		_finish()
 
 func _clear_warning() -> void:
 	if is_instance_valid(_warning):
 		_warning.queue_free()
+
+func _play_warning_sfx(key: String, elapsed: float) -> void:
+	_warning_voice = AudioManager.play_sfx_at(key, _enemy.global_position, 0.0, 1.0, elapsed)
+	_warning_stream = _warning_voice.stream if _warning_voice != null else null
+
+func _stop_warning_sfx() -> void:
+	# La voix est partagée : un autre son a pu la reprendre.
+	if _warning_voice != null and _warning_voice.stream == _warning_stream:
+		_warning_voice.stop()
+	_warning_voice = null
 
 func _begin(direction: Vector2, elapsed: float) -> void:
 	_clear_warning()

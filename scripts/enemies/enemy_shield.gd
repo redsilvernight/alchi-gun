@@ -1,6 +1,5 @@
 extends EnemyBase
 
-const PARRY_PITCH := 1.8
 const PARRY_STRENGTH := 0.3
 
 @export var speed: float = 90.0
@@ -62,6 +61,6 @@ func _is_hit_blocked() -> bool:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_parry(direction: Vector2) -> void:
-	AudioManager.play_sfx_at("hit_enemy", global_position, 0.0, PARRY_PITCH)
+	AudioManager.play_sfx_at("enemy_parry", global_position)
 	motion.hit(-direction, SpriteMotion.RECOIL_DISTANCE, PARRY_STRENGTH)
 	AttackVfx.parry(get_parent(), global_position, direction)

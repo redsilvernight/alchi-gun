@@ -59,6 +59,7 @@ func _split() -> void:
 @rpc("authority", "call_local", "reliable")
 func _rpc_split() -> void:
 	_has_split = true
+	AudioManager.play_sfx_at("enemy_split", global_position)
 	_strike.process_mode = PROCESS_MODE_DISABLED
 	sprite.pause()
 	var rest_position := sprite.position
