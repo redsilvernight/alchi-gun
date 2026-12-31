@@ -39,3 +39,4 @@
 - 2026-12-31, boss : une balle touche une fois et non deux ; vie ramenée à 67 (L'Athanor, 180 sur `main`) et 95 (La Cornue, 220) pour garder la durée d'origine. Tableaux dans `ATHANOR.md` et `CORNUE.md`. Double impact des ennemis ordinaires inchangé.
 - 2026-12-31, héros caché derrière un boss : silhouette claire par-dessus le corps, sur chaque écran (`boss_base.gd`).
 - Durée des boss en alternant tir et mixture : +8 à +43 % selon l'auteur, -2 à +13 % selon le reviewer (invulnérabilités de phase). À juger en jouant.
+- 2026-12-31, réseau : un joueur figé 6 s ou plus (chargement) était déconnecté par l'hôte, mesuré à chaque essai. Délai porté à 20 s et ennemis chargés avant de rejoindre (`network_manager.gd`, test `network_freeze_test.sh` avec 10 s de gel). Contrepartie : une vraie coupure se voit après 20 à 30 s au lieu de 5. Fichier aussi modifié, sans commit, dans le checkout principal : fusion à faire à la main dans `_ready` et `joining`.
