@@ -14,8 +14,9 @@ const JOIN_ACTIONS: Array[StringName] = [&"constrict", &"bite_windup", &"spit"]
 const EXPECTED: Array[String] = [
 	"entree par la flaque", "anneau referme", "etreinte annoncee", "corps en mur", "degats repliques", "morsure annoncee", "gueule ouverte", "crachat annonce",
 	"mercure au sol", "deux serpents", "reunion", "carapace eclatee", "noyau a nu", "mort animee", "aucune zone apres la mort", "corps brise", "boss libere",
+	"entree, scission, rupture et mort entendues une fois", "memes sons que l'hote",
 ]
-const EXPECTED_LATE: Array[String] = ["boss visible", "action en cours", "corps en place a l'arrivee", "attaque deja annoncee", "corps en place au repos", "mort animee", "boss libere"]
+const EXPECTED_LATE: Array[String] = ["boss visible", "action en cours", "corps en place a l'arrivee", "attaque deja annoncee", "corps en place au repos", "mort animee", "boss libere", "mort entendue une fois"]
 
 var _world: Node2D
 var _player: Node2D
@@ -25,11 +26,14 @@ var _run_id := ""
 var _worst_rest := 0.0
 var _rests := 0
 var _previous_time := 0.0
+var _plays: Dictionary[String, int] = {}
+var _played_at := {}
 
 func _initialize() -> void:
 	_role = OS.get_cmdline_user_args()[0]
 	_run_id = OS.get_cmdline_user_args()[-1]
 	_run.call_deferred()
+	process_frame.connect(_count_plays)
 
 func _run() -> void:
 	_world = Node2D.new()
@@ -62,18 +66,32 @@ func _run() -> void:
 	_world.add_child(_player)
 	if _role == "host":
 		var is_ready := await _host(enemies)
-		for flag: String in ["body", "rest"] + ["late1", "late2", "late3"].map(func(late: String) -> String: return "ready" + late) + ["late1", "late2", "late3"].map(func(late: String) -> String: return "join" + late) + ["late1", "late2", "late3"].map(func(late: String) -> String: return "received" + late):
+		for flag: String in ["body", "rest", "plays"] + ["late1", "late2", "late3"].map(func(late: String) -> String: return "ready" + late) + ["late1", "late2", "late3"].map(func(late: String) -> String: return "join" + late) + ["late1", "late2", "late3"].map(func(late: String) -> String: return "received" + late):
 			DirAccess.remove_absolute(FLAGS % [flag, _run_id])
 		quit(0 if is_ready else 1)
 		return
 	var expected := EXPECTED_LATE if is_late else EXPECTED
 	await _watch(enemies, is_late)
+	if _plays.get("boss_ouroboros_death") == 1:
+		_mark("mort entendue une fois")
+	if ["intro", "split", "phase", "death"].all(func(key: String) -> bool: return _plays.get("boss_ouroboros_" + key) == 1):
+		_mark("entree, scission, rupture et mort entendues une fois")
+	if _plays == _read("plays"):
+		_mark("memes sons que l'hote")
+	print("%s sons : %s" % [_role, _plays])
 	for event in expected:
 		if not _seen.has(event):
 			print("%s manque : %s" % [_role, event])
 	var is_ok := expected.all(func(event: String) -> bool: return _seen.has(event)) and _worst_rest < 12.0
 	print("%s %s (%d/%d), %d repos compares, ecart le plus grand %.1f unites" % [_role, "OK" if is_ok else "ECHEC", expected.filter(func(event: String) -> bool: return _seen.has(event)).size(), expected.size(), _rests, _worst_rest])
 	quit(0 if is_ok else 1)
+
+func _count_plays() -> void:
+	var played: Dictionary = root.get_node("AudioManager")._last_played_at
+	for key: String in played:
+		if key.begins_with("boss_") and played[key] != _played_at.get(key):
+			_played_at[key] = played[key]
+			_plays[key] = _plays.get(key, 0) + 1
 
 func _raise(flag: String, content: Variant = null) -> void:
 	var file := FileAccess.open(FLAGS % [flag, _run_id], FileAccess.WRITE)
@@ -135,7 +153,9 @@ func _host(enemies: Node2D) -> bool:
 			boss.take_damage(boss.lifepoint - boss.max_lifepoint * boss.phase_thresholds[step])
 	await _until(func() -> bool: return boss.action == &"bite_windup" and boss._action_time > 0.2)
 	boss.take_damage(boss.lifepoint)
-	await create_timer(3.5).timeout
+	await create_timer(0.5).timeout
+	_raise("plays", _plays)
+	await create_timer(3.0).timeout
 	print("host fini")
 	return is_ready
 

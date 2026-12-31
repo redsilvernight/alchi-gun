@@ -521,6 +521,128 @@ def cornue_death():
     return soft_clip(mix(glass(494, 0.6, 0.6), groan, leak, at(0.77, mix(crash, thud, shards, spill, drain, bells)))[:n], 1.2)
 
 
+def hoop(f, life):
+    """Cercle de laiton de l'Ouroboros : modes d'un anneau libre, bien plus ecartes que ceux d'une cloche."""
+    return modal(life, ((f, life, 0.6), (f * 1.007, life, 0.35), (f * 2.83, life * 0.7, 0.55), (f * 5.42, life * 0.45, 0.35)))
+
+
+def mercury(d, low, high, wave=6.0):
+    """Mercure : masse lourde qui glisse, resonances graves qui ondulent, surface lisse par-dessus."""
+    n = int(SR * d)
+    ts = np.arange(n) / SR
+    base = np.linspace(low, high, n)
+    out = np.zeros(n)
+    for ratio, level in ((1.0, 0.55), (1.52, 0.6), (2.27, 0.65), (3.41, 0.5), (5.13, 0.3)):
+        drift = 1 + 0.16 * np.sin(2 * np.pi * wave * g.rng.uniform(0.7, 1.3) * ts + g.rng.uniform(0, 6.28))
+        out += level * np.sin(2 * np.pi * np.cumsum(base * ratio * drift) / SR)
+    slick = bp(noise(d), base * 9, base * 34) * (0.65 + 0.35 * np.sin(2 * np.pi * wave * ts))
+    return out * 0.45 + slick * 1.7
+
+
+def hoops(times, low, high, life=0.16):
+    """Cercles qui s'entrechoquent un a un, du plus grave au plus aigu."""
+    pitches = np.linspace(low, high, len(times))
+    return mix(*[at(when, hoop(f * g.rng.uniform(0.97, 1.03), life) * g.rng.uniform(0.7, 1.0)) for when, f in zip(times, pitches)])
+
+
+def serpent_roar(d):
+    """Cri creux : gorge tres grave dans un tube de metal, souffle siffle."""
+    throat = growl(d, 60, 33, ((165, 45, 1.0), (455, 50, 0.8), (1290, 90, 0.35)), 17.0) * 1.9
+    hiss = bp(noise(d), 1900, 5200) * 0.7
+    return mix(throat, hiss) * curve(d, (0, 0), (0.04, 1.0), (d * 0.45, 0.7), (d, 0))
+
+
+def ouroboros_intro():
+    d = 2.75  # le corps sort de la flaque pendant 2 s, un cercle par piece ; cri a 2,1 s
+    n = int(SR * d)
+    pool = sweep(0.3, 130, 48) * env(int(SR * 0.3), 0.003, 0.3, 2.0) * 1.2
+    slide = mercury(2.05, 62, 118, 4.0) * curve(2.05, (0, 0.25), (0.3, 0.45), (1.9, 0.85), (2.05, 0))
+    rings = hoops(0.3 + 0.135 * np.arange(12), 330, 760, 0.22) * 0.9
+    bell = mix(hoop(196, d - 2.08) * 0.8, sweep(0.4, 95, 36) * env(int(SR * 0.4), 0.002, 0.4, 2.0) * 1.2)
+    return soft_clip(mix(pool, slide, rings, at(2.08, mix(serpent_roar(d - 2.08) * 1.5, bell)))[:n], 1.2)
+
+
+def ouroboros_constrict():
+    d = 1.66  # l'anneau se resserre : les cercles frottent de plus en plus vite, fermeture a 1,6 s
+    n = int(SR * d)
+    swell = curve(d, (0, 0.35), (0.05, 0.5), (1.55, 1.0), (1.6, 0.9), (d, 0))
+    slide = mercury(d, 84, 215, 5.0) * swell
+    times = 1.55 * (np.arange(18) / 18) ** 0.62
+    rings = hoops(times, 420, 960, 0.12) * 1.3
+    strain = growl(d, 38, 92, ((190, 60, 1.0), (510, 70, 0.7)), 13.0) * swell ** 2 * 0.6
+    return soft_clip(mix(slide, strain, rings * np.interp(np.arange(len(rings)) / SR, (0, 1.5), (0.6, 1.0)))[:n] * curve(d, (0, 1), (1.6, 1), (d, 0)), 1.2)
+
+
+def ouroboros_bite():
+    d = 1.3  # la gueule s'ouvre, machoire fermee a 0,72 s ; l'anneau qui se ferme n'en joue que la fin
+    n = int(SR * d)
+    k = np.linspace(0, 1, int(SR * 0.72))
+    draw = bp(noise(0.72), 700 + 900 * k, 2200 + 3000 * k) * (0.25 + 0.75 * k ** 1.5) * 0.9
+    slide = mercury(0.72, 80, 190, 9.0) * (0.3 + 0.5 * k)
+    cue = mix(hoop(520, 0.2), at(0.11, hoop(690, 0.2))) * 0.8
+    windup = mix(mix(draw, slide) * curve(0.72, (0, 0.5), (0.02, 1), (0.69, 1), (0.72, 0)), cue) * 1.5
+    teeth = mix(hoop(405, 0.5), hoop(573, 0.38) * 0.8, at(0.022, hoop(842, 0.25) * 0.5))
+    snap = bp(noise(0.05), 700, 4200) * env(int(SR * 0.05), 0.0004, 0.05, 2.0) * 2.0
+    weight = sweep(0.3, 120, 38, 0.7) * env(int(SR * 0.3), 0.001, 0.3, 2.2) * 1.5
+    wet = mercury(0.45, 140, 60, 11.0) * env(int(SR * 0.45), 0.01, 0.45, 2.4) * 0.8
+    return soft_clip(mix(windup, at(0.72, mix(teeth, snap, weight, wet)), np.zeros(n)), 1.2)
+
+
+def ouroboros_spit():
+    d = 1.25  # jet, vol de 0,7 s qui descend, puis les flaques lourdes
+    n = int(SR * d)
+    heave = growl(0.3, 88, 44, ((180, 60, 1.0), (470, 70, 0.8)), 21.0) * env(int(SR * 0.3), 0.003, 0.3, 2.2) * 1.8
+    gush = mercury(0.4, 230, 95, 12.0) * env(int(SR * 0.4), 0.003, 0.4, 2.0) * 1.3
+    flight = sweep(0.68, 610, 270, 1.4) * curve(0.68, (0, 0), (0.12, 0.12), (0.6, 0.3), (0.68, 0)) * (1 + 0.4 * np.sin(2 * np.pi * 14 * np.arange(int(SR * 0.68)) / SR))
+    splats = [at(0.7 + 0.028 * i, mix(sweep(0.16, 175 - 14 * i, 52) * env(int(SR * 0.16), 0.001, 0.16, 1.8), mercury(0.3, 170 - 15 * i, 70, 13.0) * env(int(SR * 0.3), 0.004, 0.3, 2.4) * 0.7) * (0.8 - 0.15 * i)) for i in range(3)]
+    return soft_clip(mix(heave, gush, hoop(465, 0.3) * 0.6, flight, *splats, np.zeros(n)), 1.2)
+
+
+def ouroboros_split():
+    d = 1.55  # les cercles cedent, le corps se coupe a 0,6 s, deux moities s'ecartent
+    n = int(SR * d)
+    snaps = [at(when, mix(hoop(f, 0.14), crack(0.01) * 0.5) * level) for when, f, level in ((0.0, 610, 0.5), (0.18, 540, 0.5), (0.32, 660, 0.6), (0.42, 500, 0.7), (0.5, 720, 0.8), (0.56, 580, 0.9))]
+    strain = mercury(0.6, 100, 240, 8.0) * curve(0.6, (0, 0.2), (0.6, 0.9))
+    tail = d - 0.6
+    m = int(SR * tail)
+    burst = mix(sweep(0.4, 140, 40, 0.6) * env(int(SR * 0.4), 0.001, 0.4, 2.2) * 1.6, bp(noise(0.12), 500, 3600) * env(int(SR * 0.12), 0.0005, 0.12, 4.0) * 1.8)
+    halves = mix(hoop(294, tail) * 0.8, at(0.13, hoop(371, tail - 0.13) * 0.8))
+    slides = mix(mercury(tail, 160, 62, 7.0), mercury(tail, 205, 88, 9.0) * 0.7) * env(m, 0.01, tail, 1.8) * 0.7
+    fallen = hoops(0.12 + 0.7 * np.sort(g.rng.random(9)), 820, 480, 0.12) * 0.45
+    return soft_clip(mix(*snaps, strain, at(0.6, mix(burst, halves, slides, fallen)))[:n], 1.2)
+
+
+def ouroboros_phase():
+    d = 2.1  # les moities se rejoignent, la carapace eclate a 1,1 s, cri
+    n = int(SR * d)
+    pull = mix(mercury(1.1, 75, 200, 5.0), mercury(1.1, 270, 201, 7.0) * 0.6) * curve(1.1, (0, 0.3), (0.05, 0.4), (1.05, 1.0), (1.1, 0.6)) * 0.9
+    rings = hoops(1.05 * (np.arange(11) / 11) ** 0.55, 380, 700, 0.14) * 1.2
+    tail = d - 1.1
+    burst = mix(sweep(0.6, 130, 32, 0.6) * env(int(SR * 0.6), 0.001, 0.6, 2.4) * 1.8, bp(noise(0.15), 400, 3600) * env(int(SR * 0.15), 0.0005, 0.15, 4.0) * 2.0)
+    shell = hoops(0.03 + 0.65 * np.sort(g.rng.random(16)) ** 1.5, 900, 420, 0.18) * 0.5
+    return soft_clip(mix(pull, rings, at(1.1, mix(burst, hoop(220, tail) * 0.8, shell, serpent_roar(tail) * 1.2)))[:n], 1.2)
+
+
+def ouroboros_death():
+    d = 2.95  # une piece eclate toutes les 75 ms, la tete a 1,2 s, puis un cercle finit de tourner
+    n = int(SR * d)
+    pops = []
+    for i in range(13):
+        pop = mix(sweep(0.09, 210 - 6 * i, 70) * env(int(SR * 0.09), 0.001, 0.09, 1.8), hoop(720 - 26 * i, 0.15) * 0.7, bp(noise(0.03), 700, 3200) * env(int(SR * 0.03), 0.0005, 0.03) * 0.8)
+        pops.append(at(0.075 * i, pop * (0.55 + 0.03 * i)))
+    moan = growl(1.2, 74, 36, ((165, 45, 1.0), (430, 50, 0.7)), 15.0) * curve(1.2, (0, 0.3), (0.1, 0.8), (1.17, 0.9), (1.2, 0)) * 1.4
+    tail = d - 1.2
+    m = int(SR * tail)
+    burst = mix(sweep(0.7, 120, 30, 0.6) * env(int(SR * 0.7), 0.001, 0.7, 2.4) * 1.9, bp(noise(0.2), 400, 3200) * env(int(SR * 0.2), 0.0005, 0.2, 4.0) * 1.8, hoop(185, 1.3) * 0.9)
+    spill = mercury(tail, 150, 48, 6.0) * curve(tail, (0, 0), (0.08, 0.9), (0.7, 0.4), (tail, 0)) * 0.8
+    spins, when = [], 0.35
+    for i in range(15):  # le cercle qui tombe tourne de plus en plus vite, de plus en plus bas
+        spins.append(at(when, hoop(470, 0.13) * 0.55 * (1 - i / 17)))
+        when += 0.15 * 0.86 ** i
+    gather = mercury(1.2, 60, 170, 7.0) * curve(1.2, (0, 0.05), (0.7, 0.3), (1.17, 0.9), (1.2, 0)) * 0.8
+    return soft_clip(mix(*pops, moan, gather, at(1.2, mix(burst, spill, *spins)[:m]))[:n], 1.2)
+
+
 def sniper_aim():
     d = 0.78  # la ligne se fige a 0,5 s : cran, puis note tenue jusqu'au tir
     n = int(SR * d)
@@ -715,6 +837,13 @@ SOUNDS = {
     "boss_cornue_phase": (cornue_phase, -18.0, 10000, BOSS),
     "boss_cornue_burst": (cornue_burst, -18.0, 10000, ALERT),
     "boss_cornue_death": (cornue_death, -18.0, 9000, BOSS),
+    "boss_ouroboros_intro": (ouroboros_intro, -18.0, 8000, BOSS),
+    "boss_ouroboros_constrict": (ouroboros_constrict, -18.0, 8000, ALERT),
+    "boss_ouroboros_bite": (ouroboros_bite, -18.0, 9000, ALERT),
+    "boss_ouroboros_spit": (ouroboros_spit, -18.0, 8000, ALERT),
+    "boss_ouroboros_split": (ouroboros_split, -18.0, 9000, BOSS),
+    "boss_ouroboros_phase": (ouroboros_phase, -18.0, 9000, BOSS),
+    "boss_ouroboros_death": (ouroboros_death, -18.0, 8000, BOSS),
     "enemy_sniper_aim": (sniper_aim, -18.0, 9000, ALERT),
     "enemy_gunner_aim": (gunner_aim, -20.0, 9000, ALERT),
     "enemy_shell_fall": (shell_fall, -17.0, 8000, ALERT),
@@ -833,6 +962,7 @@ def preview(path):
     chapters[-1][1].append("impact_area_attraction_pull")
     chapters.append(("La Cornue", [k for k in SOUNDS if k.startswith("boss_cornue")]))
     chapters.append(("Ennemis", [k for k in SOUNDS if k.startswith("enemy_") and len(SOUNDS[k]) > 3]))
+    chapters.append(("L'Ouroboros", [k for k in SOUNDS if k.startswith("boss_ouroboros")]))
     print("| Instant | Groupe | Sons dans l'ordre |\n|---|---|---|")
     for title, keys in chapters:
         heard, start = [], when

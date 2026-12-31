@@ -1,7 +1,7 @@
 extends Node2D
 
 const ALERTS: Array[String] = ["enemy_sniper_aim", "enemy_gunner_aim", "enemy_shell_fall", "enemy_bomber_swell", "enemy_phantom_fade", "enemy_swift_leap", "enemy_ranged_aim", "enemy_turret_aim", "enemy_charger_windup", "enemy_charger_dash", "enemy_heal_channel", "enemy_split", "enemy_mine_arm", "enemy_brute_windup"]
-const OTHERS: Array[String] = ["enemy_blast", "enemy_charger_crash", "enemy_parry", "enemy_heal_bloom", "boss_cornue_intro", "boss_cornue_sweep", "boss_cornue_peck", "boss_cornue_lob", "boss_cornue_phase", "boss_cornue_burst", "boss_cornue_death"]
+const OTHERS: Array[String] = ["enemy_blast", "enemy_charger_crash", "enemy_parry", "enemy_heal_bloom", "boss_cornue_intro", "boss_cornue_sweep", "boss_cornue_peck", "boss_cornue_lob", "boss_cornue_phase", "boss_cornue_burst", "boss_cornue_death", "boss_ouroboros_intro", "boss_ouroboros_constrict", "boss_ouroboros_bite", "boss_ouroboros_spit", "boss_ouroboros_split", "boss_ouroboros_phase", "boss_ouroboros_death"]
 const ZONES := 15
 const STRESS_TIME := 4.0
 const WINDOW := 0.1

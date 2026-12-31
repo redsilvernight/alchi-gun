@@ -17,6 +17,10 @@ const PHASE_DURATIONS: Array[float] = [1.0, 1.7]
 const CONSTRICT_HOLD := 0.15
 const BITE_POSE_DURATION := 0.36
 const SPIT_DURATION := 0.35
+# Instants des fichiers : fermeture de l'anneau dans "constrict", machoire fermee dans "bite".
+const CONSTRICT_SFX_CLOSE := 1.6
+const BITE_SFX_CONTACT := 0.72
+const SFX_LATE := 0.05
 const DEATH_STAGGER := 0.075
 const BURST_FRAME_RATE := 12.0
 const BURST_FRAMES := 8
@@ -86,12 +90,15 @@ var _ring_zone: GroundZone = null
 var _target: Node2D = null
 var _pilot: OuroborosPilot = null
 var _spitter := 0
+var _has_moved_away := false
 var _pattern_index := 0
 var _bites_left := 0
 var _has_exposure := false
 var _trail_from := Vector2.INF
 var _planned_speed := 1.0
 var _was_pulled := false
+var _voices: Dictionary[AudioStreamPlayer2D, AudioStream] = {}
+var _announced_bites: Array[OuroborosBody] = []
 var _hit_frame := Vector2i.ZERO
 var _hit_amount := 0.0
 var _hit_parts := 0
@@ -230,7 +237,18 @@ func _next_action() -> void:
 			else:
 				_rest()
 		&"aim":
-			_start_spit_windup()
+			if _has_moved_away or _pilot.faces(_bodies[_spitter], _target_ground()):
+				_start_spit_windup()
+			else:
+				_has_moved_away = true
+				var away := []
+				away.resize(_bodies.size())
+				away[_spitter] = _pilot.move_away(_bodies[_spitter], _home(_spitter), _target_ground(), hunt_speed)
+				var duration: float = away[_spitter].delay + away[_spitter].travel
+				_plan_glides(duration, [_spitter], away)
+				_start(&"back_off", duration)
+		&"back_off":
+			_start_spit(false)
 		&"spit_windup":
 			_start(&"spit", SPIT_DURATION)
 		&"spit":
@@ -409,7 +427,9 @@ func _leaves_way_out(from: Vector2, to: Vector2, radius: float, warning: float, 
 	return true
 
 # La tete se tourne d'abord vers la cible ; de deux serpents, celui qui y arrive le plus vite crache.
-func _start_spit() -> bool:
+func _start_spit(is_first_try := true) -> bool:
+	if is_first_try:
+		_has_moved_away = false
 	var plans := []
 	var best := INF
 	var least := 0.0
@@ -480,12 +500,14 @@ func _on_action_started() -> void:
 			body.finish_ring()
 	match action:
 		&"intro":
-			_play_sfx("boss_ouroboros_intro", "boss_cornue_intro")
+			_play_sfx("boss_ouroboros_intro", global_position)
 			OuroborosVfx.splash(get_parent(), _puddle.ground, 70.0)
+		&"bite_windup":
+			_announced_bites.clear()
 		&"constrict":
-			_play_sfx("boss_ouroboros_constrict", "boss_athanor_charge")
+			_play_sfx("boss_ouroboros_constrict", global_position, CONSTRICT_SFX_CLOSE / constrict_by_phase[phase - 1])
 		&"spit":
-			_play_sfx("boss_ouroboros_spit", "boss_cornue_lob")
+			_play_sfx("boss_ouroboros_spit", _mouth_position())
 			OuroborosVfx.drops(get_parent(), _mouth_position(), Vector2.UP, 14, 360.0, 40.0)
 			_shake(4.0, 0.12)
 			if multiplayer.is_server():
@@ -494,10 +516,10 @@ func _on_action_started() -> void:
 			OuroborosVfx.splash(get_parent(), _bodies[0].pieces[CORE_SLOT].ground, 60.0)
 			OuroborosVfx.weak_point(_core, _action_duration)
 		&"phase2":
-			_play_sfx("boss_ouroboros_split", "boss_cornue_burst")
+			_play_sfx("boss_ouroboros_split", global_position)
 			_shake(3.0, SPLIT_TIME)
 		&"phase3":
-			_play_sfx("boss_ouroboros_phase", "boss_athanor_phase")
+			_play_sfx("boss_ouroboros_phase", global_position)
 			_shake(3.0, GATHER_DURATION)
 			if _bodies.size() > 1:
 				OuroborosVfx.splash(get_parent(), _bodies[0].pieces[-1].ground, 80.0)
@@ -505,8 +527,27 @@ func _on_action_started() -> void:
 			if multiplayer.is_server():
 				_gather_halves()
 
-func _play_sfx(key: String, fallback: String) -> void:
-	AudioManager.play_sfx_at(key if has_sfx(key) else fallback, global_position)
+func _play_sfx(key: String, at: Vector2, pitch := 1.0, from := 0.0) -> void:
+	var voice := AudioManager.play_sfx_at(key, at, 0.0, pitch, from)
+	if voice != null:
+		_voices[voice] = voice.stream
+
+# Une voix est partagee : un autre son a pu la reprendre.
+func _stop_voices() -> void:
+	for voice in _voices:
+		if voice.stream == _voices[voice]:
+			voice.stop()
+	_voices.clear()
+
+# Un client arrive en pleine annonce prend le son en cours de route : la machoire claque toujours au contact.
+func _announce_bite(body: OuroborosBody) -> void:
+	var windup := bite_windup_by_phase[phase - 1]
+	var elapsed: float = body.clock - (body.plan.delay - windup)
+	if elapsed <= 0.0 or body in _announced_bites:
+		return
+	_announced_bites.append(body)
+	var pitch := BITE_SFX_CONTACT / (windup + LUNGE_TIME)
+	_play_sfx("boss_ouroboros_bite", body.pieces[0].center(), pitch, elapsed * pitch if elapsed > SFX_LATE else 0.0)
 
 func _on_action_tick() -> void:
 	var delta := get_physics_process_delta_time()
@@ -597,7 +638,7 @@ func _constrict_tick() -> void:
 	if floori(_action_time * 5.0) != floori(_previous_time * 5.0):
 		MeleeStrikeVfx.dust(get_parent(), body.pieces[randi_range(1, SEGMENTS)].ground)
 	if _passed(duration):
-		_play_sfx("boss_ouroboros_bite", "boss_cornue_peck")
+		_play_sfx("boss_ouroboros_bite", body.pieces[0].center(), 1.0, BITE_SFX_CONTACT)
 		OuroborosVfx.drops(get_parent(), body.pieces[0].center(), Vector2.UP, 16, 380.0, 70.0)
 		_shake(11.0, 0.3)
 
@@ -605,13 +646,13 @@ func _bite_tick(delta: float) -> void:
 	for body in _bodies:
 		if not body.acts():
 			continue
+		_announce_bite(body)
 		var before := body.clock - delta
 		var contact: float = body.plan.delay + LUNGE_TIME
 		if body.clock > body.plan.delay and before < contact:
 			MeleeStrikeVfx.trail(body.pieces[0], get_parent(), Vector2.ZERO, 0.6, OuroborosVfx.TRAIL)
 		if before < contact and body.clock >= contact:
 			var mouth := body.head_ground() + body.heading() * MOUTH_REACH
-			_play_sfx("boss_ouroboros_bite", "boss_cornue_peck")
 			MeleeStrikeVfx.ground_slam(get_parent(), mouth, bite_radius)
 			OuroborosVfx.drops(get_parent(), mouth, Vector2.UP, 12, 320.0, 70.0)
 			_shake(8.0, 0.2)
@@ -855,9 +896,10 @@ func _clear_ring_zone() -> void:
 func _clear_zones() -> void:
 	super()
 	_clear_ring_zone()
+	_stop_voices()
 
 func _draw() -> void:
 	pass
 
 func _get_death_sfx_key() -> String:
-	return "boss_ouroboros_death" if has_sfx("boss_ouroboros_death") else "boss_cornue_death"
+	return "boss_ouroboros_death"

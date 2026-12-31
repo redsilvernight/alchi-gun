@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Usage : bash tools/tests/boss_ouroboros_test.sh [attaques|issues|corps|phases|salle]
+# Usage : bash tools/tests/boss_ouroboros_test.sh [attaques|issues|corps|phases|salle|sons]
 
 const BOSS := "res://scenes/enemies/boss_03.tscn"
 const TIMEOUT := 14.0
@@ -60,6 +60,8 @@ func _run() -> void:
 	if groups.is_empty() or groups.has("salle"):
 		await _test_stays_in_room()
 		await _test_two_halves()
+	if groups.is_empty() or groups.has("sons"):
+		await _test_sounds()
 	print("RESULTAT : %s" % ("OK" if _failures == 0 else "%d echec(s)" % _failures))
 	quit(_failures)
 
@@ -249,9 +251,14 @@ func _test_always_announced(boss_phase: int) -> void:
 		if _boss._pool.any(func(piece: Node2D) -> bool: return piece.visible and piece.ground.distance_to(before) < 40.0):
 			touched += 1
 		var covering: Array = _alerts().filter(func(alert: Node2D) -> bool: return alert.warns_at(before)).map(func(alert: Node2D) -> int: return alert.get_instance_id())
+		var shown: Array = _alerts().filter(func(alert: Node2D) -> bool: return "_radius" in alert).map(func(alert: Node2D) -> Array: return [alert.get_instance_id(), alert.global_position, alert.current_end(), alert._radius, alert._ratio])
 		await physics_frame
 		if _lost() > 0.0:
 			hits += 1
+			# Une zone qui frappe puis disparait dans l'image ou le joueur y entre compte aussi.
+			for zone: Array in shown:
+				if load(EFFECTS + "ground_zone.gd").covers(_feet(), zone[1], zone[2], zone[3], zone[4]):
+					covering.append(zone[0])
 			covering += _alerts().filter(func(alert: Node2D) -> bool: return alert.warns_at(_feet())).map(func(alert: Node2D) -> int: return alert.get_instance_id())
 			var longest := 0.0
 			for id: int in covering:
@@ -653,6 +660,83 @@ func _test_patterns() -> void:
 		_check(overflow <= 30.0, "phase %d : le corps reste dans la salle (%.0f au plus dans la marge)" % [boss_phase, overflow])
 		if boss_phase == 2:
 			_check(two_bites, "phase 2 : morsures croisees")
+
+# Rend, a chaque depart de voix du boss : cle, temps de l'action, hauteur, position dans le fichier.
+func _heard(until: Callable) -> Array:
+	var audio: Node = root.get_node("AudioManager")
+	var known := {}
+	var heard := []
+	while true:
+		audio._last_played_at.clear()
+		for voice: AudioStreamPlayer2D in _boss._voices:
+			if not known.has(voice):
+				known[voice] = true
+				heard.append([voice.stream.resource_path.get_file().get_basename(), _boss._action_time, voice.pitch_scale, voice.bus, voice.get_playback_position()])
+		if until.call():
+			return heard
+		await physics_frame
+	return heard
+
+func _is_silent() -> bool:
+	return root.get_node("AudioManager")._sfx_2d_pool.all(func(player: AudioStreamPlayer2D) -> bool:
+		return not player.playing or not player.stream.resource_path.contains("boss_ouroboros") or player.stream.resource_path.contains("_death"))
+
+# Relance l'elan jusqu'a ce que tous les serpents mordent ; rend leur nombre.
+func _launch_bite() -> int:
+	for attempt in 30:
+		_boss._stop_voices()
+		if _boss._try_hunt():
+			await _until(func() -> bool: return _boss.action != &"hunt")
+		var biters: int = _boss._bodies.filter(func(body: RefCounted) -> bool: return body.acts()).size()
+		if _boss.action == &"bite_windup" and biters == _boss._bodies.size():
+			return biters
+		_boss._start_walk()
+		await _frames(20)
+	return 0
+
+func _test_sounds() -> void:
+	for boss_phase: int in [1, 3]:
+		await _spawn(CENTER, boss_phase)
+		var closing: float = _boss.constrict_by_phase[boss_phase - 1]
+		_boss._stop_voices()
+		_boss._try_coil()
+		await _until_action(&"constrict")
+		var heard := await _heard(func() -> bool: return _boss.action != &"constrict")
+		var keys := heard.map(func(entry: Array) -> String: return entry[0])
+		_check(keys == ["boss_ouroboros_constrict", "boss_ouroboros_bite"], "son de l'etreinte : une annonce, une fermeture, phase %d %s" % [boss_phase, keys])
+		_check(absf(_boss.CONSTRICT_SFX_CLOSE / heard[0][2] - closing) < 0.01 and heard[0][1] < 0.03, "son de l'etreinte : fermeture a %.2f s, zone a %.2f s" % [_boss.CONSTRICT_SFX_CLOSE / heard[0][2], closing])
+		_check(absf(heard[1][1] - closing) < 0.03 and heard[1][4] >= _boss.BITE_SFX_CONTACT - 0.01, "son de l'etreinte : claquement a %.2f s, pris a %.2f s du fichier" % [heard[1][1], heard[1][4]])
+	for boss_phase: int in [1, 2, 3]:
+		await _spawn(CENTER + Vector2(300, 0), boss_phase)
+		var biters := await _launch_bite()
+		_check(_boss.action == &"bite_windup" and biters == _boss._bodies.size(), "son de la morsure : %d gueules, phase %d" % [biters, boss_phase])
+		var warning: float = _boss.bite_windup_by_phase[boss_phase - 1] + _boss.LUNGE_TIME
+		var heard := await _heard(func() -> bool: return _boss.action not in [&"bite_windup", &"bite"] or _boss._bites_left == 1 and boss_phase == 3)
+		_check(heard.size() == biters and heard.all(func(entry: Array) -> bool: return entry[0] == "boss_ouroboros_bite" and entry[3] == AudioMix.ALERTS_BUS), "son de la morsure : une annonce par gueule, phase %d (%d)" % [boss_phase, heard.size()])
+		for i in heard.size():
+			_check(absf(heard[i][1] - 0.35 * i) < 0.04 and absf(_boss.BITE_SFX_CONTACT / heard[i][2] - warning) < 0.03, "son de la morsure : depart a %.2f s, machoire %.2f s apres pour %.2f s d'annonce" % [heard[i][1], _boss.BITE_SFX_CONTACT / heard[i][2], warning])
+	for is_killed: bool in [false, true]:
+		for attack: StringName in [&"bite_windup", &"spit"]:
+			await _spawn(CENTER + Vector2(300, 0))
+			if attack == &"bite_windup":
+				await _launch_bite()
+			else:
+				_boss._start_spit()
+				await _until_action(attack)
+			await _until(func() -> bool: return not _is_silent())
+			if attack == &"spit":
+				await _until_action(&"recover")
+			_check(not _is_silent(), "son coupe : %s sonne" % attack)
+			_boss.take_damage(_boss.lifepoint if is_killed else _boss.max_lifepoint * 0.4)
+			var left: Array = _boss._voices.values().map(func(stream: AudioStream) -> String: return stream.resource_path.get_file())
+			_check(_is_silent() if is_killed else left == ["boss_ouroboros_split.ogg"], "son coupe : %s, %s" % [attack, "mort du boss" if is_killed else "changement de phase %s" % [left]])
+	await _spawn(CENTER)
+	_boss._try_coil()
+	await _until_action(&"constrict")
+	await _frames(20)
+	_check(not _is_silent(), "son coupe : l'etreinte sonne")
+	_boss.take_damage(_boss.lifepoint)
+	_check(_is_silent(), "son coupe : etreinte, mort du boss")
 
 func _test_death(boss_phase: int) -> void:
 	await _spawn(CENTER, boss_phase)
