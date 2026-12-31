@@ -93,11 +93,5 @@ Suite complète relancée le 2026-12-31 sur `fc38549`, tests lancés en parallè
 4. Renouveler ou non PixelLab.
 5. Fusion dans `main` : `network_manager.gd` est aussi modifié, sans commit, dans le checkout principal. Fusion manuelle nécessaire.
 
-## Suppressions à autoriser
-Fichiers inutilisés :
-- `scripts/enemies/states/enemy_state_boss_melee.gd`
-- `assets/enemies/boss_02_v2/`, `resources/sprite_frames/boss_02.tres`, `scenes/enemies/enemy_projectile_boss.tscn`
-- `assets/player/{Idle,hit,death}` (garder `attack/`)
-- `assets/tiles/dungeon_stone_metadata.json`, `assets/tiles/hub_shop_metadata.json`
-
-Worktrees et branches des lots déjà fusionnés (`task/refonte-*`, `attaque-melee`), sauf `refonte-essai`, `refonte-visuelle` et `g1-encre`.
+## Nettoyage
+Fichiers inutilisés, worktrees et branches des lots fusionnés supprimés le 2026-12-31 avec l'accord humain. Gardés : `refonte-visuelle`, `refonte-essai`, `g1-encre`.
