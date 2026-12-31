@@ -70,15 +70,25 @@ Angle du jet par image de `spray`, à ajouter à l'angle visé (degrés, sens ho
 
 | Attaque | Phase | Annonce | Dégâts | Réponse |
 |---|---|---|---|---|
-| Arrosage : secteur de 124°, de 125 à 490 unités, refermé par le jet en 1 s, laisse 3 ou 4 flaques | 1, 2 (deux sens) | 0,70 puis 0,60 s | 10, flaque 6 | sortir, passer derrière le jet, se coller aux pattes |
-| Coup de bec : bond de 460 unités au plus, cercle de 105 | 1, 2 | 0,75 puis 0,65 s | 12 | quitter le cercle, frapper pendant que le bec est au sol |
+| Arrosage : secteur de 124°, de 125 à 490 unités, refermé par le jet en 1 s, laisse 3 ou 4 flaques annoncées 0,40 s | 1, 2 (deux sens) | 0,70 puis 0,60 s | 10, flaque 6 | sortir, passer derrière le jet, se coller aux pattes |
+| Coup de bec : bond de 460 unités au plus, cercle de 105 ; sur une cible collée au corps, couloir du corps au bec, sans bond | 1, 2 | 0,75 puis 0,65 s | 12 | quitter le cercle, frapper pendant que le bec est au sol |
 | Gouttes en cloche : une par joueur, 6 au moins, cercle de 64 | 2 | 0,62 à 0,82 s | 8 | marcher entre les cercles |
 | Fuites : traînée derrière elle quand elle marche | 2, 3 | 0,40 s | 6 | ne pas la suivre |
 | Rafale : 10 couloirs, le premier sur la cible | 3 | 0,57 s, puis 0,30 s de vol | 8 | se placer entre deux couloirs, puis 1,9 s de noyau nu |
 
 - Traversable pendant toute attaque et toute récupération. Zones visées dans les huit directions des images ; l'autre sens du balayage est le miroir (`flip_h`) de la direction opposée, la lumière change donc de côté le temps de l'attaque.
 - Secteur : `SweepZone`, recréé depuis `action` et `_action_time` (client tardif compris). Autres zones : `GroundZone`, acide par `set_acid`. Rouge : à venir ; vert : acide actif.
-- Avant / après : vie 220 / 220 ; contact 10 / aucun ; projectile 8 (3 puis 5 d'un coup) / jet 10, bec 12, goutte et éclat 8, flaque 6 ; vitesse 100 / 150.
+- Avant / après : vie 220 / 95 (voir durée) ; contact 10 / aucun ; projectile 8 (3 puis 5 d'un coup) / jet 10, bec 12, goutte et éclat 8, flaque 6 ; vitesse 100 / 150.
+
+## Durée du combat
+Une balle touche une seule fois (l'ancien boss de `main` la comptait deux fois) ; la vie est ajustée pour garder la durée d'origine. Mesure : vraies balles dans `game.tscn`, joueur à 300 unités qui tire sans cesse, 3 à 8 parties par ligne.
+
+| Étage, arme | `main` | Maintenant | Écart |
+|---|---|---|---|
+| 1, pistolet de base | 10,8 s | 11,8 s | +9 % |
+| 6, pistolet de base | 15,6 s | 15,8 s | +1 % |
+| 1, Coulée de Lave seule | 51,2 s | 59,5 s | +16 % (La Cornue n’apparaît qu’à partir de l’étage 6) |
+| 6, Coulée de Lave seule | 98,1 s | 90,3 s | -8 % |
 
 ## État
 - Fait : 17 actions, 30 variantes, 8 directions, planche `captures/cornue_planche.png`, film `captures/cornue.gif`, comparaison `captures/cornue_taille_jeu.png`.

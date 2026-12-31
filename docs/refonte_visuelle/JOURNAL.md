@@ -28,3 +28,5 @@
 
 ## À décider par l'humain (suite)
 - Un tir touche deux fois un ennemi (`CollisionArea` + `Hurtbox`), déjà le cas sur main : dégâts et zones doublés. Laissé tel quel, car le corriger diviserait les dégâts par deux (lien avec R.4).
+- 2026-12-31, boss : une balle touche une fois et non deux ; vie ramenée à 67 (L'Athanor, 180 sur `main`) et 95 (La Cornue, 220) pour garder la durée d'origine. Tableaux dans `ATHANOR.md` et `CORNUE.md`. Double impact des ennemis ordinaires inchangé.
+- 2026-12-31, héros caché derrière un boss : silhouette claire par-dessus le corps, sur chaque écran (`boss_base.gd`).

@@ -44,6 +44,19 @@ De dos, la gueule est cachée par le corps : dessiner la braise derrière le spr
 - `tools/sprites/athanor/build.sh <dossier de travail>` refait tout (environ 4 min, processeur seul) : `poses.py` (mouvements), `render.py` (modèle Blender 5.3), `pixels.py` (grille, palettes, contour), `build.py` (planches, SpriteFrames, contrôle).
 - Part d'IA : modèle, poses et rampes écrits en code par Claude. Aucune image générée par un modèle, aucun asset tiers. Blender (GPL) n'impose rien sur ses rendus.
 
+## Durée du combat
+Une balle touche une seule fois (l'ancien boss de `main` la comptait deux fois) ; la vie est ajustée pour garder la durée d'origine. Mesure : vraies balles dans `game.tscn`, joueur à 300 unités qui tire sans cesse, 3 à 8 parties par ligne.
+
+| Étage, arme | `main` | Maintenant | Écart |
+|---|---|---|---|
+| 1, pistolet de base | 8,2 s | 8,2 s | 0 % |
+| 6, pistolet de base | 12,4 s | 11,5 s | -7 % |
+| 1, Coulée de Lave seule | 33,8 s (médiane 30,1) | 28,7 s | -15 % (médiane -5 %) : une recharge vaut 9 s, le palier suivant donne +15 % |
+| 6, Coulée de Lave seule | 73,9 s | 73,6 s | 0 % |
+
+Vie : 180 sur `main`, 200 à la première version, 67 maintenant.
+
+
 ## État
 - Fait : 12 actions, 3 phases, 8 directions, SpriteFrames, planche `captures/athanor_planche.png`, film `captures/athanor.gif`.
 - En jeu : `scenes/enemies/boss_01.tscn`, base `scripts/enemies/boss_base.gd`, film `captures/athanor_jeu.gif`. Tests : `tools/tests/boss_athanor_test.gd`, `boss_athanor_net_test.sh`.
