@@ -87,9 +87,11 @@ func _play_boss(boss_name: String) -> void:
 	_frame_room(Vector2(672, 510), 0.75)
 	await get_tree().create_timer(1.6).timeout
 	boss.active = true
-	for lifepoint_ratio: float in [0.5, 0.2, 0.0]:
+	for lifepoint_ratio: float in boss.phase_thresholds + [0.0]:
 		if boss_name == "boss_02":
 			await _cornue_round(boss)
+		elif boss_name == "boss_03":
+			await _ouroboros_round(boss)
 		else:
 			await _dodge_round(boss)
 		boss.take_damage(boss.lifepoint - boss.max_lifepoint * lifepoint_ratio)
@@ -132,6 +134,50 @@ func _cornue_round(boss: BossBase) -> void:
 		await get_tree().create_timer(0.15).timeout
 		await _dodge(0.45)
 		await get_tree().create_timer(0.7).timeout
+
+func _ouroboros_round(boss: BossBase) -> void:
+	if boss.phase == 1:
+		await _leave_ring(boss)
+		await _boss_starts(boss, [&"recover"])
+		await _hit_boss(boss, 2)
+	await _walk_to(Vector2(672, 480), 50)
+	await _boss_starts(boss, [&"bite_windup"])
+	await get_tree().create_timer(0.1).timeout
+	await _dodge(0.45)
+	if boss.phase < 3:
+		await _boss_starts(boss, [&"spit"])
+		await get_tree().create_timer(0.15).timeout
+		await _dodge(0.45)
+		await get_tree().create_timer(0.9).timeout
+		return
+	await _boss_starts(boss, [&"bite"])
+	await get_tree().create_timer(0.45).timeout
+	await _dodge(0.4)
+	await _boss_starts(boss, [&"exposed"])
+	await _hit_boss(boss, 3)
+	await _walk_to(Vector2(672, 480))
+	await _leave_ring(boss)
+	await _boss_starts(boss, [&"exposed"])
+	await get_tree().create_timer(0.8).timeout
+
+func _leave_ring(boss: BossBase) -> void:
+	await _boss_starts(boss, [&"constrict"])
+	await get_tree().create_timer(0.2).timeout
+	var ring: Dictionary = boss._bodies[0].ring
+	await _walk_to(ring.center + Vector2.from_angle(ring.middle + PI) * 400.0 - BossBase.GROUND_OFFSET)
+
+func _walk_to(goal: Vector2, frames := 90) -> void:
+	var inputs := {"move_left": Vector2.LEFT, "move_right": Vector2.RIGHT, "move_up": Vector2.UP, "move_down": Vector2.DOWN}
+	for frame in frames:
+		var way: Vector2 = goal - _player.global_position
+		for input: String in inputs:
+			if way.dot(inputs[input]) > maxf(12.0, way.length() * 0.35):
+				Input.action_press(input)
+			else:
+				Input.action_release(input)
+		await get_tree().physics_frame
+	for input: String in inputs:
+		Input.action_release(input)
 
 func _dodge(duration: float) -> void:
 	var inputs := {"move_left": Vector2.LEFT, "move_right": Vector2.RIGHT, "move_up": Vector2.UP, "move_down": Vector2.DOWN}

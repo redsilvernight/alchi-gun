@@ -10,6 +10,8 @@ uniform float clock = 0.0;
 uniform float cooling = 0.0;
 uniform bool active = false;
 uniform bool acid = false;
+uniform bool mercury = false;
+uniform bool only_rim = false;
 
 const vec3 OUTLINE = vec3(0.24, 0.12, 0.12);
 const vec3 WARNING = vec3(1.0, 0.3, 0.2);
@@ -21,6 +23,10 @@ const vec3 ACID_DEEP = vec3(0.07, 0.19, 0.12);
 const vec3 ACID_BODY = vec3(0.14, 0.34, 0.17);
 const vec3 ACID_LIGHT = vec3(0.26, 0.52, 0.22);
 const vec3 ACID_RIM = vec3(0.66, 0.84, 0.35);
+const vec3 MERCURY_DARK = vec3(0.11, 0.1, 0.13);
+const vec3 MERCURY_BODY = vec3(0.5, 0.51, 0.54);
+const vec3 MERCURY_LIGHT = vec3(0.76, 0.77, 0.79);
+const vec3 MERCURY_SHINE = vec3(1.0, 1.0, 0.98);
 
 varying vec2 local;
 varying vec2 world;
@@ -62,6 +68,22 @@ vec3 acid_color(vec2 cell, vec2 at) {
 	return is_rim(cell, block) ? ACID_DEEP : (is_rim(cell, block * 2.0) ? ACID_RIM : color);
 }
 
+vec3 mercury_color(vec2 cell, vec2 at) {
+	float wave = noise(at * vec2(0.022, 0.05) + vec2(floor(clock * 8.0) * 0.05, floor(clock * 8.0) * -0.03));
+	float ripple = noise(at * vec2(0.05, 0.11) - vec2(floor(clock * 8.0) * 0.06, 0.0));
+	vec3 color = wave > 0.52 ? MERCURY_LIGHT : MERCURY_BODY;
+	if (abs(wave - 0.52) < 0.03) {
+		color = MERCURY_DARK;
+	}
+	if (ripple > 0.74) {
+		color = MERCURY_SHINE;
+	}
+	if (is_rim(cell, block * 1.0)) {
+		return MERCURY_DARK;
+	}
+	return is_rim(cell, block * 3.0) ? (depth(cell - vec2(0.0, block * 3.0)) < 0.0 ? MERCURY_SHINE : MERCURY_BODY * 0.7) : color;
+}
+
 void vertex() {
 	local = VERTEX;
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
@@ -72,7 +94,11 @@ void fragment() {
 	vec2 big_cell = floor(local / (block * 2.0));
 	float inside = depth(cell);
 	vec4 color = vec4(0.0);
-	if (inside >= 0.0 && !active) {
+	if (only_rim) {
+		if (inside >= 0.0 && is_rim(cell, block * 2.0)) {
+			color = active ? vec4(MERCURY_SHINE, 0.55) : vec4(WARNING, 0.9);
+		}
+	} else if (inside >= 0.0 && !active) {
 		vec2 point = cell / vec2(1.0, ground_ratio);
 		float extent = length(reach);
 		vec2 axis = extent > 1.0 ? reach / extent : vec2(1.0, 0.0);
@@ -106,8 +132,11 @@ void fragment() {
 		if (acid) {
 			color.rgb = acid_color(cell, (floor(world / block) + 0.5) * block);
 		}
+		if (mercury) {
+			color.rgb = mercury_color(cell, (floor(world / block) + 0.5) * block);
+		}
 		if (cooling > 0.0) {
-			color.rgb = acid ? color.rgb : mix(CRUST, EMBER, step(cooling, 0.3) * step(0.55, heat));
+			color.rgb = acid || mercury ? color.rgb : mix(CRUST, EMBER, step(cooling, 0.3) * step(0.55, heat));
 			color.a = step(cooling, hash(big_cell));
 		}
 	}

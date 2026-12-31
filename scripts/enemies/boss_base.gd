@@ -6,9 +6,7 @@ const LIFEPOINT_GROWTH_PER_FLOOR := 0.10
 const DAMAGE_GROWTH_PER_FLOOR := 0.05
 const PAUSE_REDUCTION_PER_FLOOR := 0.03
 const MIN_PAUSE_MULTIPLIER := 0.5
-const PHASE_THRESHOLDS: Array[float] = [0.5, 0.2]
 const PHASE_CHANGE_DURATION := 1.0
-const DEATH_DURATION := 1.2
 const FREE_MARGIN := 0.3
 const HIT_POSE_DURATION := 0.21
 const HIT_POSE_INTERVAL := 0.8
@@ -33,6 +31,8 @@ const SHADOW_COLOR := Color(0.06, 0.04, 0.07, 0.42)
 @export var retreat_range := 180.0
 @export var shadow_radius := 130.0
 @export var pause_by_phase: Array[float] = [1.0, 0.8, 0.6]
+@export var phase_thresholds: Array[float] = [0.5, 0.2]
+@export var death_duration := 1.2
 
 @onready var _sprite: AnimatedSprite2D = $Sprite2D
 
@@ -51,6 +51,7 @@ var _has_exploded := false
 var _zones: Array[GroundZone] = []
 var _silhouettes: Dictionary[Node2D, Sprite2D] = {}
 var _is_acid := false
+var _room := Rect2()
 
 func _ready() -> void:
 	var floor_bonus: int = RunManager.current_floor - 1
@@ -106,7 +107,7 @@ func _physics_process(delta: float) -> void:
 	_hit_pose_age += delta
 	if is_dead:
 		_on_death_tick()
-		if _action_time >= DEATH_DURATION and not _has_exploded:
+		if _action_time >= death_duration and not _has_exploded:
 			_has_exploded = true
 			queue_redraw()
 			_on_explode()
@@ -167,8 +168,10 @@ func _landing_points(count: int) -> PackedVector2Array:
 	return points
 
 func _room_area(margin: float) -> Rect2:
-	var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
-	return Rect2((global_position / room_size).floor() * room_size, room_size).grow(-margin)
+	if not _room.has_area():
+		var room_size := Vector2(Room.ROOM_WIDTH_PX, Room.ROOM_HEIGHT_PX)
+		_room = Rect2((global_position / room_size).floor() * room_size, room_size)
+	return _room.grow(-margin)
 
 func _inside_room(point: Vector2) -> Vector2:
 	var area := _room_area(ROOM_MARGIN)
@@ -203,7 +206,7 @@ func _advance() -> void:
 		_next_action()
 
 func _has_pending_phase() -> bool:
-	return phase <= PHASE_THRESHOLDS.size() and lifepoint <= max_lifepoint * PHASE_THRESHOLDS[phase - 1]
+	return phase <= phase_thresholds.size() and lifepoint <= max_lifepoint * phase_thresholds[phase - 1]
 
 func take_damage(degat: float) -> void:
 	super(degat)
@@ -349,6 +352,7 @@ func _add_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger
 func _clear_zones() -> void:
 	for zone in _zones:
 		if is_instance_valid(zone):
+			zone.set_physics_process(false)
 			zone.queue_free()
 	_zones.clear()
 
@@ -362,13 +366,13 @@ func _on_died() -> void:
 	motion.set_tint(Color.TRANSPARENT)
 	action = &"death"
 	moving = false
-	_action_duration = DEATH_DURATION
+	_action_duration = death_duration
 	_action_time = 0.0
 	collision_layer = 0
 	$Hurtbox.set_deferred("monitorable", false)
 
 func _die_and_free() -> void:
-	await get_tree().create_timer(DEATH_DURATION + FREE_MARGIN, false).timeout
+	await get_tree().create_timer(death_duration + FREE_MARGIN, false).timeout
 	queue_free()
 
 func _exit_tree() -> void:

@@ -393,4 +393,5 @@ def main():
     exr.unlink(missing_ok=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,135 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/ouroboros/flaque/apparition.png" id="apparition"]
+[ext_resource type="Texture2D" path="res://assets/enemies/ouroboros/flaque/boucle.png" id="boucle"]
+[ext_resource type="Texture2D" path="res://assets/enemies/ouroboros/flaque/disparition.png" id="disparition"]
+
+[sub_resource type="AtlasTexture" id="apparition_00_0"]
+atlas = ExtResource("apparition")
+region = Rect2(290, 0, 32, 29)
+margin = Rect2(31, 39, 64, 67)
+
+[sub_resource type="AtlasTexture" id="apparition_00_1"]
+atlas = ExtResource("apparition")
+region = Rect2(82, 0, 63, 45)
+margin = Rect2(15, 29, 33, 51)
+
+[sub_resource type="AtlasTexture" id="apparition_00_2"]
+atlas = ExtResource("apparition")
+region = Rect2(0, 0, 81, 48)
+margin = Rect2(5, 34, 15, 48)
+
+[sub_resource type="AtlasTexture" id="apparition_00_3"]
+atlas = ExtResource("apparition")
+region = Rect2(146, 0, 73, 42)
+margin = Rect2(14, 42, 23, 54)
+
+[sub_resource type="AtlasTexture" id="apparition_00_4"]
+atlas = ExtResource("apparition")
+region = Rect2(220, 0, 69, 40)
+margin = Rect2(16, 43, 27, 56)
+
+[sub_resource type="AtlasTexture" id="boucle_00_0"]
+atlas = ExtResource("boucle")
+region = Rect2(0, 0, 69, 40)
+margin = Rect2(16, 43, 27, 56)
+
+[sub_resource type="AtlasTexture" id="boucle_00_1"]
+atlas = ExtResource("boucle")
+region = Rect2(70, 0, 69, 40)
+margin = Rect2(16, 43, 27, 56)
+
+[sub_resource type="AtlasTexture" id="boucle_00_2"]
+atlas = ExtResource("boucle")
+region = Rect2(140, 0, 70, 39)
+margin = Rect2(15, 43, 26, 57)
+
+[sub_resource type="AtlasTexture" id="boucle_00_3"]
+atlas = ExtResource("boucle")
+region = Rect2(211, 0, 68, 39)
+margin = Rect2(16, 43, 28, 57)
+
+[sub_resource type="AtlasTexture" id="disparition_00_0"]
+atlas = ExtResource("disparition")
+region = Rect2(202, 0, 65, 37)
+margin = Rect2(18, 44, 31, 59)
+
+[sub_resource type="AtlasTexture" id="disparition_00_1"]
+atlas = ExtResource("disparition")
+region = Rect2(0, 0, 72, 45)
+margin = Rect2(10, 38, 24, 51)
+
+[sub_resource type="AtlasTexture" id="disparition_00_2"]
+atlas = ExtResource("disparition")
+region = Rect2(73, 0, 67, 42)
+margin = Rect2(13, 39, 29, 54)
+
+[sub_resource type="AtlasTexture" id="disparition_00_3"]
+atlas = ExtResource("disparition")
+region = Rect2(141, 0, 60, 38)
+margin = Rect2(16, 41, 36, 58)
+
+[sub_resource type="AtlasTexture" id="disparition_00_4"]
+atlas = ExtResource("disparition")
+region = Rect2(268, 0, 15, 11)
+margin = Rect2(41, 56, 81, 85)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("apparition_00_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("apparition_00_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("apparition_00_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("apparition_00_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("apparition_00_4")
+}],
+"loop": false,
+"name": &"apparition-00",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("boucle_00_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("boucle_00_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("boucle_00_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("boucle_00_3")
+}],
+"loop": true,
+"name": &"boucle-00",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("disparition_00_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("disparition_00_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("disparition_00_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("disparition_00_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("disparition_00_4")
+}],
+"loop": false,
+"name": &"disparition-00",
+"speed": 10.0
+}]
