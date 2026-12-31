@@ -5,7 +5,9 @@ const OTHERS: Array[String] = ["enemy_blast", "enemy_charger_crash", "enemy_parr
 const ZONES := 15
 const STRESS_TIME := 4.0
 const WINDOW := 0.1
-# Seul le tireur local s'entend tirer : 2 tirs par seconde, le canon a mixture le plus rapide (sans modificateur).
+# Le tireur local et trois coequipiers, moins forts : 2 tirs par seconde chacun, le canon a mixture le plus rapide (sans modificateur).
+const TEAMMATES := 3
+const TEAMMATE_SHOT_DB := -5.0
 const FIRE_TICKS := 5
 const SILENCE := 0.0001
 const CEILING_DB := -0.9
@@ -78,6 +80,9 @@ func _stress(has_enemies: bool) -> Dictionary:
 	for tick in int(STRESS_TIME / WINDOW):
 		if tick % FIRE_TICKS == 0:
 			AudioManager.play_sfx(MixtureFamilyStyle.of(tick % 8).fire_sfx)
+		for teammate in TEAMMATES:
+			if tick % FIRE_TICKS == teammate + 1:
+				AudioManager.play_sfx_at(MixtureFamilyStyle.of((tick + teammate) % 8).fire_sfx, Vector2(teammate * 90.0, 60.0), TEAMMATE_SHOT_DB)
 		for zone in ZONES:
 			if (tick + zone) % 8 == 0:
 				var style := MixtureFamilyStyle.of(zone % 8)

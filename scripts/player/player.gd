@@ -7,10 +7,9 @@ const DASH_SPEED_MULTIPLIER: float = 2.6
 const DASH_DURATION: float = 0.18
 const DASH_COOLDOWN: float = 0.65
 const DASH_INVULN_DURATION: float = 0.22
-const DASH_TRAIL_INTERVAL: float = 0.03
-const DASH_TRAIL_FADE_DURATION: float = 0.18
 const LOW_HEALTH_RATIO: float = 0.3
-const HIT_RECOIL_DISTANCE: float = 16.0
+const HIT_RECOIL_DISTANCE: float = 9.0
+const TEAMMATE_SHOT_DB: float = -5.0
 @export var hud_scene: PackedScene = preload("res://scenes/HUD/hud.tscn")
 @export var inventory_screen_scene: PackedScene = preload("res://scenes/ui/inventory_screen.tscn")
 @export var alchemy_crafting_scene: PackedScene = preload("res://scenes/ui/alchemy_crafting.tscn")
@@ -22,7 +21,7 @@ const HIT_RECOIL_DISTANCE: float = 16.0
 @onready var inventory: Inventory = $Inventory
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var sprite: AnimatedSprite2D = $Sprite2D
-@onready var _motion := SpriteMotion.new(sprite, SpriteMotion.FLASH_RED)
+@onready var _motion := HeroMotion.new(sprite)
 @onready var _light: PointLight2D = $PlayerLight
 @onready var water_fire_indicator: PlayerFireIndicator = $WaterFireIndicator
 @onready var mixture_fire_indicator: PlayerFireIndicator = $MixtureFireIndicator
@@ -46,8 +45,14 @@ var _combat_enabled: bool = true
 var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 var _dash_direction: Vector2 = Vector2.ZERO
-var _dash_trail_timer: float = 0.0
-var _remote_dash_trail_time_left: float = 0.0
+var _shown_fire_type: String = "water"
+var shown_animation: StringName:
+	get:
+		return ($Sprite2D as AnimatedSprite2D).animation
+	set(value):
+		var body: AnimatedSprite2D = $Sprite2D
+		if not is_dead and not value.begins_with("death") and body.animation != value:
+			body.play(value)
 var _camera_controller: PlayerCameraController
 var _spectator: PlayerSpectator
 var _last_known_lifepoint: float = 0.0
@@ -57,6 +62,7 @@ func _ready() -> void:
 	_last_known_lifepoint = max_lifepoint
 	add_to_group("Players")
 	add_child(_motion)
+	_play_arrival.call_deferred()
 	_camera_controller = PlayerCameraController.new(player_camera)
 	_spectator = PlayerSpectator.new(self, player_camera)
 	_light.visible = Settings.dynamic_lighting
@@ -68,7 +74,6 @@ func _ready() -> void:
 	healed.connect(_on_healed)
 	sprite.play()
 	sprite.animation_finished.connect(_on_sprite_animation_finished)
-	sprite.animation_changed.connect(_on_sprite_animation_changed)
 	if is_multiplayer_authority():
 		player_camera.enabled = true
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
@@ -94,6 +99,8 @@ func _ready() -> void:
 		add_child(pause_menu_scene.instantiate())
 	else:
 		player_camera.enabled = false
+		if not multiplayer.is_server() and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_request_corpse.rpc_id(1)
 
 func enable_dungeon_camera_mode() -> void:
 	_dungeon_camera_mode = true
@@ -117,15 +124,15 @@ func _on_viewport_size_changed() -> void:
 	if _dungeon_camera_mode:
 		_camera_controller.update_zoom(get_viewport_rect().size)
 
-func _process(delta: float) -> void:
+func _play_arrival() -> void:
+	while RunManager.is_loading():
+		await get_tree().process_frame
+	if not is_dead:
+		_motion.reveal()
+
+func _process(_delta: float) -> void:
 	if is_dead:
 		return
-	if _remote_dash_trail_time_left > 0.0:
-		_remote_dash_trail_time_left -= delta
-		_dash_trail_timer -= delta
-		if _dash_trail_timer <= 0.0:
-			_dash_trail_timer = DASH_TRAIL_INTERVAL
-			_spawn_dash_trail()
 	if _combat_enabled:
 		water_fire_indicator.set_fill_ratio(weapon.get_water_cooldown_ratio())
 		mixture_fire_indicator.set_fill_ratio(weapon.get_mixture_cooldown_ratio())
@@ -175,10 +182,6 @@ func _physics_process(delta: float) -> void:
 	was_mixture_pressed = mixture_pressed
 	if _dash_time_left > 0.0:
 		_dash_time_left -= delta
-		_dash_trail_timer -= delta
-		if _dash_trail_timer <= 0.0:
-			_dash_trail_timer = DASH_TRAIL_INTERVAL
-			_spawn_dash_trail()
 		move(_dash_direction, speed * DASH_SPEED_MULTIPLIER * weapon.dash_speed_modifier)
 	else:
 		move(input_direction, speed)
@@ -192,34 +195,16 @@ func _start_dash(input_direction: Vector2, facing_direction: Vector2) -> void:
 	_dash_direction = direction.normalized()
 	_dash_time_left = DASH_DURATION * weapon.dash_duration_modifier
 	_dash_cooldown_left = DASH_COOLDOWN * weapon.dash_cooldown_modifier
-	_dash_trail_timer = 0.0
+	_motion.dash(_dash_direction, _dash_time_left)
 	_camera_controller.shake(4.0, 0.12)
 	AudioManager.play_sfx("dash")
-	_rpc_start_dash_trail.rpc()
+	_rpc_start_dash_trail.rpc(_dash_direction)
 	request_dash.rpc_id(1)
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_start_dash_trail() -> void:
-	_remote_dash_trail_time_left = DASH_DURATION * weapon.dash_duration_modifier
-	_dash_trail_timer = 0.0
+func _rpc_start_dash_trail(direction: Vector2) -> void:
+	_motion.dash(direction, DASH_DURATION * weapon.dash_duration_modifier)
 	AudioManager.play_sfx_at("dash", global_position)
-
-func _spawn_dash_trail() -> void:
-	var frame_texture: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
-	if frame_texture == null:
-		return
-	var ghost := Sprite2D.new()
-	ghost.texture = frame_texture
-	ghost.global_position = sprite.global_position
-	ghost.global_rotation = sprite.global_rotation
-	ghost.global_scale = sprite.global_scale
-	ghost.flip_h = sprite.flip_h
-	ghost.flip_v = sprite.flip_v
-	ghost.modulate = Color(0.7, 0.9, 1.0, 0.5)
-	get_parent().add_child(ghost)
-	var tween: Tween = ghost.create_tween()
-	tween.tween_property(ghost, "modulate:a", 0.0, DASH_TRAIL_FADE_DURATION)
-	tween.tween_callback(ghost.queue_free)
 
 @rpc("any_peer", "call_local", "reliable")
 func request_dash() -> void:
@@ -278,7 +263,7 @@ func _get_facing_direction(aim_direction: Vector2, input_direction: Vector2) -> 
 	return aim_direction
 
 func _update_facing(direction: Vector2, is_moving: bool) -> void:
-	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("hit")) and sprite.is_playing():
+	if sprite.is_playing() and (sprite.animation.begins_with("attack") or (sprite.animation.begins_with("recoil") and not is_moving)):
 		return
 	if direction.length() < 0.001:
 		return
@@ -313,12 +298,32 @@ func _try_play_attack_animation(direction: Vector2, fire_type: String) -> void:
 	_pending_fire_type = fire_type
 	_pending_fire_direction = direction
 	var anim_name := "attack-" + FacingDirection.label_for(direction)
-	sprite.play(StringName(anim_name))
-	_rpc_play_attack_animation.rpc(anim_name)
+	_play_attack_animation(anim_name, fire_type)
+	_rpc_play_attack_animation.rpc(anim_name, fire_type)
 
 @rpc("authority", "call_remote", "reliable")
-func _rpc_play_attack_animation(anim_name: String) -> void:
+func _rpc_play_attack_animation(anim_name: String, fire_type: String) -> void:
+	if is_dead:
+		return
+	_play_attack_animation(anim_name, fire_type)
+	if anim_name.begins_with("recoil"):
+		weapon.play_fire_sfx_at(fire_type, global_position, TEAMMATE_SHOT_DB)
+
+func _play_attack_animation(anim_name: String, fire_type: String) -> void:
+	_shown_fire_type = fire_type
 	sprite.play(StringName(anim_name))
+	if anim_name.begins_with("recoil"):
+		_motion.shoot(_facing_label(), _fire_palette())
+	else:
+		_motion.aim(_facing_label(), _fire_palette())
+
+func _facing_label() -> String:
+	return sprite.animation.substr(sprite.animation.find("-") + 1)
+
+func _fire_palette() -> PackedColorArray:
+	if _shown_fire_type == "water":
+		return HeroVfx.WATER_PALETTE
+	return HeroVfx.mixture_palette(weapon.mixture_impact_effect)
 
 func _on_sprite_animation_finished() -> void:
 	if not sprite.animation.begins_with("attack"):
@@ -334,13 +339,27 @@ func _on_sprite_animation_finished() -> void:
 			weapon.play_mixture_fire_sfx()
 		if is_multiplayer_authority():
 			_camera_controller.shake(2.5, 0.08)
+		var recoil_name := "recoil-" + _facing_label()
+		_play_attack_animation(recoil_name, _pending_fire_type)
+		_rpc_play_attack_animation.rpc(recoil_name, _pending_fire_type)
 	request_fire.rpc_id(1, _pending_fire_type, _pending_fire_direction)
 	_pending_fire_type = ""
 
-func _on_sprite_animation_changed() -> void:
-	if is_multiplayer_authority():
+@rpc("any_peer", "call_remote", "reliable")
+func _request_corpse() -> void:
+	if multiplayer.is_server() and is_dead:
+		_rpc_lie_dead.rpc_id(multiplayer.get_remote_sender_id(), sprite.global_position, String(sprite.animation))
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_lie_dead(at: Vector2, anim_name: String) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or is_dead:
 		return
-	sprite.play()
+	is_dead = true
+	sprite.play(StringName(anim_name))
+	_fall()
+	sprite.global_position = at
+	_motion.lie_dead()
+	_death_animation_done = true
 
 func open_alchemy_crafting() -> void:
 	if alchemy_crafting_screen == null:
@@ -459,20 +478,23 @@ func kill() -> void:
 	pass
 
 func _on_died() -> void:
-	collision_shape.set_deferred("disabled", true)
-	water_fire_indicator.visible = false
-	mixture_fire_indicator.visible = false
-	sprite.play(StringName("death-" + FacingDirection.label_for(last_aim_direction)))
+	_fall()
+	if is_multiplayer_authority():
+		_camera_controller.shake(9.0, 0.3)
+	sprite.play(StringName("death-" + _facing_label()))
 	await sprite.animation_finished
-	if not is_instance_valid(self):
-		return
-	sprite.visible = false
 	_death_animation_done = true
 	if is_multiplayer_authority():
 		_spectator.show_label(self)
 		_spectator.pick_target()
 		player_camera.position_smoothing_enabled = true
 		player_camera.position_smoothing_speed = 2.5
+
+func _fall() -> void:
+	collision_shape.set_deferred("disabled", true)
+	water_fire_indicator.visible = false
+	mixture_fire_indicator.visible = false
+	_motion.collapse(HeroVfx.mixture_palette(weapon.mixture_impact_effect))
 
 func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
 	var previous_lifepoint: float = _last_known_lifepoint
@@ -484,9 +506,6 @@ func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
 		_camera_controller.shake_for_damage(damage_taken)
 		HitStop.trigger_for_damage(damage_taken, max_lifepoint)
 		_maybe_warn_low_health(previous_lifepoint, lifepoint)
-	if sprite.animation.begins_with("attack"):
-		return
-	sprite.play(StringName("hit-" + FacingDirection.label_for(last_aim_direction)))
 
 func _flash_hit() -> void:
 	var push := Vector2.ZERO
@@ -496,6 +515,8 @@ func _flash_hit() -> void:
 		if not enemy.is_dead and distance < closest_distance:
 			closest_distance = distance
 			push = enemy.global_position.direction_to(global_position)
+	if push == Vector2.ZERO:
+		push = -HeroMotion.direction_of(_facing_label())
 	_motion.hit(push, HIT_RECOIL_DISTANCE)
 
 func _maybe_warn_low_health(previous_lifepoint: float, lifepoint: float) -> void:

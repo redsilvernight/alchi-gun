@@ -37,6 +37,7 @@ const BOSS_SCENE_PATHS: Array[String] = [
 ]
 const BOSS_HEALTHBAR_SCENE_PATH: String = "res://scenes/ui/boss_healthbar.tscn"
 const RUN_SUMMARY_PANEL_SCENE_PATH: String = "res://scenes/ui/run_summary_panel.tscn"
+const DEATH_SCENE_DURATION: float = 1.6
 const BOSS_DEFEAT_TO_HUB_DELAY: float = 2.5
 
 const ENEMY_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/enemies_normal.tres"
@@ -147,7 +148,7 @@ func notify_scene_ready() -> void:
 	if sender_id == 0:
 		sender_id = NetworkManager.get_unique_id()
 	_peers_ready_for_dungeon[sender_id] = true
-	for player in players.get_children():
+	for player in get_tree().get_nodes_in_group("Players"):
 		player.weapon.send_mixture_to(sender_id)
 
 
@@ -463,6 +464,7 @@ func _check_all_players_dead() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _show_run_summary(final_currency: int) -> void:
+	await get_tree().create_timer(DEATH_SCENE_DURATION).timeout
 	var panel: Node = (load(RUN_SUMMARY_PANEL_SCENE_PATH) as PackedScene).instantiate()
 	HUD.add_child(panel)
 	panel.show_summary(get_tree().get_nodes_in_group("Players"), final_currency)

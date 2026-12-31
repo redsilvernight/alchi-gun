@@ -26,3 +26,12 @@ Planche : `captures/corps_ennemis.png` (face, profil, dos ; tailles réelles x2)
 Effets d’attaque retirés : `captures/attaques_nettoyees.png`. Planches de marche : `captures/marche_<ennemi>.png`.
 
 Glissement : la cadence est calée sur le profil ; de face, de dos et en diagonale le pas est plus court, un léger glissement reste.
+
+
+## Héros
+
+- Un seul corps : `assets/player/hero_actions.png` (repos, mise en joue, visée, recul, mort, 8 directions), fabriqué par `python tools/sprites/gen_hero_actions.py` à partir des seuls pixels de `attack/` ; la marche garde `walk/`. Ouest, sud-ouest et nord-ouest sont le miroir de l'est.
+- `HeroMotion` (dérivé de `SpriteMotion`) ajoute rebond, inclinaison, dash, recul et chute ; `HeroVfx` dessine flash, poussière, fioles et vapeur. Aucune règle de jeu.
+- Tir : `attack-*` dure toujours 0,375 s et la balle part à sa fin ; `recoil-*` (0,19 s) suit sans retarder le tir suivant ; marcher l'interrompt. Recul, flash et son (-5 dB chez les coéquipiers) partent du RPC d'animation. La balle d'eau est dessinée au canon puis rejoint sa trajectoire ; sa collision ne bouge pas. Changer un sprite de visée : recopier les bouts de canon affichés par le script dans `HeroMotion.MUZZLES`.
+- Mort : 1 s, le corps reste au sol là où il est tombé. La mort ne vient que de l'hôte : un client qui voit apparaître un héros demande son état, l'hôte répond par le lieu du corps. L'animation répliquée (`shown_animation`) est ignorée après la mort. L'écran de fin attend 1,6 s.
+- Essai : `bash tools/tests/hero_test.sh`. Captures : `captures/heros_{marche,tir,coup,mort,avant_apres}.gif`, scénario `hero=marche|tir|coup|mort|resume`.

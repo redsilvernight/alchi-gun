@@ -15,6 +15,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 visible = false
+texture_filter = 1
 theme = ExtResource("2_scrollbar_theme")
 
 [node name="Background" type="ColorRect" parent="Root"]
