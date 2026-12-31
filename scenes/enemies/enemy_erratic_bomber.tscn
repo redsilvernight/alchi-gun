@@ -53,6 +53,7 @@ squash = 0.3
 zone_radius = 100.0
 is_blast = true
 max_advance = 0.0
+windup_sfx = "enemy_bomber_swell"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=62059913]
 position = Vector2(-5, 10)

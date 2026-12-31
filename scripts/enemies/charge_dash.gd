@@ -5,8 +5,8 @@ const WALL_MASK := 92
 const WALL_CLEARANCE := 4.0
 const GHOST_INTERVAL := 0.05
 const PULL_BACK := 14.0
-const LUNGE_SFX := "enemy_attack_melee"
-const CRASH_SFX := "enemy_brute_slam"
+const LUNGE_SFX := "enemy_charger_dash"
+const CRASH_SFX := "enemy_charger_crash"
 const STAND_UP_TIME := 0.35
 
 @export var charge_range := 380.0

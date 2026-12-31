@@ -19,9 +19,16 @@ func _on_join_pressed() -> void:
 		status_label.text = "Entre un code de session."
 		return
 	status_label.text = "Connexion..."
+	_set_buttons_disabled(true)
 	var ok: bool = await NetworkManager.joining(code)
 	if not ok:
 		status_label.text = "Connexion échouée."
+		_set_buttons_disabled(false)
+
+
+func _set_buttons_disabled(is_disabled: bool) -> void:
+	for button: Button in find_children("*", "Button"):
+		button.disabled = is_disabled
 
 
 func _on_back_pressed() -> void:

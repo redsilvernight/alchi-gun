@@ -54,6 +54,7 @@ crouch = 0.34
 hop_height = 36.0
 squash = 0.24
 arm_length = 36.0
+lunge_sfx = "enemy_swift_leap"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=802255527]
 position = Vector2(0, 20)
