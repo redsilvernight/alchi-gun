@@ -52,3 +52,4 @@
 - 2026-12-31, review finale acceptée (Ouroboros, sons, portes, caméra). Ensuite, attraction corrigée : virage plus serré quand le serpent est attiré (échecs 8 sur 90 avant, 2 après).
 - 2026-12-31, version d'essai validée par l'humain dans la sandbox (« Tout est nickel »).
 - 2026-12-31, correction : `area_effect_vfx.gd` sert encore de repli à `impact_area.gd` et `impact_pull.gd` ; retiré de la liste des suppressions.
+- 2026-12-31, travail LAN de l'humain (découverte de l'hôte sur le réseau local, UDP 31001) copié du checkout principal et réuni avec les changements réseau de la refonte. Ajouts : le message d'erreur précis n'est plus remplacé par « Connexion échouée. », une tentative ratée ferme sa liaison, test `lan_discovery_test.sh`.

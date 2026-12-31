@@ -22,7 +22,6 @@ func _on_join_pressed() -> void:
 	_set_buttons_disabled(true)
 	var ok: bool = await NetworkManager.joining(code)
 	if not ok:
-		status_label.text = "Connexion échouée."
 		_set_buttons_disabled(false)
 
 
