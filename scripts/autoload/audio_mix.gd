@@ -13,6 +13,11 @@ const MUSIC_GAIN_DB: Dictionary = {
 	"boss": -4.0,
 }
 
+# Mixtures est compresse des que Alerts sonne : une attaque annoncee reste au-dessus.
+const ALERTS_BUS: StringName = &"Alerts"
+const MIXTURES_BUS: StringName = &"Mixtures"
+const MIXTURE_PREFIXES: Array[String] = ["fire_mixture", "impact_", "status_"]
+
 const UI_KEYS: Array[String] = [
 	"ui_click", "ui_hover", "ui_toggle", "ui_error", "station_open",
 ]
@@ -100,9 +105,67 @@ const SFX_GAIN_DB: Dictionary = {
 	"ui_hover": -10.0,
 	"ui_toggle": -5.0,
 	"ui_error": -2.0,
+	"fire_mixture_glace": -4.0,
+	"impact_glace": -5.0,
+	"status_glace_loop": -14.0,
+	"fire_mixture_poison": -4.0,
+	"impact_poison": -5.5,
+	"status_poison_loop": -12.5,
+	"fire_mixture_electrique": -2.5,
+	"impact_electrique": -4.0,
+	"status_electrique_loop": -12.5,
+	"fire_mixture_explosif": -4.0,
+	"impact_explosif": -5.5,
+	"status_explosif_loop": -9.5,
+	"fire_mixture_soin": -4.0,
+	"impact_soin": -5.5,
+	"fire_mixture_rebond": -4.0,
+	"impact_rebond": -5.5,
+	"fire_mixture_attraction": -4.0,
+	"impact_attraction": -5.5,
+	"impact_area_attraction": -8.0,
+	"impact_area_attraction_pull": -20.0,
+	"boss_cornue_intro": -1.0,
+	"boss_cornue_sweep": -3.0,
+	"boss_cornue_peck": -3.0,
+	"boss_cornue_lob": -3.0,
+	"boss_cornue_phase": -1.0,
+	"boss_cornue_burst": -3.0,
+	"boss_cornue_death": -1.0,
+	"enemy_sniper_aim": -3.0,
+	"enemy_gunner_aim": 0.0,
+	"enemy_shell_fall": -3.0,
+	"enemy_bomber_swell": -3.0,
+	"enemy_blast": -2.5,
+	"enemy_phantom_fade": -3.0,
+	"enemy_swift_leap": -3.0,
+	"enemy_charger_dash": -3.0,
+	"enemy_charger_crash": -2.5,
+	"enemy_parry": -3.5,
+	"enemy_heal_channel": -2.5,
+	"enemy_heal_bloom": -4.5,
+	"enemy_split": -3.0,
+	"enemy_mine_arm": -0.5,
 }
 
 const SFX_PITCH_JITTER: Dictionary = {
+	"fire_mixture_glace": 0.05,
+	"impact_glace": 0.06,
+	"fire_mixture_poison": 0.05,
+	"impact_poison": 0.06,
+	"fire_mixture_electrique": 0.05,
+	"impact_electrique": 0.06,
+	"fire_mixture_explosif": 0.05,
+	"impact_explosif": 0.06,
+	"fire_mixture_soin": 0.02,
+	"impact_soin": 0.02,
+	"fire_mixture_rebond": 0.05,
+	"impact_rebond": 0.06,
+	"fire_mixture_attraction": 0.05,
+	"impact_attraction": 0.06,
+	"boss_cornue_intro": 0.0,
+	"boss_cornue_phase": 0.0,
+	"boss_cornue_death": 0.0,
 	"fire_water": 0.07,
 	"fire_mixture": 0.07,
 	"footstep_alchemy": 0.10,
@@ -174,6 +237,29 @@ const SFX_PITCH_JITTER: Dictionary = {
 }
 
 const SFX_MIN_INTERVAL: Dictionary = {
+	"impact_glace": 0.045,
+	"impact_poison": 0.045,
+	"impact_electrique": 0.045,
+	"impact_explosif": 0.045,
+	"impact_soin": 0.045,
+	"impact_rebond": 0.045,
+	"impact_attraction": 0.045,
+	"impact_area_attraction": 0.07,
+	"impact_area_attraction_pull": 0.4,
+	"enemy_sniper_aim": 0.1,
+	"enemy_gunner_aim": 0.1,
+	"enemy_shell_fall": 0.1,
+	"enemy_bomber_swell": 0.12,
+	"enemy_blast": 0.07,
+	"enemy_phantom_fade": 0.12,
+	"enemy_swift_leap": 0.07,
+	"enemy_charger_dash": 0.1,
+	"enemy_charger_crash": 0.07,
+	"enemy_parry": 0.06,
+	"enemy_heal_channel": 0.15,
+	"enemy_heal_bloom": 0.1,
+	"enemy_split": 0.1,
+	"enemy_mine_arm": 0.05,
 	"cry_melee_base": 0.35,
 	"cry_melee_brute": 0.35,
 	"cry_melee_swarm": 0.35,
@@ -219,6 +305,9 @@ const SFX_MIN_INTERVAL: Dictionary = {
 }
 
 const DUCK_KEYS: Dictionary = {
+	"boss_cornue_intro": -7.0,
+	"boss_cornue_phase": -7.0,
+	"boss_cornue_death": -9.0,
 	"boss_phase": -7.0,
 	"boss_athanor_intro": -7.0,
 	"boss_athanor_phase": -7.0,
@@ -251,5 +340,11 @@ static func duck_db(key: String) -> float:
 	return DUCK_KEYS.get(key, 0.0)
 
 
-static func is_ui(key: String) -> bool:
-	return key in UI_KEYS
+static func bus_for(key: String) -> StringName:
+	if key in UI_KEYS:
+		return &"UI"
+	if key.begins_with("enemy_") or key.begins_with("boss_"):
+		return ALERTS_BUS
+	if key != "impact_water" and MIXTURE_PREFIXES.any(func(prefix: String) -> bool: return key.begins_with(prefix)):
+		return MIXTURES_BUS
+	return &"SFX"

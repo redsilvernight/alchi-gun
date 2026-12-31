@@ -10,3 +10,5 @@ palette = PackedColorArray(0, 0, 0, 0, 0.043, 0.165, 0.188, 1, 0.075, 0.400, 0.4
 sheet = ExtResource("2")
 zone_shader = ExtResource("3")
 motion = 6
+fire_sfx = "fire_mixture_rebond"
+impact_sfx = "impact_rebond"
