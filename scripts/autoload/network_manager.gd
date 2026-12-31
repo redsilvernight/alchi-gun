@@ -7,6 +7,10 @@ signal session_error(message: String)
 const GAME_ID := 2
 const HOST_PORT := 31000
 const MAX_PLAYERS := 4
+# ENet abandonne par defaut un pair muet depuis 5 s : un joueur fige par un chargement etait deconnecte.
+const PEER_TIMEOUT_MIN_MS := 20000
+const PEER_TIMEOUT_MAX_MS := 30000
+const ENEMY_SCENES_DIR := "res://scenes/enemies/"
 
 signal _auth_done(success: bool)
 signal _session_create_done(result: Dictionary)
@@ -14,10 +18,14 @@ signal _session_resolve_done(result: Dictionary)
 
 var peer: ENetMultiplayerPeer
 var session_code: String = ""
+# Garde les scenes en memoire : sinon le client les charge a la premiere apparition, en pleine partie.
+var _enemy_scenes: Array[Resource] = []
 
 
 func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.peer_connected.connect(_extend_peer_timeout)
+	multiplayer.server_disconnected.connect(func() -> void: RunManager._rpc_return_to_menu(), CONNECT_DEFERRED)
 
 
 func hosting() -> void:
@@ -37,6 +45,7 @@ func play_solo() -> void:
 
 
 func joining(code: String) -> bool:
+	await _load_enemy_scenes()
 	if not await _authenticate():
 		session_error.emit("Authentification GameBoarder impossible.")
 		return false
@@ -70,8 +79,13 @@ func get_unique_id() -> int:
 
 
 func leave_to_main_menu() -> void:
+	RunManager._rpc_set_floor(1, false)
 	_close_session()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	if peer != null:
+		# Previent les autres tout de suite, sans attendre l'expiration du delai.
+		peer.close()
+		peer = null
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 func _on_connection_failed() -> void:
@@ -80,6 +94,28 @@ func _on_connection_failed() -> void:
 
 func _switch_to_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
+
+
+func _extend_peer_timeout(peer_id: int) -> void:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	# Un client n'a de liaison directe qu'avec l'hote (1).
+	if enet == null or not (multiplayer.is_server() or peer_id == 1):
+		return
+	enet.get_peer(peer_id).set_timeout(0, PEER_TIMEOUT_MIN_MS, PEER_TIMEOUT_MAX_MS)
+
+
+func _load_enemy_scenes() -> void:
+	if not _enemy_scenes.is_empty():
+		return
+	var scenes: Array[Resource] = []
+	for file: String in ResourceLoader.list_directory(ENEMY_SCENES_DIR):
+		var path := ENEMY_SCENES_DIR + file
+		if ResourceLoader.load_threaded_request(path) != OK:
+			continue
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+		scenes.append(ResourceLoader.load_threaded_get(path))
+	_enemy_scenes = scenes
 
 
 func _authenticate() -> bool:
