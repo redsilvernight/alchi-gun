@@ -49,7 +49,7 @@ Huit familles, une signature par ingrédient. Dégâts inchangés. Détails : [M
 Détails : [DECORS.md](DECORS.md).
 
 ### Sons et réseau
-93 sons générés, alertes au-dessus des mixtures ([SONS.md](SONS.md)). Un joueur figé moins de 20 s n'est plus déconnecté.
+100 sons générés, alertes au-dessus des mixtures ([SONS.md](SONS.md)). Un joueur figé moins de 20 s n'est plus déconnecté.
 
 ## Mesures sur la version réunie
 RTX 3060, fenêtre 1920 x 1080, 2026-12-31. Objectif : 60 images/s, soit 16,7 ms.
@@ -66,7 +66,7 @@ Relancés le 2026-12-31 sur `task/refonte-essai` (`5dfb4ba`), tous en code 0 : i
 
 ## Sous le niveau visé
 - Héros : en marchant, l'arme disparaît dès le départ de la balle ; visée vers le haut et le bas peu lisible.
-- Ouroboros : sons empruntés aux autres boss ; les deux têtes se chevauchent environ 1 s pendant une morsure croisée ; balles sans retour visuel quand elles traversent la tête, noyau à nu ; étreinte évitable près d'un mur ; un robot qui esquive finit sans être touché.
+- Ouroboros : les deux têtes se chevauchent environ 1 s pendant une morsure croisée ; balles sans retour visuel quand elles traversent la tête, noyau à nu ; étreinte évitable près d'un mur ; un robot qui esquive finit sans être touché.
 - Décors : un seul motif de sol par étage, police par défaut de Godot.
 - Écorce brûlante et coulée de lave : tirs presque identiques. Une image d'éclat (0,055 s) couvre encore la cible.
 - Familles sonores proches : feu et explosif, électrique et feu, explosif et attraction, poison et rebond.
