@@ -11,4 +11,7 @@ description = "Éclat de glace pure qui ralentit et engourdit ce qu'il touche."
 type_alchimie = 1
 degats_base = 3.0
 duree_base = 4.0
+motif = 1
+particule = 1
+couleur_matiere = Color(0.3, 0.55, 0.85, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

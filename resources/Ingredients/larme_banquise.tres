@@ -11,4 +11,7 @@ description = "Goutte d'eau glaciale figée qui inflige un froid léger mais tr�
 type_alchimie = 1
 degats_base = 1.5
 duree_base = 7.0
+motif = 2
+particule = 2
+couleur_matiere = Color(0.13, 0.27, 0.6, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

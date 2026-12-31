@@ -190,20 +190,24 @@ func _rpc_show_impact(at: Vector2, target_path: NodePath) -> void:
 	var target: Node = get_node_or_null(target_path)
 	AudioManager.play_sfx_at(impact_sfx_key, at, 0.0, impact_sfx_pitch)
 	if impact_effect != null:
-		impact_effect.spawn_visual(get_tree(), at, target)
+		impact_effect.spawn_visual(get_tree(), at, target, _find_shooter())
 	if spark_color.a > 0.0:
 		AttackVfx.shot_impact(get_parent(), at, velocity.normalized(), spark_color)
 	if target != null and target.has_method("take_damage"):
 		_notify_local_shooter_hit(target)
 
 func _notify_local_shooter_hit(target: Node) -> void:
+	var shooter: Node = _find_shooter()
+	if shooter != null and shooter.is_multiplayer_authority():
+		shooter.on_hit_dealt(damage, target.max_lifepoint)
+
+func _find_shooter() -> Node:
 	if shooter_id <= 0:
-		return
+		return null
 	for player in get_tree().get_nodes_in_group("Players"):
-		var is_matching_shooter: bool = player.name.is_valid_int() and int(player.name) == shooter_id
-		if player.is_multiplayer_authority() and is_matching_shooter:
-			player.on_hit_dealt(damage, target.max_lifepoint)
-			return
+		if player.name.is_valid_int() and int(player.name) == shooter_id:
+			return player
+	return null
 
 func _try_bounce(hit_target: Node) -> bool:
 	if bounces_remaining <= 0:

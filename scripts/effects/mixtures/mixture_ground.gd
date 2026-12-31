@@ -20,6 +20,7 @@ func setup(signature: MixtureSignature, p_radius: float, ring_only: bool) -> voi
 	_shader.set_shader_parameter("blobs", blobs)
 	_shader.set_shader_parameter("radius", radius)
 	_shader.set_shader_parameter("motif", signature.main_motif())
+	_shader.set_shader_parameter("variant", signature.variant)
 	_shader.set_shader_parameter("ring_only", ring_only)
 	_shader.set_shader_parameter("noise_offset", floorf(randf() * 200.0))
 	material = _shader

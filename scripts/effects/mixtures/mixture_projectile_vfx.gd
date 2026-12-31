@@ -18,6 +18,10 @@ var _accents: Array[PixelSprites] = []
 var _age: float = 0.0
 var _emitted: int = 0
 var _last_emission: Vector2
+var _velocity: Vector2
+var _bounces_left: int = 0
+var _bounced_at: float = -INF
+var _is_vertical: bool = false
 
 static func attach(bullet: Bullet, p_signature: MixtureSignature, accents: Array[MixtureSignature]) -> void:
 	if not p_signature.is_styled():
@@ -66,10 +70,21 @@ func _process(delta: float) -> void:
 	for puff in _puffs:
 		_draw_puff(puff)
 	if _bullet != null:
-		var frame: int = int(_age / STEP)
-		add(StringName("body_%d" % signature.main_motif()), frame, head)
+		_follow_bounces()
+		var is_elastic: bool = signature.style.motion == MixtureFamilyStyle.Motion.BOUNCE
+		add(signature.body, signature.style.body_frame(int(_age / STEP), _age - _bounced_at), head, 1.0, is_elastic and _is_vertical)
 		for i in _accents.size():
 			_accents[i].add_accent(head + Vector2.from_angle(_age * 9.0 + TAU * i / _accents.size()) * 27.0)
+
+# La bille s'ecrase contre l'obstacle, puis s'etire dans sa nouvelle direction.
+func _follow_bounces() -> void:
+	if _bullet.bounces_remaining < _bounces_left:
+		_bounced_at = _age
+	var axis: Vector2 = _bullet.velocity - _velocity if _bounced_at == _age else Vector2.from_angle(_bullet.rotation)
+	if _bounced_at == _age or _age - _bounced_at >= MixtureFamilyStyle.SQUASH_TIME:
+		_is_vertical = absf(axis.y) > absf(axis.x)
+	_bounces_left = _bullet.bounces_remaining
+	_velocity = _bullet.velocity
 
 func _head_position() -> Vector2:
 	if signature.main_motif() != Ingredient.Motif.DANSANT:
@@ -89,12 +104,12 @@ func _emit(head: Vector2) -> void:
 
 func _draw_puff(puff: Puff) -> void:
 	var ratio: float = puff.age / PUFF_LIFE
-	var at: Vector2 = puff.at - Vector2(0.0, ratio * 12.0)
+	var at: Vector2 = puff.at + signature.style.trail(ratio, puff.index)
 	if puff.index % 4 == 1 and not _accents.is_empty():
 		_accents[(puff.index / 4) % _accents.size()].add_accent(at, 1.6 - ratio * 1.6)
 	var motif: int = signature.motif_at(puff.index / 3)
 	if puff.index % 3 == 0:
-		var fall: float = 42.0 * ratio * ratio if motif != Ingredient.Motif.DANSANT else -18.0 * ratio
+		var fall: float = 42.0 * ratio * ratio * signature.style.weight() if motif != Ingredient.Motif.DANSANT else -18.0 * ratio
 		add(signature.particle_at(puff.index / 3), int(ratio * 4.0), puff.at + Vector2(0.0, fall))
 		return
 	add(&"puff", int(ratio * 6.0), at)

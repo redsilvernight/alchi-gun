@@ -17,6 +17,8 @@ var type: int = -1
 var style: MixtureFamilyStyle
 var motifs: Array[int] = [Ingredient.Motif.ECLATS]
 var particles: Array[StringName] = [&"particle_1"]
+var body: StringName = &"body_1"
+var variant: int = 1
 var pitch: float = 1.0
 var palette: PackedColorArray
 var sprite_material: ShaderMaterial
@@ -89,6 +91,8 @@ static func _build(p_type: int, ingredient_ids: PackedStringArray) -> MixtureSig
 			signature.particles.append(StringName("particle_%d" % particle_of(ingredient)))
 			pitch_sum += pitch_of(ingredient)
 		signature.pitch = pitch_sum / ingredients.size()
+		signature.variant = particle_of(ingredients[0])
+		signature.body = StringName("body_%d" % signature.variant)
 	signature.palette = signature.style.palette.duplicate()
 	signature.palette.append(material_color)
 	signature.palette.append(material_color.lightened(0.28))

@@ -28,7 +28,7 @@ Référence validée : `Infos/refonte_pixel/melee_avant_apres.gif` (local, check
 | Glace | cristaux anguleux | cyan, blanc | pousse, se fige, éclate |
 | Poison | bulles et flaque | vert acide, olive | gonfle, crève, coule |
 | Électrique | segments brisés | jaune pâle, bleu | saute par à-coups |
-| Soin | feuilles et gouttes | rose, vert tendre | spirale vers le lanceur |
+| Soin | fleurs, feuilles et gouttes | rose, blanc, vert tendre | monte ; anneau qui se referme sur le lanceur |
 | Explosif | éclats et anneau | blanc, orange, fumée | onde sèche, retombée |
 | Rebond | arcs et ressorts | turquoise | comprime, détend |
 | Attraction | anneaux tournants | violet, noir | converge |

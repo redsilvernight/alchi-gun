@@ -1,6 +1,6 @@
 extends "res://scripts/debug/mixture_test_room_controller.gd"
 
-# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2
+# Scenario de capture : godot --write-movie ... -- enemy=melee_brute [from=est|ouest|nord|sud] [distance=200] [hit=0.1] [shift=0] | mixture=braise,huile_enflammee target=melee zoom=2 | mixture=bille_rebondissante target=none shift=300 aim=-45 (degres)
 
 const CENTER := Vector2(672, 520)
 const IMPACT_OFFSET: float = 110.0
@@ -24,7 +24,7 @@ func _ready() -> void:
 	elif options.has("enemy"):
 		await _play_enemy(options["enemy"], SIDES[options.get("from", "est")] * float(options.get("distance", "200")), float(options.get("hit", "0.1")))
 	elif options.has("mixture"):
-		await _play_mixture(options["mixture"].split(","), options.get("target", "melee"), float(options.get("zoom", "1")))
+		await _play_mixture(options["mixture"].split(","), options.get("target", "melee"), float(options.get("zoom", "1")), float(options.get("shift", "0")), deg_to_rad(float(options.get("aim", "0"))))
 	get_tree().quit()
 
 func _process(delta: float) -> void:
@@ -117,19 +117,20 @@ func _frame_room() -> void:
 		camera.offset = _player.get_node("Camera2D").offset
 		await get_tree().process_frame
 
-func _play_mixture(names: PackedStringArray, target_name: String, zoom: float) -> void:
-	for offset in [Vector2(180, 0), Vector2(165, -100), Vector2(175, 95)]:
+func _play_mixture(names: PackedStringArray, target_name: String, zoom: float, shift: float, aim: float) -> void:
+	var target_offsets: Array = [] if target_name == "none" else [Vector2(180, 0), Vector2(165, -100), Vector2(175, 95)]
+	for offset in target_offsets:
 		var target := _spawn("enemy_" + target_name, offset, false)
 		target.max_lifepoint = 500.0
 		target.lifepoint = 500.0
 	$"../HazardPuddle".queue_free()
-	_player.global_position = CENTER + Vector2(PLAYER_OFFSET, 0)
+	_player.global_position = CENTER + Vector2(PLAYER_OFFSET + shift, 0)
 	var camera: Camera2D = get_viewport().get_camera_2d()
 	camera.global_position = CENTER + Vector2(IMPACT_OFFSET, 0)
 	camera.zoom *= zoom
 	await get_tree().create_timer(1.0).timeout
 	var ingredients: Array[Ingredient] = []
-	var longest: float = 0.0
+	var longest: float = 0.0 if target_name != "none" else 1.0
 	for ingredient_name in names:
 		ingredients.append(load(INGREDIENTS_DIR + ingredient_name + ".tres"))
 		longest = maxf(longest, ingredients[-1].duree_base)
@@ -139,6 +140,6 @@ func _play_mixture(names: PackedStringArray, target_name: String, zoom: float) -
 		"trajectory": Bullet.TrajectoryType.LINEAR, "shooter_id": 1,
 		"bounce_count": MixtureToEffect.extraire_bounce_count(mixture),
 		"impact_effect_data": MixtureToEffect.convertir(mixture).to_dict(),
-		"from_position": CENTER + Vector2(PLAYER_OFFSET + 40.0, 0), "direction": Vector2.RIGHT,
+		"from_position": _player.global_position + Vector2.from_angle(aim) * 40.0, "direction": Vector2.from_angle(aim),
 	})
 	await get_tree().create_timer(EXTINCTION_MARGIN + longest).timeout

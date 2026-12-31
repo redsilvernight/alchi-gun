@@ -14,6 +14,7 @@ const MAX_EMBERS: int = 12
 const MAX_HEAVY_EMBERS: int = 5
 const STATUS_INTERVAL: float = 0.25
 const ALERT_CLEARANCE: float = 40.0
+const BODY_CLEARANCE: Vector2 = Vector2(52.0, 135.0)
 const DAMAGE_REFERENCE: float = 30.0
 const SFX_INTENSITY_RANGE_DB: float = 6.0
 const EMPTY_ATTENUATION_DB: float = 6.0
@@ -35,6 +36,7 @@ var _status_elapsed: float = STATUS_INTERVAL
 var _loop_elapsed: float = 0.0
 var _ground: MixtureGround
 var _alerts: Array[Node] = []
+var _covered_bodies: Array[Node] = []
 var _bands: Array[PixelSprites] = []
 var _tongues: Array[Tongue] = []
 
@@ -72,28 +74,31 @@ func _build() -> void:
 	_refresh()
 
 func _place_tongues() -> void:
+	var density: float = MixtureFamilyStyle.DENSITIES[_signature.style.motion]
 	match _signature.main_motif():
 		Ingredient.Motif.COULANT:
-			for i in range(0, _ground.blobs.size(), 2):
+			for i in range(0, _ground.blobs.size(), 2 if density == 1.0 else 3):
 				var blob: Vector3 = _ground.blobs[i]
 				_add_tongue(Vector2(blob.x, blob.y + blob.z * 0.4), 1 if i % 4 == 0 else 0)
 			for i in 2:
 				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * 0.22, 0)
 		Ingredient.Motif.DANSANT:
-			for i in 6:
-				var tongue := _add_tongue(Vector2.from_angle(TAU * i / 6.0) * _radius * (0.8 if i % 2 == 0 else 0.42), 1 if i % 2 == 0 else 0)
+			var orbit_count: int = roundi(6.0 * density)
+			for i in orbit_count:
+				var tongue := _add_tongue(Vector2.from_angle(TAU * i / orbit_count) * _radius * (0.8 if i % 2 == 0 else 0.42), 1 if i % 2 == 0 else 0)
 				tongue.orbit_speed = 1.5 if i % 2 == 0 else -2.3
 		Ingredient.Motif.MASSIF:
 			_place_rim(0.3)
-			for i in 7:
-				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.6) / 7.0) * 0.78, 1)
+			var count: int = roundi(7.0 * density)
+			for i in count:
+				_add_tongue(Vector2.from_angle(i * 2.4) * _radius * sqrt((i + 0.6) / count) * 0.78, 1)
 		_:
 			_place_rim(0.5)
-			for i in mini(roundi(_radius / 13.0), MAX_INNER):
+			for i in mini(roundi(_radius / 13.0 * density), MAX_INNER):
 				_add_tongue(Vector2.from_angle(randf() * TAU) * _radius * sqrt(randf()) * 0.75, 1 if i % 4 == 0 else 0)
 
 func _place_rim(density: float) -> void:
-	var count: int = mini(roundi(TAU * _radius / 36.0 * density), MAX_RIM)
+	var count: int = mini(roundi(TAU * _radius / 36.0 * density * MixtureFamilyStyle.DENSITIES[_signature.style.motion]), MAX_RIM)
 	for i in count:
 		_add_tongue(Vector2.from_angle(TAU * (i + randf() * 0.5) / count) * (_radius - 7.0), 0)
 
@@ -118,19 +123,19 @@ func _process(delta: float) -> void:
 	_status_elapsed += delta
 	if _status_elapsed >= STATUS_INTERVAL:
 		_status_elapsed = 0.0
-		for enemy in _enemies_inside():
+		for enemy in _bodies_near("Enemies", _radius):
 			MixtureStatusVfx.attach(enemy, _signature, STATUS_INTERVAL * 1.6)
 
-func _enemies_inside() -> Array[Node]:
-	return get_tree().get_nodes_in_group("Enemies").filter(func(enemy: Node) -> bool:
-		return enemy is Node2D and (enemy as Node2D).global_position.distance_to(global_position) <= _radius)
+func _bodies_near(group: String, reach: float) -> Array[Node]:
+	return get_tree().get_nodes_in_group(group).filter(func(body: Node) -> bool:
+		return body is Node2D and (body as Node2D).global_position.distance_to(global_position) <= reach)
 
 func _update_loop_sfx(delta: float) -> void:
 	_loop_elapsed += delta
 	if _signature.style.zone_loop_sfx == "" or _loop_elapsed < _signature.style.zone_loop_interval:
 		return
 	_loop_elapsed = 0.0
-	var attenuation_db: float = EMPTY_ATTENUATION_DB if _enemies_inside().is_empty() else 0.0
+	var attenuation_db: float = EMPTY_ATTENUATION_DB if _bodies_near("Enemies", _radius).is_empty() else 0.0
 	AudioManager.play_sfx_at(_signature.style.zone_loop_sfx, global_position, _volume_db - attenuation_db, _signature.pitch)
 
 func _refresh() -> void:
@@ -141,6 +146,9 @@ func _refresh() -> void:
 	var fade: float = clampf((_age - _duration) / FADE_TIME, 0.0, 1.0)
 	_ground.update(_age, clampf((_age + PixelSprites.STEP) / GROW_TIME, 0.0, 1.0), 1.0 - fade)
 	_alerts = get_tree().get_nodes_in_group(PixelEffect.ALERTS)
+	# Un corps juste derriere le bord est encore masque par ce qui se dresse devant lui.
+	var reach: float = _radius + BODY_CLEARANCE.y
+	_covered_bodies = _bodies_near("Enemies", reach) + _bodies_near("Players", reach)
 	_ground.set_dimmed(_ground_is_under_alert())
 	for band in _bands:
 		band.clear()
@@ -157,6 +165,14 @@ func _is_under_alert(foot: Vector2) -> bool:
 	var at: Vector2 = global_position + foot
 	return _alerts.any(func(alert: Node) -> bool: return alert.warns_at(at) or alert.warns_at(at - Vector2(0.0, ALERT_CLEARANCE)))
 
+# Aucun volume ne se dresse juste devant un ennemi ou un heros.
+func _hides_body(foot: Vector2) -> bool:
+	var at: Vector2 = global_position + foot
+	var band_y: float = _band_at(foot.y).global_position.y
+	return _covered_bodies.any(func(body: Node2D) -> bool:
+		var offset: Vector2 = at - body.global_position
+		return band_y >= body.global_position.y and absf(offset.x) < BODY_CLEARANCE.x and offset.y > -CHARACTER_FOOT and offset.y < BODY_CLEARANCE.y)
+
 func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 	var size: int = mini(tongue.size, floori((_age - tongue.delay) / TONGUE_GROW_TIME))
 	size = mini(size, floori(tongue.size - fade * (tongue.size + 1.5)))
@@ -165,17 +181,27 @@ func _draw_tongue(tongue: Tongue, step: int, fade: float) -> void:
 	if size < 0:
 		return
 	var foot: Vector2 = tongue.foot
+	var style: MixtureFamilyStyle = _signature.style
 	if tongue.orbit_speed != 0.0:
-		foot = foot.rotated(_age * tongue.orbit_speed)
+		var orbit_age: float = style.paced(_age)
+		foot = foot.rotated(orbit_age * tongue.orbit_speed)
 		for i in 2:
-			var ghost: Vector2 = tongue.foot.rotated((_age - 0.09 * (i + 1)) * tongue.orbit_speed)
-			_draw_at(&"puff", 3 + i, ghost - Vector2(0.0, 12.0 + _hop(tongue, _age - 0.09 * (i + 1))), ghost.y)
-		_draw_at(&"body_3" if size == 1 else &"particle_3", step + tongue.phase, foot - Vector2(0.0, 24.0 + _hop(tongue, _age)), foot.y)
+			var ghost: Vector2 = tongue.foot.rotated((orbit_age - 0.09 * (i + 1)) * tongue.orbit_speed)
+			if not _hides_body(ghost):
+				_draw_at(&"puff", 3 + i, ghost - Vector2(0.0, 12.0 + _hop(tongue, orbit_age - 0.09 * (i + 1))), ghost.y)
+		if _hides_body(foot):
+			return
+		_draw_at(_signature.body if size == 1 else &"particle_3", step + tongue.phase, foot - Vector2(0.0, 24.0 + _hop(tongue, orbit_age)), foot.y)
 		return
-	if _is_under_alert(foot):
+	var own_step: int = step if style.motion == MixtureFamilyStyle.Motion.RISE else int((_age - tongue.delay) / PixelSprites.STEP)
+	foot = style.foot_at(foot, own_step, tongue.phase)
+	var frame: int = style.frame_at(own_step, tongue.phase)
+	if fade > 0.0 and style.motion != MixtureFamilyStyle.Motion.RISE:
+		frame = style.closing_frame(fade)
+	if frame < 0 or _is_under_alert(foot) or _hides_body(foot):
 		return
 	var band: PixelSprites = _band_at(foot.y)
-	band.add_standing(PixelSprites.TONGUES[size], step + tongue.phase, foot - band.position)
+	band.add_standing(PixelSprites.TONGUES[size], frame, foot - band.position)
 
 func _hop(tongue: Tongue, at_age: float) -> float:
 	return absf(sin(at_age * 6.0 + tongue.phase)) * 15.0
@@ -193,7 +219,7 @@ func _draw_embers() -> void:
 		var turn: int = int(local_time / cycle)
 		var foot: Vector2 = Vector2.from_angle(i * 2.4 + turn * 1.7) * _radius * (0.25 + 0.6 * fmod(i * 0.37 + turn * 0.23, 1.0))
 		var motif: int = _signature.motif_at(i)
-		var at: Vector2 = foot + Vector2(sin(ratio * TAU + i) * 7.0, -12.0 - ratio * 66.0)
+		var at: Vector2 = foot + _signature.style.drift(ratio, i, foot)
 		if motif == Ingredient.Motif.MASSIF:
 			at = foot + Vector2((i % 3 - 1) * 26.0 * ratio, -sin(ratio * PI) * 48.0)
 		elif motif == Ingredient.Motif.COULANT:

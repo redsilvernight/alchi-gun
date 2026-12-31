@@ -11,4 +11,7 @@ description = "Petite décharge électrique instable, rapide mais peu durable."
 type_alchimie = 3
 degats_base = 3.0
 duree_base = 1.5
+motif = 1
+particule = 1
+couleur_matiere = Color(0.95, 0.72, 0.25, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

@@ -11,4 +11,7 @@ description = "Fragment d'orage capturé qui libère une décharge foudroyante �
 type_alchimie = 3
 degats_base = 10.0
 duree_base = 2.0
+motif = 1
+particule = 5
+couleur_matiere = Color(0.82, 0.56, 0.08, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

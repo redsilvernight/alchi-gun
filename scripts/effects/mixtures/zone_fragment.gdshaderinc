@@ -1,4 +1,5 @@
-// A inclure apres : int pattern(vec2 cell, float depth, float angle, float dither), indice de palette ou 0.
+// A inclure apres, en indices de palette ou 0 : int rim(float edge, float angle, float dither), edge en blocs depuis le bord,
+// et int pattern(vec2 cell, float depth, float angle, float dither), depth de 0 au centre a 1 au bord.
 void fragment() {
 	vec2 cell = floor(local / PIXEL) + 0.5;
 	float reach = radius * grow;

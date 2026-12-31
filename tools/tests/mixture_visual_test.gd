@@ -1,6 +1,6 @@
 extends Node
 
-# Usage : bash tools/tests/mixture_visual_test.sh
+# Usage : bash tools/tests/mixture_visual_test.sh  (une partie par famille, en parallele, et « base » : signatures et vrais tirs)
 # Ordre d'affichage, corps lisibles en feu, signatures uniques, et base commune complete pour les 8 types.
 
 const ENEMIES_DIR: String = "res://scenes/enemies/"
@@ -9,6 +9,24 @@ const MAX_COVER: float = 0.25
 const FACE_RATIO: float = 0.4
 const MIN_PITCH_GAP: float = 0.99
 const STATUS_SAMPLES: int = 24
+const ZONE_SAMPLES: int = 24
+const ZONE_RADII: Array[float] = [100.0, 200.0]
+# Corps pose autour d'une zone, a cette part du rayon.
+const BODY_CASES: Array = [["enemies/enemy_melee", 0.6], ["enemies/enemy_melee", 1.0], ["enemies/enemy_melee", 1.1], ["player", 0.6]]
+# Un ingredient par motif et par famille dessinee.
+const COVER_CASES: Dictionary[int, Array] = {
+	0: ["braise", "tison_ardent", "ecorce_brulante", "huile_enflammee"],
+	1: ["eclat_cryogene", "larme_banquise", "brume_polaire", "gel_eternel"],
+	2: ["venin_necrosant", "sang_hydre", "spore_pourpre", "bile_de_vitriol"],
+	3: ["eclair_zeus", "nerf_foudre", "griffe_orage", "orage_captif"],
+	4: ["baume_regenerant", "seve_de_vie", "nectar_ambroisie", "racine_apaisante"],
+	5: ["grenade_artisanale", "poudre_fulminante", "noyau_instable", "charge_sismique"],
+	6: ["bille_rebondissante"],
+	7: ["noyau_gravitationnel"],
+}
+# Un corps en orbite saute : son bas peut depasser le pied controle par la zone.
+const HOP_MARGIN := Vector2(0.0, 12.0)
+const ALERT_HUE_GAP: float = 0.035
 
 class Dummy extends Node2D:
 	var max_lifepoint: float = 1.0
@@ -21,10 +39,16 @@ var _seen: Dictionary[String, int] = {}
 
 func _ready() -> void:
 	MixtureSignature.preload_all(self, Vector2.ZERO)
-	_check_signatures()
-	_check_layers()
-	await _check_covers()
-	await _check_families()
+	var part: String = OS.get_cmdline_user_args()[0]
+	if part == "base":
+		_check_signatures()
+		await _check_families()
+	else:
+		for id: String in COVER_CASES[int(part)]:
+			_check_layers(MixtureSignature.of(int(part), PackedStringArray([id])))
+		_check_zone_covers(int(part))
+		_check_family_covers(int(part))
+		await get_tree().process_frame
 	print("VISUEL %s" % ("OK" if _failures == 0 else "ECHEC (%d)" % _failures))
 	get_tree().quit(mini(_failures, 1))
 
@@ -41,14 +65,23 @@ func _check_signatures() -> void:
 				_check(a.particles != b.particles, "meme particule : %s" % label)
 				_check(absf(12.0 * log(a.pitch / b.pitch) / log(2.0)) >= MIN_PITCH_GAP, "moins d'un demi-ton : %s" % label)
 				_check(a.palette[8] != b.palette[8], "meme matiere : %s" % label)
+				_check(_shot_pixels(a) != _shot_pixels(b), "meme projectile : %s" % label)
+	for type in COVER_CASES:
+		for ingredient: Ingredient in MixtureSignature._family(type):
+			for color in MixtureSignature.of(type, PackedStringArray([ingredient.get_id()])).palette:
+				var is_red: bool = minf(color.h, 1.0 - color.h) < ALERT_HUE_GAP and color.s > 0.75 and color.v > 0.7
+				_check(type == 0 or not is_red, "rouge d'alerte : %s" % ingredient.get_id())
 	var bare: Dictionary[int, bool] = {}
 	for id in ["braise", "tison_ardent", "ecorce_brulante"]:
 		bare[MixtureSignature.of(0, PackedStringArray([id])).main_motif()] = true
 	_check(bare.size() == 3, "braise, tison et ecorce ont trois motifs")
 	print("%d paires d'ingredients comparees" % pairs)
 
-func _check_layers() -> void:
-	var signature := MixtureSignature.of(0, PackedStringArray(["coulee_de_lave"]))
+func _shot_pixels(signature: MixtureSignature) -> PackedByteArray:
+	var place: Array = PixelSprites.SPRITES[signature.body]
+	return signature.style.sheet.get_image().get_region(Rect2i(0, place[0], place[1], place[2])).get_data()
+
+func _check_layers(signature: MixtureSignature) -> void:
 	MixtureZoneVfx.play_zone(self, Vector2.ZERO, signature, 100.0, 1.0, 1.0)
 	MixtureAccentRingVfx.play(self, Vector2.ZERO, signature, 100.0, 1.0)
 	var alerts: Array[int] = [_depth(GroundZone.spawn(self, Vector2.ZERO, Vector2(50, 0), 40.0, 1.0)), _depth(PixelEffect.spawn(self, Vector2.ZERO, 1.0, PixelEffect.BELOW, func(_effect: PixelEffect, _ratio: float) -> void: pass))]
@@ -73,26 +106,66 @@ func _check_layers() -> void:
 			for band: PixelSprites in child._bands:
 				for rect in band._targets:
 					var foot: Vector2 = band.position + Vector2(rect.get_center().x, rect.end.y)
-					_check(rect.size.y < 40.0 or not child._alerts.any(func(alert: Node) -> bool: return alert.warns_at(foot)), "flamme sur une alerte")
-	print("ordre : decor %d, mixtures %s, alertes %s, creatures 0" % [Room.FLOOR_Z_INDEX, grounds, alerts])
+					_check(rect.size.y < 40.0 or not child._alerts.any(func(alert: Node) -> bool: return alert.warns_at(foot) and alert.warns_at(foot + HOP_MARGIN) and alert.warns_at(foot - HOP_MARGIN)), "flamme sur une alerte")
+	if signature.particles[0] == &"particle_4":
+		print("ordre type %d : decor %d, mixtures %s, alertes %s, creatures 0" % [signature.type, Room.FLOOR_Z_INDEX, grounds, alerts])
+	for child in get_children():
+		if child is CanvasItem:
+			child.free()
+
+# Une zone ne cache ni un ennemi ni le heros, dedans comme juste derriere le bord.
+func _check_zone_covers(type: int) -> void:
+	var sheet: Image = MixtureFamilyStyle.of(type).sheet.get_image()
+	for case: Array in BODY_CASES:
+		var is_player: bool = case[0] == "player"
+		var target: Node2D = _still("res://scenes/%s.tscn" % case[0])
+		target.add_to_group("Players" if is_player else "Enemies")
+		var body: Dictionary = _body_blocks(target)
+		var worst: float = 0.0
+		var worst_label: String = ""
+		for i in COVER_CASES[type].size() * 8:
+			var id: String = COVER_CASES[type][i / 8]
+			var radius: float = ZONE_RADII[i % ZONE_RADII.size()]
+			MixtureZoneVfx.play_zone(self, Vector2.from_angle(TAU * i / 8.0) * radius * case[1], MixtureSignature.of(type, PackedStringArray([id])), radius, 5.0, 1.0)
+			var zone: MixtureZoneVfx = get_child(-1)
+			for sample in ZONE_SAMPLES:
+				zone._age += PixelSprites.STEP * 1.6
+				zone._refresh()
+				var painted: Dictionary = {}
+				for band: PixelSprites in zone._bands:
+					if band.global_position.y >= target.global_position.y:
+						_paint(band, sheet, body, target, painted)
+				var cover: float = float(painted.size()) / body.size()
+				if cover > worst:
+					worst = cover
+					worst_label = "%s, angle %d" % [id, i % 8 * 45]
+			zone.free()
+		_check(worst <= MAX_COVER, "type %d : %s a %.1f rayon couvert a %d %% (%s)" % [type, case[0], case[1], worst * 100.0, worst_label])
+		print("type %d : %s a %.1f rayon couvert au plus a %d %%" % [type, case[0], case[1], worst * 100.0])
+		target.free()
+
+func _still(path: String) -> Node2D:
+	var body: Node2D = (load(path) as PackedScene).instantiate()
+	add_child(body)
+	body.set_process(false)
+	body.set_physics_process(false)
+	return body
 
 func _depth(node: CanvasItem) -> int:
 	var parent: Node = node.get_parent()
 	return node.z_index + (_depth(parent) if node.z_as_relative and parent is CanvasItem else 0)
 
-func _check_covers() -> void:
-	var sheet: Image = MixtureFamilyStyle.of(0).sheet.get_image()
+func _check_family_covers(type: int) -> void:
+	var sheet: Image = MixtureFamilyStyle.of(type).sheet.get_image()
 	var worst: float = 0.0
-	for file in DirAccess.get_files_at(ENEMIES_DIR):
-		if not file.begins_with("enemy") or SKIPPED.any(func(word: String) -> bool: return file.contains(word)):
+	var bodies: Array = Array(DirAccess.get_files_at(ENEMIES_DIR)).map(func(file: String) -> String: return ENEMIES_DIR + file)
+	for file: String in bodies + ["res://scenes/player.tscn"]:
+		if not file.get_file().begins_with("enemy") and not file.ends_with("player.tscn") or SKIPPED.any(func(word: String) -> bool: return file.contains(word)):
 			continue
-		for id in ["braise", "tison_ardent", "ecorce_brulante", "huile_enflammee"]:
-			var enemy: Node2D = (load(ENEMIES_DIR + file) as PackedScene).instantiate()
-			add_child(enemy)
-			enemy.set_process(false)
-			enemy.set_physics_process(false)
-			MixtureStatusVfx.attach(enemy, MixtureSignature.of(0, PackedStringArray([id])), 60.0)
-			var status: MixtureStatusVfx = enemy.get_node("MixtureStatus0")
+		for id: String in COVER_CASES[type]:
+			var enemy: Node2D = _still(file)
+			MixtureStatusVfx.attach(enemy, MixtureSignature.of(type, PackedStringArray([id])), 60.0)
+			var status: MixtureStatusVfx = enemy.get_node("MixtureStatus%d" % type)
 			_check(_depth(status) == _depth(enemy), "statut trie avec le corps")
 			var body: Dictionary = _body_blocks(enemy)
 			status._age = 0.5
@@ -104,10 +177,9 @@ func _check_covers() -> void:
 				cover = maxf(cover, covered.x)
 				face = maxf(face, covered.y)
 			worst = maxf(worst, cover)
-			_check(cover <= MAX_COVER and face <= MAX_COVER, "%s %s : corps couvert %d %%, visage et buste %d %%" % [file, id, cover * 100.0, face * 100.0])
+			_check(cover <= MAX_COVER and face <= MAX_COVER, "%s %s : corps couvert %d %%, visage et buste %d %%" % [file.get_file(), id, cover * 100.0, face * 100.0])
 			enemy.free()
-	print("corps couvert au plus a %d %%" % (worst * 100.0))
-	await get_tree().process_frame
+	print("type %d : corps couvert au plus a %d %%" % [type, worst * 100.0])
 
 func _body_blocks(enemy: Node2D) -> Dictionary:
 	var sprite: AnimatedSprite2D = enemy.get_node("Sprite2D")
@@ -121,14 +193,21 @@ func _body_blocks(enemy: Node2D) -> Dictionary:
 				blocks[Vector2i((at / PixelSprites.PIXEL).floor())] = true
 	return blocks
 
-func _cover(status: MixtureStatusVfx, sheet: Image, body: Dictionary) -> Vector2:
-	var painted: Dictionary = {}
-	for i in status._targets.size():
-		var source: Rect2i = status._sources[i]
+# Blocs du corps caches par les pixels opaques d'un effet.
+func _paint(sprites: PixelSprites, sheet: Image, body: Dictionary, target: Node2D, painted: Dictionary) -> void:
+	var corner: Vector2 = sprites.global_position - target.global_position + Vector2.ONE
+	for i in sprites._targets.size():
+		var source: Rect2i = sprites._sources[i]
+		var origin := Vector2i(((sprites._targets[i].position + corner) / PixelSprites.PIXEL).floor())
 		for y in source.size.y:
 			for x in source.size.x:
-				if sheet.get_pixel(source.position.x + x, source.position.y + y).a > 0.5:
-					painted[Vector2i(((status._targets[i].position + Vector2(x, y) * PixelSprites.PIXEL + Vector2.ONE) / PixelSprites.PIXEL).floor())] = true
+				var block := origin + Vector2i(x, y)
+				if body.has(block) and sheet.get_pixel(source.position.x + x, source.position.y + y).a > 0.5:
+					painted[block] = true
+
+func _cover(status: MixtureStatusVfx, sheet: Image, body: Dictionary) -> Vector2:
+	var painted: Dictionary = {}
+	_paint(status, sheet, body, status._target, painted)
 	var rows: Array = body.keys().map(func(block: Vector2i) -> int: return block.y)
 	var face_limit: float = lerpf(rows.min(), rows.max(), FACE_RATIO)
 	var hidden: int = 0
@@ -147,8 +226,6 @@ func _check_families() -> void:
 	var styles: Array[MixtureFamilyStyle] = []
 	for type in MixtureFamilyStyle.PATHS.size():
 		var style: MixtureFamilyStyle = MixtureFamilyStyle.of(type)
-		style.sheet = fire.sheet
-		style.zone_shader = fire.zone_shader
 		style.impact_sfx = fire.impact_sfx
 		styles.append(style)
 	MixtureSignature._cache.clear()
@@ -172,7 +249,49 @@ func _check_families() -> void:
 	_seen.clear()
 	await _fire([MixtureSignature._family(6)[0], MixtureSignature._family(0)[0]], 6)
 	_check(_seen.get("impact", 0) == 1, "egalite : le premier type verse domine")
-	print("8 types joues avec un style factice")
+	print("8 types joues")
+	_check_heal_target()
+	_check_bounce_poses()
+
+# Le soin se lit sur le tireur, jamais sur l'ennemi touche ; sans ennemi touche, personne n'est soigne.
+func _check_heal_target() -> void:
+	var signature := MixtureSignature.of(4, PackedStringArray(["seve_de_vie"]))
+	var heal := ImpactHeal.new()
+	heal.ingredients = PackedStringArray(["seve_de_vie"])
+	for is_enemy: bool in [true, false]:
+		var target := Dummy.new()
+		var shooter := Dummy.new()
+		add_child(target)
+		add_child(shooter)
+		if is_enemy:
+			target.add_to_group("Enemies")
+		heal.spawn_visual(get_tree(), Vector2.ZERO, target, shooter)
+		_check(shooter.has_node("MixtureStatus4") == is_enemy, "soin sur le tireur, ennemi touche : %s" % is_enemy)
+		_check(not target.has_node("MixtureStatus4"), "ennemi soigne en apparence")
+		_check(not is_enemy or shooter.get_node("MixtureStatus4").signature == signature, "signature du soin")
+		target.free()
+		shooter.free()
+
+func _check_bounce_poses() -> void:
+	var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
+	add_child(bullet)
+	bullet.set_process(false)
+	bullet.set_physics_process(false)
+	var vfx := MixtureProjectileVfx.new()
+	vfx.setup(MixtureSignature.of(6, PackedStringArray(["bille_rebondissante"])))
+	vfx._bullet = bullet
+	add_child(vfx)
+	bullet.velocity = Vector2(100, 40)
+	bullet.set_bounce(1)
+	vfx._process(0.01)
+	bullet._bounce_off(Vector2.UP)
+	var poses: Array = []
+	for i in 3:
+		vfx._process(0.1 if i > 0 else 0.01)
+		poses.append([int(vfx._sources[-1].position.x) / 22, vfx._transpositions[-1]])
+	_check(poses == [[MixtureFamilyStyle.Pose.SQUASHED, true], [MixtureFamilyStyle.Pose.STRETCHED, false], [MixtureFamilyStyle.Pose.STRETCHED, false]], "bille ecrasee contre le sol puis etiree : %s" % [poses])
+	bullet.free()
+	vfx.free()
 
 func _fire(recipe: Array, type: int) -> void:
 	var ingredients: Array[Ingredient] = []

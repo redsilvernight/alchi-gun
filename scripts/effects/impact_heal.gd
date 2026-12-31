@@ -16,6 +16,10 @@ func apply(target: Node, _source_position: Vector2, shooter_id: int = 0) -> void
 			player.heal(amount)
 			return
 
+# Comme apply() : seul un ennemi touche soigne le tireur.
+func get_status_target(target: Node, shooter: Node) -> Node:
+	return shooter if target != null and target.is_in_group("Enemies") else null
+
 func get_visual_duration() -> float:
 	return VISUAL_DURATION
 
