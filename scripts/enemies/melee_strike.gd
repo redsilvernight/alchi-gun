@@ -5,7 +5,6 @@ const VERTICAL_GAP := 30.0
 const TRAIL_COUNT := 3
 const TRAIL_GAP := 26.0
 const BACK_ADVANCE := 0.6
-const LUNGE_SFX := "enemy_attack_melee"
 const FADE_END := 0.55
 const REAPPEAR := 0.75
 
@@ -28,6 +27,7 @@ const REAPPEAR := 0.75
 @export var arm_length := 50.0
 @export var max_advance := 24.0
 @export var windup_sfx := ""
+@export var lunge_sfx := "enemy_attack_melee"
 @export var slam_sfx := ""
 
 @onready var _area: Area2D = _enemy.get_node("CollisionArea")
@@ -149,7 +149,7 @@ func _pose_lunge(progress: float) -> void:
 	_pose_strike(5, Vector2(1.2, 0.85).lerp(Vector2(0.88, 1.2), absf(_direction.y)))
 	_shift(_advance() * progress + Vector2.UP * hop_height * sin(progress * PI))
 	if _trail_count == 0 and not _has_slam_sfx:
-		AudioManager.play_sfx_at(LUNGE_SFX, _enemy.global_position)
+		AudioManager.play_sfx_at(lunge_sfx, _enemy.global_position)
 	while _trail_count < TRAIL_COUNT and progress * TRAIL_COUNT >= _trail_count:
 		_trail_count += 1
 		MeleeStrikeVfx.trail(_sprite, _enemy.get_parent(), -_direction * TRAIL_GAP * (TRAIL_COUNT + 1 - _trail_count), lerpf(0.4, 1.0, float(_trail_count) / TRAIL_COUNT))

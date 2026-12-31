@@ -51,6 +51,7 @@ pull_back = 40.0
 hop_height = 20.0
 fade = 0.2
 arm_length = 36.0
+windup_sfx = "enemy_phantom_fade"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 0)

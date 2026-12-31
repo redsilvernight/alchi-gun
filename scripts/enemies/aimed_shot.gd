@@ -5,6 +5,8 @@ const SHOT_MASK := 72
 const PULL_BACK := 7.0
 const MIN_FLIGHT := 0.8
 const MAX_FLIGHT := 1.6
+const SHELL_FALL_SFX := "enemy_shell_fall"
+const SHELL_FALL_TIME := 0.8
 
 @export var lock := 0.15
 @export var recover := 0.25
@@ -19,6 +21,7 @@ const MAX_FLIGHT := 1.6
 @export var flash_color := Color(1.0, 0.7, 0.3)
 @export var zone_radius := 0.0
 @export var shell_texture: Texture2D = null
+@export var aim_sfx := ""
 
 var _target: Node2D = null
 var _is_locked := false
@@ -52,6 +55,8 @@ func _rpc_aim(target_path: NodePath, direction: Vector2, elapsed := 0.0) -> void
 	_shots_fired = 0
 	_flash_count = 0
 	_aim_reach = 0.0
+	if aim_sfx != "":
+		AudioManager.play_sfx_at(aim_sfx, _enemy.global_position)
 	if aim_length > 0.0:
 		_warning = PixelEffect.spawn(_enemy.get_parent(), _enemy.global_position, INF, PixelEffect.BELOW, _paint_line)
 
@@ -86,6 +91,7 @@ func _rpc_lob(point: Vector2, flight: float, elapsed := 0.0) -> void:
 	_shell_zone._time = elapsed
 	var shell := AttackVfx.shell(world, shell_texture, _muzzle_position(), point, flight, elapsed)
 	_shell_zone.tree_exiting.connect(shell.queue_free)
+	_shell_zone.create_tween().tween_callback(AudioManager.play_sfx_at.bind(SHELL_FALL_SFX, point)).set_delay(maxf(flight - SHELL_FALL_TIME - elapsed, 0.0))
 	_shell_zone.landed.connect(AttackVfx.explosion.bind(world, point, zone_radius))
 
 func _aim_direction() -> Vector2:
