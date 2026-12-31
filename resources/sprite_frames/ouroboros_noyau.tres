@@ -1,0 +1,59 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/enemies/ouroboros/noyau/idle.png" id="idle"]
+
+[sub_resource type="AtlasTexture" id="idle_00_0"]
+atlas = ExtResource("idle")
+region = Rect2(382, 0, 78, 55)
+margin = Rect2(13, 16, 18, 41)
+
+[sub_resource type="AtlasTexture" id="idle_00_1"]
+atlas = ExtResource("idle")
+region = Rect2(0, 0, 76, 57)
+margin = Rect2(13, 15, 20, 39)
+
+[sub_resource type="AtlasTexture" id="idle_00_2"]
+atlas = ExtResource("idle")
+region = Rect2(77, 0, 75, 57)
+margin = Rect2(8, 14, 21, 39)
+
+[sub_resource type="AtlasTexture" id="idle_00_3"]
+atlas = ExtResource("idle")
+region = Rect2(153, 0, 77, 57)
+margin = Rect2(6, 16, 19, 39)
+
+[sub_resource type="AtlasTexture" id="idle_00_4"]
+atlas = ExtResource("idle")
+region = Rect2(231, 0, 74, 57)
+margin = Rect2(8, 17, 22, 39)
+
+[sub_resource type="AtlasTexture" id="idle_00_5"]
+atlas = ExtResource("idle")
+region = Rect2(306, 0, 75, 57)
+margin = Rect2(13, 17, 21, 39)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("idle_00_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_00_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_00_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_00_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_00_4")
+}, {
+"duration": 1.0,
+"texture": SubResource("idle_00_5")
+}],
+"loop": true,
+"name": &"idle-00",
+"speed": 8.0
+}]
