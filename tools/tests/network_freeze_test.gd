@@ -2,7 +2,7 @@ extends SceneTree
 
 # Usage : bash tools/tests/network_freeze_test.sh  (un hote et un client ENet ; le client se fige comme pendant un chargement)
 
-const PORT := 47831
+const PORT := 47861
 const FREEZE_MS := 10000
 const WAIT_SEC := 40.0
 const LEAVE_LIMIT_MS := 2500
