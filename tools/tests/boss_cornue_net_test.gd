@@ -63,7 +63,7 @@ func _host(enemies: Node2D) -> void:
 	await root.multiplayer.peer_connected
 	await create_timer(0.5).timeout
 	var boss: Node2D = (load(BOSS) as PackedScene).instantiate()
-	boss.position = Vector2(420, 480)
+	boss.position = Vector2(250, 480)
 	enemies.add_child(boss, true)
 	boss._rpc_reveal.rpc()
 	await create_timer(1.0).timeout
