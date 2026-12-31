@@ -69,6 +69,24 @@ Fichiers et clés seuls : `boss_02.gd` (branche `task/refonte-cornue`) les joue 
 | `boss_cornue_burst` | 0,98 s | -5,0 | -14,0 | éclats à 0,07 s |
 | `boss_cornue_death` | 2,53 s | -6,3 | -12,0 | effondrement à 0,77 s, puis le liquide se vide |
 
+## L'Ouroboros
+
+Joués par `boss_03.gd` avec `play_sfx_at`. Mercure qui glisse, cercles de laiton qui tintent un à un, coups graves.
+
+| Clé | Durée | Crête | En jeu | Calage |
+|---|---|---|---|---|
+| `boss_ouroboros_intro` | 2,78 s | -4,9 | -12,0 | sortie de la flaque, un cercle par pièce ; cri à 2,1 s |
+| `boss_ouroboros_constrict` | 1,69 s | -4,6 | -14,1 | début du resserrement ; fermeture à 1,6 s, accéléré pour 1,45 s en phase 3 |
+| `boss_ouroboros_bite` | 1,33 s | -5,4 | -14,0 | gueule qui s'ouvre (-20 à -16) ; mâchoire à 0,72 s, accéléré pour 0,62 s en phase 3 ; une voix par gueule |
+| `boss_ouroboros_spit` | 1,28 s | -4,1 | -14,1 | départ du jet ; flaques à 0,7 s |
+| `boss_ouroboros_split` | 1,58 s | -5,3 | -12,0 | les cercles cèdent ; coupure à 0,6 s |
+| `boss_ouroboros_phase` | 2,13 s | -6,0 | -12,0 | réunion ; la carapace éclate à 1,1 s |
+| `boss_ouroboros_death` | 2,98 s | -6,2 | -12,0 | une pièce toutes les 75 ms ; tête à 1,2 s, puis un cercle finit de tourner |
+
+- La fermeture de l'anneau joue `boss_ouroboros_bite` à partir de 0,72 s : la mâchoire seule.
+- Tous sauf la mort sont coupés quand les zones le sont : changement de phase, mort, boss retiré.
+- Écart de timbre le plus faible (480 premières ms) : 7,1 dB avec L'Athanor, 10,4 dB avec La Cornue ; 8,9 dB entre ces deux-là.
+
 ## Ennemis
 
 | Clé | Durée | Crête | En jeu | Appel, son remplacé |
@@ -102,7 +120,7 @@ Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà p
 
 ## Écoute
 
-`captures/sons_apercu.ogg` (1 min 38) : gains du jeu ; boucles de statut et `impact_area_attraction_pull` relevées de 12 dB pour être jugées. `x3` : les trois variantes de suite.
+`captures/sons_apercu.ogg` (1 min 55) : gains du jeu ; boucles de statut et `impact_area_attraction_pull` relevées de 12 dB pour être jugées. `x3` : les trois variantes de suite.
 
 | Instant | Groupe | Sons dans l'ordre |
 |---|---|---|
@@ -116,6 +134,7 @@ Conservés : tirs du sniper, du gunner, de la turret et de l'artilleur, déjà p
 | 0:55 | Attraction | 0:55.8 `fire_mixture_attraction` x3, 0:57.9 `impact_attraction` x3, 1:00.1 `impact_area_attraction`, 1:01.6 `impact_area_attraction_pull` |
 | 1:03 | La Cornue | 1:03.7 `boss_cornue_intro`, 1:06.1 `boss_cornue_sweep`, 1:08.2 `boss_cornue_peck`, 1:09.3 `boss_cornue_lob`, 1:10.4 `boss_cornue_phase`, 1:12.3 `boss_cornue_burst`, 1:13.6 `boss_cornue_death` |
 | 1:17 | Ennemis | 1:17.3 `enemy_sniper_aim`, 1:18.4 `enemy_gunner_aim`, 1:19.1 `enemy_shell_fall`, 1:20.3 `enemy_bomber_swell`, 1:21.5 `enemy_blast` x3, 1:24.7 `enemy_phantom_fade`, 1:25.7 `enemy_swift_leap` x2, 1:26.9 `enemy_ranged_aim`, 1:27.7 `enemy_turret_aim`, 1:28.4 `enemy_charger_windup`, 1:29.3 `enemy_charger_dash`, 1:30.2 `enemy_charger_crash`, 1:31.4 `enemy_parry` x3, 1:33.6 `enemy_heal_channel`, 1:34.7 `enemy_heal_bloom`, 1:35.6 `enemy_split`, 1:36.4 `enemy_mine_arm` |
+| 1:37 | L'Ouroboros | 1:37.7 `boss_ouroboros_intro`, 1:40.8 `boss_ouroboros_constrict`, 1:42.8 `boss_ouroboros_bite`, 1:44.4 `boss_ouroboros_spit`, 1:46.0 `boss_ouroboros_split`, 1:47.9 `boss_ouroboros_phase`, 1:50.3 `boss_ouroboros_death` |
 
 ## Refaire et contrôler
 
@@ -131,3 +150,4 @@ Personne n'a encore écouté ces sons ; seules des mesures existent.
 3. Fatigue : visée du sniper, bip de la mine, tirs de glace et d'électrique répétés.
 4. En jeu : baisse des mixtures sous les alertes (effet de pompe ?), boucles de statut assez présentes.
 5. Tir poison et rebond : 3,8 dB d'écart en moyenne simple. `--check` prouve une différence mesurée, pas que l'oreille reconnaît les familles.
+6. L'Ouroboros : reconnu sans regarder face à L'Athanor (le plus proche) ; annonce de morsure assez forte sous les tirs ; cercles plus « laiton » que « clochette ».

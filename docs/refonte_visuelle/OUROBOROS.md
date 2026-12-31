@@ -85,15 +85,7 @@ Serpent en anneau fait de pièces indépendantes, posées par le code le long d'
 - Une seule `Hurtbox` pour tout le corps : une balle, une touche. Chaque pièce est dans le groupe `Enemies` pour que les zones des mixtures l'atteignent ; plusieurs pièces touchées dans la même image comptent pour un seul coup.
 - Réseau : aucune position envoyée en continu. À chaque élan, le serveur envoie tête, direction, but, longueur et durée ; chacun refait la même trace. Trace complète envoyée à l'arrivée d'un client, à la scission et à la réunion.
 
-| Son | Repli actuel |
-|---|---|
-| `boss_ouroboros_intro` | `boss_cornue_intro` |
-| `boss_ouroboros_constrict` | `boss_athanor_charge` |
-| `boss_ouroboros_bite` (morsure et fermeture de l'anneau) | `boss_cornue_peck` |
-| `boss_ouroboros_spit` | `boss_cornue_lob` |
-| `boss_ouroboros_split` | `boss_cornue_burst` |
-| `boss_ouroboros_phase` | `boss_athanor_phase` |
-| `boss_ouroboros_death` | `boss_cornue_death` |
+- Sons : `boss_ouroboros_{intro,constrict,bite,spit,split,phase,death}`, calages et niveaux dans `SONS.md`. Changer la durée d'une annonce change la vitesse de lecture de `constrict` et de `bite` ; `intro`, `spit`, `split`, `phase` et `death` sont à refaire si leur instant bouge.
 
 ## Durée du combat
 Vraies balles d'eau du pistolet de base, sans interface, tir continu, 5 parties par ligne, même script pour les trois boss. Vie 95, comme La Cornue.
@@ -111,4 +103,4 @@ Coût (mesuré avant les contours de zones), 2 serpents et 10 zones : 0,43 ms de
 ## État
 - Fait : 1244 images, planche `captures/ouroboros_planche.png`, film assemblé `captures/ouroboros_anim.gif`, comparaison `captures/ouroboros_taille_jeu.png` (images assemblées hors du jeu).
 - En jeu : film `captures/ouroboros_jeu.gif`. Tests : `tools/tests/boss_ouroboros_test.sh`, `boss_ouroboros_net_test.sh`.
-- Reste à faire : sons propres `boss_ouroboros_*`, accord humain sur le modèle et le combat.
+- Reste à faire : écoute humaine des sons, accord humain sur le modèle et le combat.
