@@ -87,7 +87,7 @@ Une balle touche une seule fois (l'ancien boss de `main` la comptait deux fois) 
 |---|---|---|---|
 | 1, pistolet de base | 10,8 s | 11,8 s | +9 % |
 | 6, pistolet de base | 15,6 s | 15,8 s | +1 % |
-| 1, Coulée de Lave seule | 51,2 s | 59,5 s | +16 % (La Cornue n’apparaît qu’à partir de l’étage 6) |
+| 1, Coulée de Lave seule | 51,2 s | 59,5 s | +16 % |
 | 6, Coulée de Lave seule | 98,1 s | 90,3 s | -8 % |
 
 ## État

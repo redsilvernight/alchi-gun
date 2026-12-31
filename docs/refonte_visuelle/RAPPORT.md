@@ -27,7 +27,7 @@ Autres attaques en jeu : `captures/attaque_*.gif`.
 |---|---|
 | ![boss 1 avant](captures/boss1_avant.gif) | ![L'Athanor](captures/athanor_jeu.gif) |
 
-| La Cornue (pas de film « avant ») | L'Ouroboros de mercure (nouveau, étages 11 et suivants) |
+| La Cornue (pas de film « avant ») | L'Ouroboros de mercure (nouveau) |
 |---|---|
 | ![La Cornue](captures/cornue_jeu.gif) | ![L'Ouroboros](captures/ouroboros_jeu.gif) |
 
