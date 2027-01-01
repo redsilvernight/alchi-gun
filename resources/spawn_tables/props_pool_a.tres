@@ -43,8 +43,13 @@ script = ExtResource("2_entry")
 item_path = "res://assets/tiles/props/colonne_calcaire.png"
 weight = 1.0
 
+[sub_resource type="Resource" id="Resource_hazard_puddle"]
+script = ExtResource("2_entry")
+item_path = "res://scenes/props/hazard_puddle.tscn"
+weight = 0.3
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_mousse_luminescente"), SubResource("Resource_champignons_phosphorescents"), SubResource("Resource_flaque_eau_souterraine"), SubResource("Resource_petits_cailloux"), SubResource("Resource_stalagmite"), SubResource("Resource_amas_cristaux"), SubResource("Resource_rocher_eboulis"), SubResource("Resource_colonne_calcaire")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_mousse_luminescente"), SubResource("Resource_champignons_phosphorescents"), SubResource("Resource_flaque_eau_souterraine"), SubResource("Resource_petits_cailloux"), SubResource("Resource_stalagmite"), SubResource("Resource_amas_cristaux"), SubResource("Resource_rocher_eboulis"), SubResource("Resource_colonne_calcaire"), SubResource("Resource_hazard_puddle")])
 min_count = 2
 max_count = 4

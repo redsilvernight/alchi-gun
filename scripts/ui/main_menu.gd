@@ -10,6 +10,7 @@ const DISCORD_INVITE_URL := "https://discord.gg/DFMnKzJA4"
 @onready var _quit_button: Button = $Panel/MenuVBox/Quit
 @onready var _profile_label: Label = $Panel/MenuVBox/ProfileLabel
 
+@onready var _menu_panel: Control = $Panel
 @onready var _options_panel: Control = $OptionsPanel
 @onready var _volume_slider: HSlider = $OptionsPanel/OptionsVBox/VolumeSlider
 @onready var _music_volume_slider: HSlider = $OptionsPanel/OptionsVBox/MusicVolumeSlider
@@ -94,6 +95,7 @@ func _on_options_pressed() -> void:
 	_fullscreen_check.button_pressed = Settings.fullscreen
 	_dynamic_lighting_check.button_pressed = Settings.dynamic_lighting
 	_refresh_controller_device_options()
+	_menu_panel.visible = false
 	_options_panel.visible = true
 	_volume_slider.grab_focus()
 
@@ -146,6 +148,7 @@ func _on_controller_device_selected(index: int) -> void:
 
 func _on_back_pressed() -> void:
 	_options_panel.visible = false
+	_menu_panel.visible = true
 	_options_button.grab_focus()
 
 
@@ -153,6 +156,7 @@ func _on_change_profile_pressed() -> void:
 	for i in _profile_buttons.size():
 		var preview: Dictionary = SaveManager.get_profile_preview(i)
 		_profile_buttons[i].text = "Profil %d — %d pièces" % [i + 1, preview["currency"]]
+	_menu_panel.visible = false
 	_profile_panel.visible = true
 	_profile_buttons[0].grab_focus()
 
@@ -161,11 +165,13 @@ func _on_profile_selected(index: int) -> void:
 	SaveManager.set_active_profile(index)
 	_update_profile_label()
 	_profile_panel.visible = false
+	_menu_panel.visible = true
 	_change_profile_button.grab_focus()
 
 
 func _on_profile_back_pressed() -> void:
 	_profile_panel.visible = false
+	_menu_panel.visible = true
 	_change_profile_button.grab_focus()
 
 

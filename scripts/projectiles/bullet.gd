@@ -3,6 +3,10 @@ class_name Bullet
 
 enum TrajectoryType { LINEAR, ARC, HOMING }
 
+const TRAIL_AMOUNT: int = 12
+
+@export var spark_color: Color = Color.TRANSPARENT
+
 var velocity: Vector2 = Vector2.ZERO
 var damage: float = 0.0
 var lifetime: float = 3.0
@@ -11,6 +15,7 @@ var trajectory: TrajectoryType = TrajectoryType.LINEAR
 var impact_effect: ImpactEffect = null
 var shooter_id: int = 0
 var impact_sfx_key: String = "impact_water"
+var impact_sfx_pitch: float = 1.0
 
 var _arc_time: float = 0.0
 var _arc_height: float = 90.0
@@ -29,7 +34,28 @@ var _time_since_launch: float = 0.0
 
 const WALL_STRUCTURE_LAYER: int = 8
 
+const MUZZLE_SLIDE_TIME: float = 0.08
+var _muzzle_offset: Vector2 = Vector2.ZERO
+
 var bounces_remaining: int = 0
+
+func _ready() -> void:
+	if spark_color.a > 0.0:
+		_add_trail()
+
+func _add_trail() -> void:
+	var trail := CPUParticles2D.new()
+	trail.amount = TRAIL_AMOUNT
+	trail.lifetime = 0.3
+	trail.local_coords = false
+	trail.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	trail.emission_sphere_radius = 5.0
+	trail.gravity = Vector2.ZERO
+	trail.scale_amount_min = PixelEffect.BLOCK
+	trail.scale_amount_max = PixelEffect.BLOCK * 2.0
+	trail.color = spark_color
+	trail.show_behind_parent = true
+	add_child(trail)
 
 func set_bounce(count: int) -> void:
 	bounces_remaining = count
@@ -52,14 +78,21 @@ func set_homing_target(target: Node2D, turn_speed: float = 5.0) -> void:
 	_homing_turn_speed = turn_speed
 
 func launch(from_position: Vector2, aim_direction: Vector2) -> void:
+	if not is_inside_tree():
+		return
 	global_position = from_position
 	_arc_start_position = from_position
 	_arc_direction = aim_direction.normalized()
 	_arc_vertical_dir = _arc_bulge_direction(_arc_direction)
 	velocity = _arc_direction * _base_speed
 	rotation = velocity.angle()
+	if shooter_id > 0:
+		_muzzle_offset = HeroMotion.muzzle_offset(_arc_direction).rotated(-rotation)
+		_slide_from_muzzle()
 	if trajectory == TrajectoryType.HOMING:
 		_acquire_homing_target()
+	if impact_effect != null:
+		impact_effect.spawn_projectile_visual(self)
 	if multiplayer.is_server():
 		var timer := get_tree().create_timer(lifetime, false)
 		timer.timeout.connect(queue_free)
@@ -89,6 +122,19 @@ func _physics_process(delta: float) -> void:
 			_process_arc(delta)
 		TrajectoryType.HOMING:
 			_process_homing(delta)
+	if _muzzle_offset != Vector2.ZERO:
+		_slide_from_muzzle()
+
+func _slide_from_muzzle() -> void:
+	var ahead: float = maxf(_muzzle_offset.x - _base_speed * 0.5 * _time_since_launch, 0.0)
+	var aside: float = _muzzle_offset.y * maxf(1.0 - _time_since_launch / MUZZLE_SLIDE_TIME, 0.0)
+	($Sprite2D as Sprite2D).position = Vector2(ahead, aside)
+	if ahead == 0.0 and aside == 0.0:
+		_muzzle_offset = Vector2.ZERO
+
+func drawn_position() -> Vector2:
+	var sprite: Node2D = get_node_or_null("Sprite2D")
+	return to_global(sprite.position) if sprite != null else global_position
 
 func _process_linear(delta: float) -> void:
 	global_position += velocity * delta
@@ -149,26 +195,38 @@ func _resolve_hit(target: Node) -> void:
 	queue_free()
 
 func _trigger_impact_effect(target: Node) -> void:
-	AudioManager.play_sfx_at(impact_sfx_key, global_position)
-	if impact_effect != null:
-		impact_effect.spawn_visual(get_tree(), global_position)
-	if target.has_method("take_damage"):
-		_notify_local_shooter_hit(target)
 	if not multiplayer.is_server():
 		return
+	_rpc_show_impact.rpc(global_position, target.get_path())
 	if target.has_method("take_damage"):
 		target.take_damage(damage)
 	if impact_effect != null:
 		impact_effect.apply(target, global_position, shooter_id)
 
+# Joue par le serveur : la disparition de la balle peut arriver au client avant sa propre collision.
+@rpc("authority", "call_local", "reliable")
+func _rpc_show_impact(at: Vector2, target_path: NodePath) -> void:
+	var target: Node = get_node_or_null(target_path)
+	AudioManager.play_sfx_at(impact_sfx_key, at, 0.0, impact_sfx_pitch)
+	if impact_effect != null:
+		impact_effect.spawn_visual(get_tree(), at, target, _find_shooter())
+	if spark_color.a > 0.0:
+		AttackVfx.shot_impact(get_parent(), at, velocity.normalized(), spark_color)
+	if target != null and target.has_method("take_damage"):
+		_notify_local_shooter_hit(target)
+
 func _notify_local_shooter_hit(target: Node) -> void:
+	var shooter: Node = _find_shooter()
+	if shooter != null and shooter.is_multiplayer_authority():
+		shooter.on_hit_dealt(damage, target.max_lifepoint)
+
+func _find_shooter() -> Node:
 	if shooter_id <= 0:
-		return
+		return null
 	for player in get_tree().get_nodes_in_group("Players"):
-		var is_matching_shooter: bool = player.name.is_valid_int() and int(player.name) == shooter_id
-		if player.is_multiplayer_authority() and is_matching_shooter:
-			player.on_hit_dealt(damage, target.max_lifepoint)
-			return
+		if player.name.is_valid_int() and int(player.name) == shooter_id:
+			return player
+	return null
 
 func _try_bounce(hit_target: Node) -> bool:
 	if bounces_remaining <= 0:

@@ -95,8 +95,20 @@ item_path = "res://scenes/enemies/enemy_splitter.tscn"
 weight = 1.0
 min_floor = 6
 
+[sub_resource type="Resource" id="Resource_enemy_shield"]
+script = ExtResource("2_entry")
+item_path = "res://scenes/enemies/enemy_shield.tscn"
+weight = 1.0
+min_floor = 3
+
+[sub_resource type="Resource" id="Resource_enemy_mine"]
+script = ExtResource("2_entry")
+item_path = "res://scenes/enemies/enemy_mine.tscn"
+weight = 1.0
+min_floor = 5
+
 [resource]
 script = ExtResource("1_table")
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_enemy_melee"), SubResource("Resource_enemy_ranged"), SubResource("Resource_enemy_erratic"), SubResource("Resource_enemy_melee_brute"), SubResource("Resource_enemy_melee_swarm"), SubResource("Resource_enemy_ranged_sniper"), SubResource("Resource_enemy_ranged_gunner"), SubResource("Resource_enemy_erratic_bomber"), SubResource("Resource_enemy_erratic_swift"), SubResource("Resource_enemy_melee_juggernaut"), SubResource("Resource_enemy_ranged_turret"), SubResource("Resource_enemy_erratic_phantom"), SubResource("Resource_enemy_ranged_artillery"), SubResource("Resource_enemy_healer"), SubResource("Resource_enemy_charger"), SubResource("Resource_enemy_splitter")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_enemy_melee"), SubResource("Resource_enemy_ranged"), SubResource("Resource_enemy_erratic"), SubResource("Resource_enemy_melee_brute"), SubResource("Resource_enemy_melee_swarm"), SubResource("Resource_enemy_ranged_sniper"), SubResource("Resource_enemy_ranged_gunner"), SubResource("Resource_enemy_erratic_bomber"), SubResource("Resource_enemy_erratic_swift"), SubResource("Resource_enemy_melee_juggernaut"), SubResource("Resource_enemy_ranged_turret"), SubResource("Resource_enemy_erratic_phantom"), SubResource("Resource_enemy_ranged_artillery"), SubResource("Resource_enemy_healer"), SubResource("Resource_enemy_charger"), SubResource("Resource_enemy_splitter"), SubResource("Resource_enemy_shield"), SubResource("Resource_enemy_mine")])
 min_count = 2
 max_count = 3

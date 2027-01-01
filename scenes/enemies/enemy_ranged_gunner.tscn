@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c63am0uspu2to" path="res://scripts/enemies/enemy_ranged.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_ranged_gunner.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/aimed_shot.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_6qewl"]
 radius = 52.0
@@ -28,7 +29,7 @@ speed = 110.0
 damage = 4.0
 preferred_range = 120.0
 attack_range = 280.0
-fire_cooldown = 0.6
+fire_cooldown = 1.8
 projectile_speed = 300.0
 currency_reward = 6
 max_lifepoint = 18.0
@@ -42,6 +43,15 @@ scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"walk-north"
 metadata/_edit_lock_ = true
+
+[node name="AimedShot" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.4
+shot_count = 3
+shot_interval = 0.14
+aim_sfx = "enemy_gunner_aim"
+recoil = 8.0
+flash_color = Color(1, 0.74, 0.28, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=195439243]
 position = Vector2(4, 2)

@@ -24,8 +24,7 @@ func take_damage(degat: float) -> void:
 		return
 	if not can_take_damage:
 		return
-	lifepoint -= degat
-	_update_health.rpc(max_lifepoint, lifepoint)
+	_update_health.rpc(max_lifepoint, lifepoint - degat)
 	if lifepoint <= 0:
 		kill()
 	else:
@@ -76,9 +75,5 @@ func _get_hit_sfx_key() -> String:
 
 func _flash_hit() -> void:
 	var sprite: CanvasItem = get_node_or_null("Sprite2D")
-	if sprite == null:
-		return
-	var base_modulate: Color = sprite.modulate
-	var tween: Tween = create_tween()
-	sprite.modulate = base_modulate * Color(1.6, 1.6, 1.6, 1.0)
-	tween.tween_property(sprite, "modulate", base_modulate, 0.12)
+	if sprite != null:
+		MeleeStrikeVfx.flash(sprite)

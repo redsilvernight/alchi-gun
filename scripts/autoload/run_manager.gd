@@ -198,6 +198,10 @@ func _rpc_set_alchemy_used(peer_id: int, used: bool) -> void:
 	alchemy_lock_changed.emit(peer_id, used)
 
 
+func is_loading() -> bool:
+	return _loading_screen.visible
+
+
 func show_loading_screen() -> void:
 	if not multiplayer.is_server():
 		return

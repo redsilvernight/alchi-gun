@@ -19,20 +19,18 @@ func _ready() -> void:
 	super()
 	state_machine = EnemyStateMachine.new(EnemyStateIdle.new(self, EnemyStateRangedAttack.new(self)))
 	sprite.play()
-	health_changed.connect(_on_health_changed)
-	died.connect(_on_death_animation)
 
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	if is_dead:
 		return
-	if not _process_pull(delta):
+	if not _process_pull(delta) and not _is_busy():
 		state_machine.physics_process(delta)
 	_update_facing(velocity)
 
 func _update_facing(direction: Vector2) -> void:
-	if (sprite.animation.begins_with("attack") or sprite.animation.begins_with("hit")) and sprite.is_playing():
+	if _is_striking():
 		return
 	var is_moving := direction.length() > 0.001
 	if is_moving:
@@ -46,11 +44,15 @@ func _update_target() -> void:
 	target = _closest_living_player()
 
 func fire_at(p_target: Node2D) -> void:
+	_strike.start(p_target)
+
+func rest_time() -> float:
+	return fire_cooldown - _strike.duration()
+
+func launch_projectile(direction: Vector2) -> void:
 	var game: Node = get_tree().get_first_node_in_group("Game")
 	if game == null:
 		return
-	var fire_direction := global_position.direction_to(p_target.global_position)
-	sprite.play(StringName("attack-" + FacingDirection.label_for(fire_direction)))
 	game.request_enemy_projectile({
 		"scene_path": projectile_scene_path,
 		"damage": damage,
@@ -58,21 +60,6 @@ func fire_at(p_target: Node2D) -> void:
 		"lifetime": 2.0,
 		"trajectory": Bullet.TrajectoryType.LINEAR,
 		"from_position": global_position,
-		"direction": global_position.direction_to(p_target.global_position),
+		"direction": direction,
 		"attack_sfx_key": attack_sfx_key,
 	})
-
-func _on_health_changed(_max_lifepoint: float, lifepoint: float) -> void:
-	if lifepoint <= 0:
-		return
-	if sprite.animation.begins_with("attack"):
-		return
-	sprite.play(StringName("hit-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _on_death_animation() -> void:
-	sprite.play(StringName("death-" + FacingDirection.label_for(_last_facing_direction)))
-
-func _die_and_free() -> void:
-	await sprite.animation_finished
-	if is_instance_valid(self):
-		queue_free()

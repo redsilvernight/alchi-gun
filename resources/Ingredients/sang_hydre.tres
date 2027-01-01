@@ -11,4 +11,7 @@ description = "Sang toxique et résistant d'hydre, un poison redoutable qui s'ac
 type_alchimie = 2
 degats_base = 6.0
 duree_base = 8.0
+motif = 2
+particule = 8
+couleur_matiere = Color(0.36, 0.1, 0.26, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

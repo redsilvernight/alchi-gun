@@ -28,6 +28,11 @@ func update_room_limits(reference_position: Vector2) -> void:
 	_camera.limit_right = (room_col + 1) * Room.ROOM_WIDTH_PX
 	_camera.limit_bottom = (room_row + 1) * Room.ROOM_HEIGHT_PX
 
+# Defilement par pixels entiers de l'ecran, sinon les lignes fines du sol scintillent.
+func follow(target: Vector2) -> void:
+	update_room_limits(target)
+	_camera.global_position = (target * _camera.zoom).round() / _camera.zoom
+
 var _shake_tween: Tween
 
 func shake(amount: float, duration: float) -> void:

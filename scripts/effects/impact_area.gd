@@ -12,6 +12,7 @@ const SLOW_MULTIPLIER: float = 0.5
 const SLOW_LINGER: float = DOT_TICK_INTERVAL + 0.2
 
 func apply(target: Node, source_position: Vector2, _shooter_id: int = 0) -> void:
+	_react_hazard(target, type_alchimie)
 	var tree := target.get_tree()
 	if tree == null:
 		return
@@ -56,13 +57,19 @@ func _spawn_zone_ticker(tree: SceneTree, source_position: Vector2) -> void:
 	timer.start()
 
 
-func spawn_visual(tree: SceneTree, source_position: Vector2) -> void:
+func spawn_visual(tree: SceneTree, source_position: Vector2, target: Node = null, shooter: Node = null) -> void:
 	if tree == null or tree.current_scene == null:
+		return
+	if get_signature().is_styled():
+		super(tree, source_position, target, shooter)
 		return
 	var vfx: Node2D = (load(AREA_VFX_SCENE) as PackedScene).instantiate()
 	tree.current_scene.add_child(vfx)
 	vfx.global_position = source_position
 	vfx.play(type_alchimie, radius, duration, damage)
 
+func get_type_alchimie() -> int:
+	return type_alchimie
+
 func to_dict() -> Dictionary:
-	return {"type": "area", "damage": damage, "radius": radius, "duration": duration, "type_alchimie": type_alchimie}
+	return _with_ingredients({"type": "area", "damage": damage, "radius": radius, "duration": duration, "type_alchimie": type_alchimie})

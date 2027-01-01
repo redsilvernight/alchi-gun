@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_healer.gd" id="1"]
 [ext_resource type="SpriteFrames" path="res://resources/sprite_frames/enemy_healer.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/enemies/heal_channel.gd" id="strike"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 70.0
@@ -37,6 +38,10 @@ texture_filter = 1
 scale = Vector2(4, 4)
 sprite_frames = ExtResource("2")
 animation = &"idle-south"
+
+[node name="HealChannel" type="Node" parent="."]
+script = ExtResource("strike")
+windup = 0.75
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 0)

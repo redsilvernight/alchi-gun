@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/enemies/cornue/cornue_liquide.gdshader" id="1"]
+
+[resource]
+resource_local_to_scene = true
+shader = ExtResource("1")
+shader_parameter/niveau = 1.0
+shader_parameter/tons = PackedColorArray(0.0431373, 0.101961, 0.0823529, 1, 0.0705882, 0.188235, 0.121569, 1, 0.121569, 0.301961, 0.164706, 1, 0.207843, 0.462745, 0.211765, 1, 0.384314, 0.647059, 0.239216, 1)
+shader_parameter/surface = Color(0.207843, 0.462745, 0.211765, 1)
+shader_parameter/menisque = Color(0.662745, 0.839216, 0.352941, 1)
+shader_parameter/flash = Vector4(0, 0, 0, 0)
+shader_parameter/tint = Vector4(0, 0, 0, 0)
+shader_parameter/stretch = Vector2(1, 1)
+shader_parameter/recoil = Vector2(0, 0)
+shader_parameter/feet = 30.0

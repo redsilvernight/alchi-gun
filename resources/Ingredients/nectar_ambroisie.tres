@@ -11,4 +11,7 @@ description = "Nectar divin dont les bienfaits se distillent lentement dans le t
 type_alchimie = 4
 degats_base = -3.0
 duree_base = 6.0
+motif = 3
+particule = 6
+couleur_matiere = Color(0.66, 0.4, 0.78, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

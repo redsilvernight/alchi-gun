@@ -12,4 +12,7 @@ type_alchimie = 0
 degats_base = 7.0
 duree_base = 3.5
 zone_base = 1.2
+motif = 2
+particule = 7
+couleur_matiere = Color(0.42, 0.1, 0.12, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

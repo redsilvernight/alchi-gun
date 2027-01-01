@@ -29,9 +29,15 @@ const SPECIAL_ROOM_TEMPLATE_PATHS: Array[String] = [
 ]
 const BOSS_ROOM_TEMPLATE_PATH: String = "res://scenes/rooms/boss_room.tscn"
 const TREASURE_ROOM_TEMPLATE_PATH: String = "res://scenes/rooms/room_treasure.tscn"
-const BOSS_SCENE_PATH: String = "res://scenes/enemies/boss_01.tscn"
+const BOSS_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/bosses.tres"
+const BOSS_SCENE_PATHS: Array[String] = [
+	"res://scenes/enemies/boss_01.tscn",
+	"res://scenes/enemies/boss_02.tscn",
+	"res://scenes/enemies/boss_03.tscn",
+]
 const BOSS_HEALTHBAR_SCENE_PATH: String = "res://scenes/ui/boss_healthbar.tscn"
 const RUN_SUMMARY_PANEL_SCENE_PATH: String = "res://scenes/ui/run_summary_panel.tscn"
+const DEATH_SCENE_DURATION: float = 1.6
 const BOSS_DEFEAT_TO_HUB_DELAY: float = 2.5
 
 const ENEMY_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/enemies_normal.tres"
@@ -89,6 +95,7 @@ var _scene_cache: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("Game")
+	MixtureSignature.preload_all(self, ROOM_CELL_SIZE / 2)
 	_canvas_modulate.visible = Settings.dynamic_lighting
 	Settings.dynamic_lighting_changed.connect(func(enabled: bool) -> void: _canvas_modulate.visible = enabled)
 	_ambient_light.visible = Settings.dynamic_lighting
@@ -141,6 +148,8 @@ func notify_scene_ready() -> void:
 	if sender_id == 0:
 		sender_id = NetworkManager.get_unique_id()
 	_peers_ready_for_dungeon[sender_id] = true
+	for player in get_tree().get_nodes_in_group("Players"):
+		player.weapon.send_mixture_to(sender_id)
 
 
 func _generate_dungeon() -> void:
@@ -191,12 +200,13 @@ func _generate_dungeon() -> void:
 	for i in mini(ingredient_paths.size(), max_carriers):
 		floor_enemies[i].carries_ingredient_path = ingredient_paths[i]
 
+	var boss_table: SpawnTable = load(BOSS_SPAWN_TABLE_PATH) as SpawnTable
 	for room_data in dungeon_layout:
 		if not room_data["is_boss"]:
 			continue
 		var boss_room: Room = room_nodes[room_data["grid_position"]]
 		var boss: Node = enemy_spawner.spawn({
-			"scene_path": BOSS_SCENE_PATH,
+			"scene_path": boss_table.pick_one(floor_level),
 			"position": _room_world_rect(room_data).get_center(),
 		})
 		boss_room.register_enemy(boss)
@@ -347,6 +357,7 @@ func request_open_chest(contents: Dictionary) -> void:
 		var enemy_path: String = contents.get("enemy_scene_path", "")
 		if enemy_path != "":
 			var enemy: Node = enemy_spawner.spawn({"scene_path": enemy_path, "position": contents["position"]})
+			enemy.rpc("_rpc_reveal")
 			enemy.active = true
 		return
 
@@ -419,7 +430,7 @@ func _spawn_bullet(data: Dictionary) -> Node:
 func _spawn_enemy(data: Dictionary) -> Node:
 	var enemy: Node = _load_scene(data["scene_path"]).instantiate()
 	enemy.position = data["position"]
-	if data["scene_path"] == BOSS_SCENE_PATH:
+	if data["scene_path"] in BOSS_SCENE_PATHS:
 		var healthbar: Node = _load_scene(BOSS_HEALTHBAR_SCENE_PATH).instantiate()
 		HUD.add_child(healthbar)
 		healthbar.bind_boss(enemy)
@@ -453,6 +464,7 @@ func _check_all_players_dead() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _show_run_summary(final_currency: int) -> void:
+	await get_tree().create_timer(DEATH_SCENE_DURATION).timeout
 	var panel: Node = (load(RUN_SUMMARY_PANEL_SCENE_PATH) as PackedScene).instantiate()
 	HUD.add_child(panel)
 	panel.show_summary(get_tree().get_nodes_in_group("Players"), final_currency)
@@ -496,8 +508,6 @@ func _pool_index_for_floor(floor_level: int) -> int:
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
 		player_spawner.spawn(peer_id)
-		if is_instance_valid(current_boss):
-			current_boss._update_health.rpc_id(peer_id, current_boss.max_lifepoint, current_boss.lifepoint)
 
 func _hud_instance(hud: Node) -> void:
 	HUD.add_child(hud)

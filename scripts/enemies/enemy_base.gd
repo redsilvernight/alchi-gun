@@ -16,6 +16,13 @@ const AMBIENT_RANGE: float = 1400.0
 const REVEAL_VFX_SCENE: PackedScene = preload("res://scenes/effects/enemy_reveal_vfx.tscn")
 const REVEAL_SFX_VOLUME_DB: float = 5.0
 
+const VISIBLE_PATH := ^".:visible"
+const DEATH_FREE_DELAY: float = 0.3
+
+var motion: SpriteMotion = null
+
+var _strike: AnnouncedAttack = null
+
 var _ambient_timer: float = 0.0
 
 var nav_agent: NavigationAgent2D
@@ -23,9 +30,19 @@ var nav_agent: NavigationAgent2D
 var speed_multiplier: float = 1.0
 var _slow_timer: Timer
 
+func _init() -> void:
+	visible = false
+
+func _enter_tree() -> void:
+	var synchronizer := get_node_or_null("MultiplayerSynchronizer") as MultiplayerSynchronizer
+	if synchronizer == null or synchronizer.replication_config.has_property(VISIBLE_PATH):
+		return
+	synchronizer.replication_config.add_property(VISIBLE_PATH)
+	synchronizer.replication_config.property_set_spawn(VISIBLE_PATH, true)
+	synchronizer.replication_config.property_set_replication_mode(VISIBLE_PATH, SceneReplicationConfig.REPLICATION_MODE_NEVER)
+
 func _ready() -> void:
 	super()
-	visible = false
 	nav_agent = NavigationAgent2D.new()
 	nav_agent.path_desired_distance = 8.0
 	nav_agent.target_desired_distance = 8.0
@@ -34,9 +51,16 @@ func _ready() -> void:
 	add_child(nav_agent)
 	nav_agent.velocity_computed.connect(_on_nav_velocity_computed)
 	add_to_group("Enemies")
+	for child in get_children():
+		if child is AnnouncedAttack:
+			_strike = child
 	_reset_ambient_timer()
 	_setup_shadow()
-	health_changed.connect(_on_health_changed_blink)
+	var animated_sprite := get_node_or_null("Sprite2D") as AnimatedSprite2D
+	if animated_sprite != null:
+		motion = SpriteMotion.new(animated_sprite)
+		add_child(motion)
+		died.connect(motion.die)
 
 const DEFAULT_SHADOW_CAPSULE_RADIUS: float = 32.0
 
@@ -105,7 +129,15 @@ func _process_pull(_delta: float) -> bool:
 	move_and_slide()
 	return true
 
+func _is_striking() -> bool:
+	return _strike != null and _strike.is_striking()
+
+func _is_busy() -> bool:
+	return _strike != null and _strike.is_busy()
+
 func _on_nav_velocity_computed(safe_velocity: Vector2) -> void:
+	if _is_busy():
+		return
 	velocity = safe_velocity
 	move_and_slide()
 
@@ -131,31 +163,35 @@ func _maybe_play_ambient_sound() -> void:
 func _get_hit_sfx_key() -> String:
 	return "hit_enemy"
 
+static func has_sfx(key: String) -> bool:
+	return key != "" and [".ogg", ".wav"].any(func(extension: String) -> bool: return ResourceLoader.exists(AudioManager.SFX_DIR + key + extension))
+
+func _get_death_sfx_key() -> String:
+	return "creature_shatter" if motion != null and has_sfx("creature_shatter") else super()
+
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_reveal() -> void:
 	visible = true
-	var vfx: Node2D = REVEAL_VFX_SCENE.instantiate()
-	var sprite: Node2D = get_node_or_null("Sprite2D")
-	if sprite != null:
-		vfx.scale = sprite.scale
-	add_child(vfx)
+	if motion != null:
+		motion.reveal()
+	else:
+		add_child(REVEAL_VFX_SCENE.instantiate())
 	AudioManager.play_sfx_at(ambient_sfx_key, global_position, REVEAL_SFX_VOLUME_DB)
 
-const HIT_BLINK_ALPHA: float = 0.25
-const HIT_BLINK_STEP_DURATION: float = 0.06
-const HIT_BLINK_COUNT: int = 3
+func _flash_hit() -> void:
+	if motion == null:
+		super()
+		return
+	var player := _closest_living_player()
+	motion.hit(player.global_position.direction_to(global_position) if player != null else Vector2.ZERO)
 
-func _on_health_changed_blink(_max_lifepoint: float, p_lifepoint: float) -> void:
-	if p_lifepoint <= 0:
+func _die_and_free() -> void:
+	if motion == null:
+		super()
 		return
-	var sprite: CanvasItem = get_node_or_null("Sprite2D")
-	if sprite == null:
-		return
-	var base_alpha: float = sprite.modulate.a
-	var tween: Tween = create_tween()
-	tween.set_loops(HIT_BLINK_COUNT)
-	tween.tween_property(sprite, "modulate:a", HIT_BLINK_ALPHA, HIT_BLINK_STEP_DURATION)
-	tween.tween_property(sprite, "modulate:a", base_alpha, HIT_BLINK_STEP_DURATION)
+	set_deferred("process_mode", PROCESS_MODE_DISABLED)
+	await get_tree().create_timer(DEATH_FREE_DELAY, false).timeout
+	queue_free()
 
 func _on_death() -> void:
 	var game: Node = get_tree().get_first_node_in_group("Game")

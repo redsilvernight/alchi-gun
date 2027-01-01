@@ -11,4 +11,7 @@ description = "Fine poussière florale aux propriétés apaisantes qui referme l
 type_alchimie = 4
 degats_base = -3.0
 duree_base = 2.0
+motif = 3
+particule = 5
+couleur_matiere = Color(0.9, 0.76, 0.32, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

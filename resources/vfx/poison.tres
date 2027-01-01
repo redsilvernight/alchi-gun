@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MixtureFamilyStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/effects/mixtures/mixture_family_style.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/effects/mixtures/poison.png" id="2"]
+[ext_resource type="Shader" path="res://scripts/effects/mixtures/zone_poison.gdshader" id="3"]
+
+[resource]
+script = ExtResource("1")
+palette = PackedColorArray(0, 0, 0, 0, 0.078, 0.122, 0.047, 1, 0.227, 0.353, 0.071, 1, 0.427, 0.604, 0.110, 1, 0.643, 0.839, 0.173, 1, 0.839, 0.961, 0.353, 1, 0.965, 1.000, 0.769, 1, 0.302, 0.322, 0.220, 1)
+sheet = ExtResource("2")
+zone_shader = ExtResource("3")
+motion = 2
+zone_sfx = "impact_area_poison"
+zone_loop_sfx = "impact_area_poison_loop"
+zone_loop_interval = 0.9
+fire_sfx = "fire_mixture_poison"
+impact_sfx = "impact_poison"
+status_loop_sfx = "status_poison_loop"

@@ -7,7 +7,11 @@ const TEXTURE_SIZE: float = 128.0
 # magnitude as MixturePreview.DAMAGE_BAR_MAX so the cauldron gauge and the cast look match).
 const DAMAGE_REFERENCE: float = 30.0
 
-@export var texture_feu: Texture2D
+const SFX_INTENSITY_RANGE_DB: float = 6.0
+const POISON_SUSTAIN_INTERVAL: float = 0.9
+const SUSTAIN_EMPTY_ATTENUATION_DB: float = 6.0
+const FROST_GRIP_SFX: String = "impact_area_glace_grip"
+
 @export var texture_glace: Texture2D
 @export var texture_poison: Texture2D
 @export var texture_electrique: Texture2D
@@ -16,8 +20,6 @@ const DAMAGE_REFERENCE: float = 30.0
 
 func play(type_alchimie: Ingredient.TypeAlchimie, radius: float, duration: float, damage: float = 0.0) -> void:
 	match type_alchimie:
-		Ingredient.TypeAlchimie.FEU:
-			_play_fire(radius, duration, damage)
 		Ingredient.TypeAlchimie.GLACE:
 			_play_ice(radius, duration, damage)
 		Ingredient.TypeAlchimie.EXPLOSIF:
@@ -76,17 +78,33 @@ func _intensity(damage: float) -> float:
 	return clampf(damage / DAMAGE_REFERENCE, 0.25, 1.0)
 
 
-# --- FEU : burst rapide et asymetrique, braises qui montent, trace de brule au sol persistante ---
+func _intensity_volume_db(intensity: float) -> float:
+	return -SFX_INTENSITY_RANGE_DB * (1.0 - intensity)
 
-func _play_fire(radius: float, duration: float, damage: float) -> void:
-	var intensity: float = _intensity(damage)
-	var linger: float = maxf(duration, 0.9)
-	_play_burst(texture_feu, radius * 0.4, 0.5, 0.5 + 0.4 * intensity, 0.18)
-	_spawn_particles(texture_feu, 3 + roundi(intensity * 4), 0.08, radius * 0.2, radius * 0.6, 0.5, 1.4, Color(1.0, 0.6, 0.2, 0.9))
-	_spawn_decal(texture_feu, _scale_for(radius * 0.55), Color(0.15, 0.05, 0.03), 0.2 + 0.25 * intensity, linger)
-	_play_zone_ring(radius, Color(1.0, 0.45, 0.15, 0.3 + 0.2 * intensity), linger)
-	_spawn_smoke_stream(radius, linger, Color(0.08, 0.07, 0.06, 0.5 + 0.15 * intensity))
-	_free_after(linger + 1.2)
+
+func _play_cast_sfx(key: String, intensity: float) -> void:
+	AudioManager.play_sfx_at(key, global_position, _intensity_volume_db(intensity))
+
+
+func _play_sustain_sfx(key: String, interval: float, linger: float, intensity: float, radius: float) -> void:
+	var volume_db: float = _intensity_volume_db(intensity)
+	var timer := Timer.new()
+	timer.wait_time = interval
+	timer.one_shot = false
+	add_child(timer)
+	timer.timeout.connect(func() -> void:
+		var attenuation_db: float = 0.0 if _has_enemy_in_range(radius) else SUSTAIN_EMPTY_ATTENUATION_DB
+		AudioManager.play_sfx_at(key, global_position, volume_db - attenuation_db)
+	)
+	timer.start()
+	get_tree().create_timer(linger, false).timeout.connect(timer.queue_free)
+
+
+func _has_enemy_in_range(radius: float) -> bool:
+	for enemy in get_tree().get_nodes_in_group("Enemies"):
+		if enemy is Node2D and global_position.distance_to((enemy as Node2D).global_position) <= radius:
+			return true
+	return false
 
 
 # --- GLACE : expansion lente, anneau de givre qui persiste, fissures qui se figent ---
@@ -94,6 +112,8 @@ func _play_fire(radius: float, duration: float, damage: float) -> void:
 func _play_ice(radius: float, duration: float, damage: float) -> void:
 	var intensity: float = _intensity(damage)
 	var linger: float = maxf(duration, 1.0)
+	_play_cast_sfx("impact_area_glace", intensity)
+	_play_frost_grip(radius, duration, intensity)
 	_play_burst(texture_glace, radius * 0.45, 0.45, 0.25 + 0.25 * intensity, 0.6)
 	_spawn_decal(texture_glace, _scale_for(radius * 0.85), Color(0.75, 0.95, 1.0), 0.18 + 0.15 * intensity, linger)
 	_spawn_radiating_lines(4 + roundi(intensity * 3), radius * 0.8, Color(0.8, 0.97, 1.0, 0.8), 2.0, linger * 0.6 + 0.3)
@@ -106,6 +126,7 @@ func _play_ice(radius: float, duration: float, damage: float) -> void:
 
 func _play_explosion(radius: float, duration: float, damage: float) -> void:
 	var intensity: float = _intensity(damage)
+	_play_cast_sfx("impact_area_explosif", intensity)
 	_play_burst(texture_explosif, radius * 0.35, 0.6, 0.7 + 0.3 * intensity, 0.09)
 	_play_ring(radius, Color(1.0, 0.55, 0.2, 0.5 + 0.4 * intensity), 0.3)
 	_spawn_particles(texture_explosif, 3 + roundi(intensity * 5), 0.07, radius * 0.15, radius * 0.75, 0.4, 0.3, Color(0.3, 0.15, 0.1, 0.9))
@@ -125,6 +146,9 @@ func _play_explosion(radius: float, duration: float, damage: float) -> void:
 
 func _play_lingering_cloud(radius: float, duration: float, damage: float) -> void:
 	var intensity: float = _intensity(damage)
+	_play_cast_sfx("impact_area_poison", intensity)
+	if duration > 0.0:
+		_play_sustain_sfx("impact_area_poison_loop", POISON_SUSTAIN_INTERVAL, duration, intensity, radius)
 	var sprite := Sprite2D.new()
 	sprite.texture = texture_poison
 	sprite.modulate.a = 0.0
@@ -165,6 +189,39 @@ func _play_lingering_cloud(radius: float, duration: float, damage: float) -> voi
 	)
 
 
+func _play_frost_grip(radius: float, linger: float, intensity: float) -> void:
+	var volume_db: float = _intensity_volume_db(intensity)
+	var gripped: Dictionary = {}
+	_grip_new_targets(radius, volume_db, gripped)
+	if linger <= 0.0:
+		return
+	var timer := Timer.new()
+	timer.wait_time = ImpactEffect.DOT_TICK_INTERVAL
+	timer.one_shot = false
+	add_child(timer)
+	timer.timeout.connect(func() -> void:
+		_grip_new_targets(radius, volume_db, gripped)
+	)
+	timer.start()
+	get_tree().create_timer(linger, false).timeout.connect(timer.queue_free)
+
+
+func _grip_new_targets(radius: float, volume_db: float, gripped: Dictionary) -> void:
+	var still_inside: Dictionary = {}
+	for enemy in get_tree().get_nodes_in_group("Enemies"):
+		if not (enemy is Node2D):
+			continue
+		var enemy_2d: Node2D = enemy
+		if global_position.distance_to(enemy_2d.global_position) > radius:
+			continue
+		var enemy_id: int = enemy_2d.get_instance_id()
+		still_inside[enemy_id] = true
+		if not gripped.has(enemy_id):
+			AudioManager.play_sfx_at(FROST_GRIP_SFX, enemy_2d.global_position, volume_db)
+	gripped.clear()
+	gripped.merge(still_inside)
+
+
 func _spawn_poison_bubbles(radius: float, count: int) -> Array[Sprite2D]:
 	var bubbles: Array[Sprite2D] = []
 	for i in range(count):
@@ -195,6 +252,7 @@ const LIGHTNING_FLASH_DURATION: float = 0.16
 
 func _play_lightning_chain(radius: float, duration: float, damage: float) -> void:
 	var intensity: float = _intensity(damage)
+	_play_cast_sfx("impact_area_electrique", intensity)
 	_spawn_radiating_lines(3 + roundi(intensity * 4), radius * 0.3, Color(1.0, 0.95, 0.5, 0.5 + 0.4 * intensity), 1.5 + 1.5 * intensity, LIGHTNING_FLASH_DURATION)
 
 	var tree := get_tree()
@@ -232,12 +290,14 @@ func _zap_targets_in_range(radius: float, intensity: float, show_empty_burst: bo
 
 
 func _play_arc_pulses(radius: float, linger: float, intensity: float) -> void:
+	var volume_db: float = _intensity_volume_db(intensity)
 	var timer := Timer.new()
 	timer.wait_time = ImpactEffect.DOT_TICK_INTERVAL
 	timer.one_shot = false
 	add_child(timer)
 	timer.timeout.connect(func() -> void:
-		_zap_targets_in_range(radius, intensity, false)
+		if _zap_targets_in_range(radius, intensity, false):
+			AudioManager.play_sfx_at("impact_area_electrique_loop", global_position, volume_db)
 	)
 	timer.start()
 	get_tree().create_timer(linger, false).timeout.connect(timer.queue_free)
@@ -256,6 +316,8 @@ func _spawn_spark_stream(radius: float, linger: float, tint: Color) -> void:
 
 
 func _draw_bolt(target_global_position: Vector2, intensity: float) -> void:
+	AudioManager.play_sfx_at("impact_area_electrique_bolt", target_global_position, _intensity_volume_db(intensity))
+
 	var line := Line2D.new()
 	line.width = 1.5 + 2.0 * intensity
 	line.default_color = Color(1.0, 0.95, 0.45, 0.6 + 0.35 * intensity)

@@ -11,4 +11,7 @@ description = "Spore vénéneuse à l'effet discret mais qui s'acharne sur une t
 type_alchimie = 2
 degats_base = 1.5
 duree_base = 9.0
+motif = 3
+particule = 5
+couleur_matiere = Color(0.55, 0.38, 0.12, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

@@ -11,4 +11,7 @@ description = "Résidu encore chaud d'un brasier qui propage de petites flammes 
 degats_base = 4.0
 duree_base = 1.5
 zone_base = 1.5
+motif = 1
+particule = 8
+couleur_matiere = Color(0.52, 0.24, 0.36, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"

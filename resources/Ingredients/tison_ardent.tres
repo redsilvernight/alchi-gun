@@ -11,4 +11,7 @@ description = "Braise vive qui embrase la chair au moindre contact."
 type_alchimie = 0
 degats_base = 6.0
 duree_base = 2.0
+motif = 3
+particule = 5
+couleur_matiere = Color(0.52, 0.32, 0.16, 1)
 metadata/_custom_type_script = "uid://bja0da4fhu872"
