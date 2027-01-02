@@ -38,6 +38,12 @@ func heal(amount: float) -> void:
 	lifepoint = min(lifepoint + amount, max_lifepoint)
 	_update_heal.rpc(lifepoint)
 
+## Reprend la vie d'avant un changement de scene (le _ready repart au maximum).
+func restore_lifepoint(value: float) -> void:
+	if not multiplayer.is_server():
+		return
+	_update_heal.rpc(minf(value, max_lifepoint))
+
 @rpc("any_peer", "call_local", "reliable")
 func _update_heal(p_lifepoint: float) -> void:
 	lifepoint = p_lifepoint
