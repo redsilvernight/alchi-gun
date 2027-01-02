@@ -38,6 +38,7 @@ const MUZZLE_SLIDE_TIME: float = 0.08
 var _muzzle_offset: Vector2 = Vector2.ZERO
 
 var bounces_remaining: int = 0
+var _last_hit: Node = null
 
 func _ready() -> void:
 	if spark_color.a > 0.0:
@@ -176,6 +177,7 @@ func _on_body_entered(body: Node) -> void:
 	if body.name == "Floor" and _time_since_launch < SPAWN_WALL_GRACE_TIME:
 		return
 	if _try_wall_bounce():
+		_last_hit = null
 		_trigger_impact_effect(self)
 		return
 	_resolve_hit(body)
@@ -186,6 +188,9 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _resolve_hit(target: Node) -> void:
+	if target == _last_hit:
+		return
+	_last_hit = target
 	var is_damageable: bool = target.has_method("take_damage")
 	_trigger_impact_effect(target)
 	if is_damageable and _try_bounce(target):

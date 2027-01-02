@@ -58,7 +58,7 @@ theme_override_colors/font_color = Color(0.7, 0.68, 0.65, 1)
 text = "Vide."
 
 [node name="Scroll" type="ScrollContainer" parent="Column/Row"]
-custom_minimum_size = Vector2(0, 90)
+custom_minimum_size = Vector2(0, 62)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -71,7 +71,7 @@ theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 
 [node name="StatsScroll" type="ScrollContainer" parent="Column"]
-custom_minimum_size = Vector2(0, 68)
+custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
 size_flags_vertical = 4
 horizontal_scroll_mode = 0
