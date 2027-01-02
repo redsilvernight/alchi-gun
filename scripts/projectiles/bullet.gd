@@ -139,7 +139,9 @@ func _start_at_muzzle(origin: Vector2) -> void:
 		overlap.shape = collision_shape.shape
 		overlap.transform = collision_shape.global_transform
 		overlap.collision_mask = WALL_STRUCTURE_LAYER
-		if space_state.intersect_shape(overlap, 1).is_empty():
+		ray.from = global_position
+		ray.to = global_position + _arc_direction * (reach + _base_speed * SPAWN_WALL_GRACE_TIME)
+		if space_state.intersect_shape(overlap, 1).is_empty() or not space_state.intersect_ray(ray).is_empty():
 			_time_since_launch = SPAWN_WALL_GRACE_TIME
 	else:
 		global_position = hit["position"] - _arc_direction * (reach + 1.0)

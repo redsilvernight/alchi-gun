@@ -331,6 +331,24 @@ func _check_muzzle_wall() -> void:
 					_check(not is_instance_valid(bullet) or bullet.is_queued_for_deletion(), "balle non arretee par le mur : %s" % label)
 				if is_instance_valid(bullet):
 					bullet.free()
+	# tir en biais vers un mur que la capsule effleure des la naissance
+	wall.rotation = -PI / 2.0
+	wall.position = Vector2(0, -68)
+	for height: float in [56.0, 58.0, 62.0]:
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var bullet: Bullet = (load("res://scenes/projectiles/bullet_water.tscn") as PackedScene).instantiate()
+		bullet.setup(0.0, 400.0, 5.0)
+		bullet.shooter_id = 1
+		add_child(bullet)
+		bullet.launch(Vector2(0, height - 60.0), Vector2.from_angle(-PI / 6.0))
+		for i in 30:
+			await get_tree().physics_frame
+			if not is_instance_valid(bullet) or bullet.is_queued_for_deletion():
+				break
+		_check(not is_instance_valid(bullet) or bullet.is_queued_for_deletion(), "tir en biais qui traverse le mur : %s" % height)
+		if is_instance_valid(bullet):
+			bullet.free()
 	wall.free()
 
 # L'eclair d'impact et ses eclats passent sous la cible et sous les alertes ; seule l'etoile d'une image est devant.
