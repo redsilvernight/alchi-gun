@@ -96,9 +96,34 @@ func _test_solo() -> void:
 		_check(absf(before_bullet - enemy.lifepoint - 2.0) < 0.01, "%s : degats non elementaires inchanges" % scene)
 		enemy.free()
 		await _wait(0.9)
+	await _test_popup_throttle()
 	var boss := _spawn_enemy("boss_01")
 	_check(boss.vulnerable_to == -1 and boss.resistant_to == -1, "boss sans contre-pick")
 	boss.free()
+
+func _hit(enemy: Node2D, type: int) -> void:
+	_effect(DAMAGE_EFFECT, type, 0.0).apply(enemy, enemy.global_position)
+
+func _test_popup_throttle() -> void:
+	var enemy := _spawn_enemy("enemy_ranged_turret")
+	await physics_frame
+	_hit(enemy, Ingredient.TypeAlchimie.POISON)
+	_hit(enemy, Ingredient.TypeAlchimie.ELECTRIQUE)
+	_check(_popups() == ["Résiste", "FAIBLE !"], "deux elements dans la meme frame : %s" % [_popups()])
+	var labels: Array = _world.get_children().filter(func(node: Node) -> bool: return node is Label)
+	_check(labels.size() == 2 and labels[0].position.y - labels[1].position.y >= 30.0, "mots decales verticalement")
+	await _wait(0.9)
+	_hit(enemy, Ingredient.TypeAlchimie.ELECTRIQUE)
+	_check(_popups().is_empty(), "meme element avant 1 s : pas de nouveau mot")
+	await _wait(0.3)
+	_hit(enemy, Ingredient.TypeAlchimie.ELECTRIQUE)
+	_check(_popups() == ["FAIBLE !"], "meme element apres 1 s : nouveau mot")
+	await _wait(1.1)
+	enemy.visible = false
+	var before: float = enemy.lifepoint
+	_hit(enemy, Ingredient.TypeAlchimie.ELECTRIQUE)
+	_check(_popups().is_empty() and enemy.lifepoint < before, "ennemi non revele : degats sans mot")
+	enemy.free()
 
 func _test_network(is_host: bool) -> void:
 	var enemies := Node2D.new()
@@ -124,6 +149,7 @@ func _test_network(is_host: bool) -> void:
 		await root.multiplayer.peer_connected
 		await _wait(0.5)
 		var enemy: Node = spawner.spawn(TARGET)
+		enemy.rpc("_rpc_reveal")
 		await _wait(1.0)
 		_effect(DAMAGE_EFFECT, Ingredient.TypeAlchimie.ELECTRIQUE, 0.0).apply(enemy, Vector2.ZERO)
 		await _wait(0.6)

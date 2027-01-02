@@ -9,12 +9,13 @@ var carries_ingredient_path: String = ""
 var origin_room: Room = null
 
 # Contre-picks (F.5) : -1 = aucun, sinon Ingredient.TypeAlchimie. Ne touche que les degats de mixture.
-@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Soin:4", "Explosif:5") var vulnerable_to: int = -1
-@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Soin:4", "Explosif:5") var resistant_to: int = -1
+@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Explosif:5") var vulnerable_to: int = -1
+@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Explosif:5") var resistant_to: int = -1
 const VULNERABLE_MULTIPLIER: float = 1.5
 const RESISTANT_MULTIPLIER: float = 0.6
-const AFFINITY_POPUP_INTERVAL_MS: int = 400
-var _next_affinity_popup_ms: int = 0
+const AFFINITY_POPUP_INTERVAL_MS: int = 1000
+# Serveur : type -> prochain instant d'envoi, pour qu'un element n'en masque pas un autre.
+var _next_affinity_popup_ms: Dictionary[int, int] = {}
 
 const AMBIENT_MIN_INTERVAL: float = 4.0
 const AMBIENT_MAX_INTERVAL: float = 10.0
@@ -84,15 +85,16 @@ func take_typed_damage(amount: float, type_alchimie: int) -> void:
 	var previous_lifepoint: float = lifepoint
 	take_damage(amount * multiplier)
 	# Rien a signaler si le coup n'a pas porte (parade, invulnerabilite, client).
-	if multiplier != 1.0 and multiplayer.is_server() and lifepoint < previous_lifepoint:
-		_rpc_show_affinity.rpc(type_alchimie, multiplier > 1.0)
-
-@rpc("authority", "call_local", "reliable")
-func _rpc_show_affinity(type_alchimie: int, is_weak: bool) -> void:
-	var now: int = Time.get_ticks_msec()
-	if now < _next_affinity_popup_ms:
+	if multiplier == 1.0 or not visible or not multiplayer.is_server() or lifepoint >= previous_lifepoint:
 		return
-	_next_affinity_popup_ms = now + AFFINITY_POPUP_INTERVAL_MS
+	var now: int = Time.get_ticks_msec()
+	if now < _next_affinity_popup_ms.get(type_alchimie, 0):
+		return
+	_next_affinity_popup_ms[type_alchimie] = now + AFFINITY_POPUP_INTERVAL_MS
+	_rpc_show_affinity.rpc(type_alchimie, multiplier > 1.0)
+
+@rpc("authority", "call_local", "unreliable")
+func _rpc_show_affinity(type_alchimie: int, is_weak: bool) -> void:
 	ElementBadge.popup(get_parent(), global_position, type_alchimie, is_weak)
 
 const DEFAULT_SHADOW_CAPSULE_RADIUS: float = 32.0

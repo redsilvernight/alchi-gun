@@ -14,6 +14,10 @@ const RESIST_COLOR := Color(0.78, 0.8, 0.86)
 const POPUP_RISE: float = 55.0
 const POPUP_DURATION: float = 0.8
 const POPUP_Z: int = 60
+const POPUP_HEIGHT: float = 50.0
+const RESIST_DROP: float = 36.0
+
+static var _tops: Dictionary[Texture2D, float] = {}
 
 var _chips: Array[Array] = []
 
@@ -33,8 +37,10 @@ func _ready() -> void:
 		return
 	# Haut reel du dessin : les images portent une marge transparente variable.
 	var texture: Texture2D = sprite.sprite_frames.get_frame_texture(sprite.animation, 0)
-	var image: Image = texture.get_image()
-	var top: float = image.get_used_rect().position.y if image != null else 0.0
+	if not _tops.has(texture):
+		var image: Image = texture.get_image()
+		_tops[texture] = image.get_used_rect().position.y if image != null else 0.0
+	var top: float = _tops[texture]
 	position.y = sprite.position.y + (top - texture.get_height() / 2.0) * sprite.scale.y - CHIP_HEIGHT * scale.y * 0.6
 
 func _draw() -> void:
@@ -72,7 +78,7 @@ static func popup(parent: Node, at: Vector2, type_alchimie: int, is_weak: bool) 
 	label.z_index = POPUP_Z + 1
 	label.material = _unshaded()
 	parent.add_child(label)
-	label.global_position = at + Vector2(-label.get_minimum_size().x / 2.0, -50.0)
+	label.global_position = at + Vector2(-label.get_minimum_size().x / 2.0, -POPUP_HEIGHT + (0.0 if is_weak else RESIST_DROP))
 	var tween := label.create_tween()
 	tween.tween_property(label, "position:y", label.position.y - POPUP_RISE, POPUP_DURATION)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, POPUP_DURATION * 0.4).set_delay(POPUP_DURATION * 0.6)
