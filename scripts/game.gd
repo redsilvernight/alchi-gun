@@ -38,7 +38,10 @@ const BOSS_SCENE_PATHS: Array[String] = [
 const BOSS_HEALTHBAR_SCENE_PATH: String = "res://scenes/ui/boss_healthbar.tscn"
 const RUN_SUMMARY_PANEL_SCENE_PATH: String = "res://scenes/ui/run_summary_panel.tscn"
 const DEATH_SCENE_DURATION: float = 1.6
-const BOSS_DEFEAT_TO_HUB_DELAY: float = 2.5
+const EXIT_PORTAL_SCENE_PATH: String = "res://scenes/world/exit_portal.tscn"
+# Laisse jouer la mort du boss avant d'ouvrir le portail.
+const EXIT_PORTAL_DELAY: float = 1.5
+const EXIT_PORTAL_OFFSET: Vector2 = Vector2(0, -150)
 
 const ENEMY_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/enemies_normal.tres"
 const INGREDIENT_SPAWN_TABLE_PATH: String = "res://resources/spawn_tables/ingredients.tres"
@@ -212,7 +215,7 @@ func _generate_dungeon() -> void:
 		boss_room.register_enemy(boss)
 		current_boss = boss
 		boss.tree_exiting.connect(func(): current_boss = null)
-		boss.died.connect(_on_boss_defeated)
+		boss.died.connect(_on_boss_defeated.bind(_room_world_rect(room_data).get_center()))
 		break
 
 	for room_data in dungeon_layout:
@@ -469,14 +472,26 @@ func _show_run_summary(final_currency: int) -> void:
 	HUD.add_child(panel)
 	panel.show_summary(get_tree().get_nodes_in_group("Players"), final_currency)
 
-func _on_boss_defeated() -> void:
+func _on_boss_defeated(room_center: Vector2) -> void:
+	get_tree().create_timer(EXIT_PORTAL_DELAY, false).timeout.connect(_open_exit_portal.bind(room_center + EXIT_PORTAL_OFFSET))
+
+func _open_exit_portal(at: Vector2) -> void:
+	var portal: Node = prop_spawner.spawn({"scene_path": EXIT_PORTAL_SCENE_PATH, "position": at})
+	portal.departed.connect(_leave_floor)
+
+func _leave_floor() -> void:
+	if _run_summary_shown:
+		return
+	# Capture au depart et non a la mort du boss : le butin et les degats d'apres comptent.
 	for player in get_tree().get_nodes_in_group("Players"):
 		RunManager.save_run_state(int(player.name), _capture_run_state(player))
 	RunManager.advance_floor()
-	get_tree().create_timer(BOSS_DEFEAT_TO_HUB_DELAY, false).timeout.connect(RunManager.end_run)
+	RunManager.end_run()
 
 func _capture_run_state(player: Node) -> Dictionary:
 	return {
+		# Un coequipier mort revient avec 1 PV : seule la mixture soin redonne de la vie.
+		"lifepoint": 1.0 if player.is_dead else player.lifepoint,
 		"ingredients": player.inventory.ingredients.duplicate(),
 		"weapon_part_paths": player.inventory.weapon_parts.map(func(part: Resource) -> String: return part.resource_path),
 		"mixture_impact_effect": player.weapon.mixture_impact_effect,
@@ -507,6 +522,7 @@ func _pool_index_for_floor(floor_level: int) -> int:
 
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
+		RunManager.send_floor_to(peer_id)
 		player_spawner.spawn(peer_id)
 
 func _hud_instance(hud: Node) -> void:

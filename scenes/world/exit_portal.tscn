@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/exit_portal.gd" id="1_portal"]
+[ext_resource type="Script" path="res://scripts/world/interactable.gd" id="2_interactable"]
+[ext_resource type="PackedScene" path="res://scenes/world/portal_visual.tscn" id="3_visual"]
+[ext_resource type="Theme" path="res://resources/ui/world_tag_theme.tres" id="4_theme"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
+radius = 90.0
+
+[node name="ExitPortal" type="Node2D"]
+script = ExtResource("1_portal")
+
+[node name="PortalVisual" parent="." instance=ExtResource("3_visual")]
+
+[node name="Interactable" type="Area2D" parent="."]
+script = ExtResource("2_interactable")
+prompt_text = "E / A : franchir le portail"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Interactable"]
+position = Vector2(0, 40)
+shape = SubResource("CircleShape2D_zone")
+
+[node name="PromptLabel" type="Label" parent="Interactable"]
+z_index = 20
+offset_top = -232.0
+offset_bottom = -194.0
+grow_horizontal = 2
+theme = ExtResource("4_theme")
+horizontal_alignment = 1
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+
+[node name="Status" type="Label" parent="Overlay"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -96.0
+offset_bottom = -58.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("4_theme")
+horizontal_alignment = 1

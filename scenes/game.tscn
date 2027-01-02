@@ -33,9 +33,11 @@ y_sort_enabled = true
 y_sort_enabled = true
 
 [node name="Pickups" type="Node2D" parent="."]
+z_index = 1
 y_sort_enabled = true
 
 [node name="Props" type="Node2D" parent="."]
+y_sort_enabled = true
 
 [node name="HUD" type="Node2D" parent="." unique_id=720780475]
 

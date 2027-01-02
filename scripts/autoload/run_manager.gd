@@ -171,6 +171,9 @@ func restore_player_state(player: Node) -> void:
 	if not mixture_paths.is_empty():
 		player.weapon.mixture_impact_effect = snapshot.get("mixture_impact_effect")
 		player.weapon.set_mixture_ingredients_networked(mixture_paths)
+	# Apres l'equipement : la vie est bornee par le maximum des pieces, jamais completee.
+	if snapshot.has("lifepoint"):
+		player.restore_lifepoint(snapshot["lifepoint"])
 
 
 @rpc("authority", "call_local", "reliable")
@@ -180,6 +183,11 @@ func _rpc_set_floor(new_floor: int, play_sound: bool = true) -> void:
 	alchemy_used_by_peer.clear()
 	if play_sound:
 		AudioManager.play_sfx("floor_advance")
+
+
+# Joueur arrivant en cours de partie : sans cela il reste a l'etage 1.
+func send_floor_to(peer_id: int) -> void:
+	_rpc_set_floor.rpc_id(peer_id, current_floor, false)
 
 
 func has_used_alchemy(peer_id: int) -> bool:

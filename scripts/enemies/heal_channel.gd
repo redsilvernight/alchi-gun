@@ -34,7 +34,9 @@ func _server_tick(_delta: float) -> void:
 		cancel()
 	elif _time >= windup:
 		_has_healed = true
-		_target.heal(_enemy.heal_amount)
+		# Le soin garde le meme poids face aux PV mis a l'echelle de l'etage.
+		var scale: float = _target._floor_lifepoint_multiplier() if _target is EnemyBase else 1.0
+		_target.heal(_enemy.heal_amount * scale)
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_channel(target_path: NodePath, elapsed := 0.0) -> void:
