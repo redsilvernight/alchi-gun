@@ -5,8 +5,6 @@ extends Room
 @onready var HUD: Node2D = $HUD
 @onready var _canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var _ambient_light: DirectionalLight2D = $AmbientLight
-@onready var _run_start_station: Node2D = $RunStartStation
-@onready var _arrival_portal: Node2D = $ArrivalPortal
 
 const SHOP_LIGHT_COLOR: Color = Color(1.0, 0.78, 0.45)
 const SHOP_LANTERN_SOURCE_ID: int = 1
@@ -39,20 +37,12 @@ const SHOP_ITEM_SLOTS: Array[Vector2] = [
 ]
 const SHOP_SHELF_FRONT_Y: float = 90.0
 
-const PORTAL_LIGHT_COLOR: Color = Color(0.55, 0.45, 0.95)
-const PORTAL_LIGHT_OFFSET: Vector2 = Vector2(0, 80)
-const ARRIVAL_PORTAL_LIGHT_COLOR: Color = Color(0.35, 0.85, 0.8)
-const ARRIVAL_PORTAL_SCALE: float = 0.65
-const ARRIVAL_PORTAL_LIGHT_OFFSET: Vector2 = Vector2(0, -52)
-
 
 func _ready() -> void:
 	_setup_shop_wall_lights()
 	super._ready()
 	set_open_sides([])
 	_setup_shop_shelves()
-	_setup_portal_glow()
-	_setup_arrival_portal_glow()
 	_setup_ambient_lighting()
 	AudioManager.play_music("hub")
 	NetworkManager.multiplayer.peer_connected.connect(_on_peer_connected)
@@ -170,21 +160,6 @@ func _find_unlockable_entry(item_path: String) -> Dictionary:
 		if entry["item_path"] == item_path:
 			return entry
 	return {}
-
-
-func _setup_portal_glow() -> void:
-	var glow: WallLight = WallLight.new()
-	glow.set_color(PORTAL_LIGHT_COLOR)
-	glow.position = _run_start_station.position + PORTAL_LIGHT_OFFSET
-	add_child(glow)
-
-
-func _setup_arrival_portal_glow() -> void:
-	var glow: WallLight = WallLight.new()
-	glow.set_color(ARRIVAL_PORTAL_LIGHT_COLOR)
-	glow.scale = Vector2.ONE * ARRIVAL_PORTAL_SCALE
-	glow.position = _arrival_portal.position + ARRIVAL_PORTAL_LIGHT_OFFSET
-	add_child(glow)
 
 
 func _setup_ambient_lighting() -> void:

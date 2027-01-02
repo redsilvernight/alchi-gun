@@ -3,8 +3,9 @@
 [ext_resource type="Script" path="res://scripts/world/hub.gd" id="1_hub"]
 [ext_resource type="Script" path="res://scripts/world/run_start_station.gd" id="2_runstation"]
 [ext_resource type="Script" path="res://scripts/world/interactable.gd" id="3_interactable"]
-[ext_resource type="Texture2D" path="res://assets/tiles/run_start_station/run_start_station.png" id="5_run_start_station"]
-[ext_resource type="Texture2D" path="res://assets/tiles/arrival_portal/arrival_portal.png" id="6_arrival_portal"]
+[ext_resource type="PackedScene" path="res://scenes/world/portal_visual.tscn" id="5_portal_visual"]
+[ext_resource type="Texture2D" path="res://assets/tiles/portal/portal_swirl_violet.png" id="6_swirl_violet"]
+[ext_resource type="Theme" path="res://resources/ui/world_tag_theme.tres" id="12_theme"]
 [ext_resource type="TileSet" path="res://resources/tilesets/hub_shop_terrain.tres" id="7_shop_tileset"]
 [ext_resource type="Texture2D" path="res://assets/tiles/hub_shop_merchant.png" id="9_merchant"]
 [ext_resource type="Texture2D" path="res://assets/tiles/hub_shop_counter_u.png" id="10_counter_u"]
@@ -16,9 +17,6 @@ radius = 80.0
 [sub_resource type="RectangleShape2D" id="RoomTriggerShape"]
 size = Vector2(928, 576)
 
-[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_station"]
-polygon = PackedVector2Array(-11.0, -88.0, 15.0, -85.0, 32.0, -74.0, 42.0, -62.0, 52.0, -31.0, 51.0, 68.0, 72.0, 75.0, 76.0, 84.0, 63.0, 91.0, 35.0, 97.0, -21.0, 98.0, -61.0, 91.0, -76.0, 83.0, -69.0, 74.0, -55.0, 70.0, -59.0, 64.0, -57.0, -30.0, -52.0, -54.0, -38.0, -75.0, -12.0, -87.0)
-
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_counter_u"]
 polygon = PackedVector2Array(-37.0, -71.0, -30.0, -70.0, -26.0, -60.0, -26.0, -57.0, -29.0, -55.0, -28.0, -49.0, -30.0, -49.0, -29.0, -54.0, -32.0, -55.0, -33.0, -47.0, -11.0, -44.0, -12.0, -8.0, -21.0, -7.0, -26.0, -2.0, -25.0, -1.0, 29.0, 1.0, 29.0, -1.0, 24.0, -2.0, 24.0, -36.0, 28.0, -40.0, 91.0, -30.0, 91.0, -26.0, 89.0, -24.0, 89.0, 15.0, 54.0, 65.0, 50.0, 69.0, 45.0, 69.0, 37.0, 67.0, -77.0, 61.0, -87.0, 59.0, -87.0, 15.0, -93.0, 13.0, -93.0, 9.0, -40.0, -46.0, -36.0, -47.0, -36.0, -54.0, -43.0, -57.0, -40.0, -69.0, -38.0, -70.0)
 
@@ -29,12 +27,7 @@ size = Vector2(50, 40)
 polygon = PackedVector2Array(-25, 25, 25, 25, 25, 65, -25, 65)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal_pillar"]
-size = Vector2(31, 35)
-
-[sub_resource type="LabelSettings" id="LabelSettings_prompt"]
-font_size = 18
-outline_size = 6
-outline_color = Color(0.15, 0.1, 0.05, 1)
+size = Vector2(32, 28)
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_lamp"]
 radius = 28.0
@@ -45,6 +38,7 @@ outline_size = 4
 outline_color = Color(0.15, 0.1, 0.05, 1)
 
 [node name="Hub" type="Node2D"]
+y_sort_enabled = true
 script = ExtResource("1_hub")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
@@ -75,41 +69,40 @@ spawn_path = NodePath("../Players")
 [node name="HUD" type="Node2D" parent="."]
 
 [node name="RunStartStation" type="Node2D" parent="."]
-position = Vector2(672, 152)
+position = Vector2(672, 190)
 script = ExtResource("2_runstation")
 
-[node name="PortalVisual" type="Sprite2D" parent="RunStartStation"]
-light_mask = 2
-texture = ExtResource("5_run_start_station")
-
-[node name="Occluder" type="LightOccluder2D" parent="RunStartStation"]
-occluder = SubResource("OccluderPolygon2D_station")
+[node name="PortalVisual" parent="RunStartStation" instance=ExtResource("5_portal_visual")]
+swirl_texture = ExtResource("6_swirl_violet")
+color = Color(0.55, 0.45, 0.95, 1)
 
 [node name="PortalBody" type="StaticBody2D" parent="RunStartStation"]
 collision_layer = 8
 collision_mask = 0
 
 [node name="LeftPillar" type="CollisionShape2D" parent="RunStartStation/PortalBody"]
-position = Vector2(-43.5, 50.5)
+position = Vector2(-68, 42)
 shape = SubResource("RectangleShape2D_portal_pillar")
 
 [node name="RightPillar" type="CollisionShape2D" parent="RunStartStation/PortalBody"]
-position = Vector2(43.5, 50.5)
+position = Vector2(68, 42)
 shape = SubResource("RectangleShape2D_portal_pillar")
 
 [node name="Interactable" type="Area2D" parent="RunStartStation"]
 script = ExtResource("3_interactable")
-prompt_text = "Appuyer sur E pour commencer une run"
+prompt_text = "E / A : commencer une run"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RunStartStation/Interactable"]
 shape = SubResource("CircleShape2D_station")
 
 [node name="PromptLabel" type="Label" parent="RunStartStation/Interactable"]
-position = Vector2(-100, -140)
-size = Vector2(200, 30)
+z_index = 20
+offset_top = 100.0
+offset_bottom = 138.0
+grow_horizontal = 2
+theme = ExtResource("12_theme")
 horizontal_alignment = 1
-text = "Appuyer sur E pour commencer une run"
-label_settings = SubResource("LabelSettings_prompt")
+text = "E / A : commencer une run"
 
 [node name="UnlockStation" type="Node2D" parent="."]
 position = Vector2(672, 480)
@@ -168,24 +161,18 @@ text = "E"
 label_settings = SubResource("LabelSettings_lamp_prompt")
 
 [node name="ArrivalPortal" type="Node2D" parent="."]
-position = Vector2(672, 880)
-scale = Vector2(0.65, 0.65)
+position = Vector2(672, 864)
 
-[node name="PortalVisual" type="Sprite2D" parent="ArrivalPortal"]
-light_mask = 2
-texture = ExtResource("6_arrival_portal")
-
-[node name="Occluder" type="LightOccluder2D" parent="ArrivalPortal"]
-occluder = SubResource("OccluderPolygon2D_station")
+[node name="PortalVisual" parent="ArrivalPortal" instance=ExtResource("5_portal_visual")]
 
 [node name="PortalBody" type="StaticBody2D" parent="ArrivalPortal"]
 collision_layer = 8
 collision_mask = 0
 
 [node name="LeftPillar" type="CollisionShape2D" parent="ArrivalPortal/PortalBody"]
-position = Vector2(-43.5, 50.5)
+position = Vector2(-68, 42)
 shape = SubResource("RectangleShape2D_portal_pillar")
 
 [node name="RightPillar" type="CollisionShape2D" parent="ArrivalPortal/PortalBody"]
-position = Vector2(43.5, 50.5)
+position = Vector2(68, 42)
 shape = SubResource("RectangleShape2D_portal_pillar")

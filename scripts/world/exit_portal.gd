@@ -4,9 +4,6 @@ extends Node2D
 
 signal departed
 
-const LIGHT_COLOR: Color = Color(0.35, 0.85, 0.8)
-const LIGHT_OFFSET: Vector2 = Vector2(0, -52)
-const LIGHT_SCALE: float = 0.65
 const LEAVE_RADIUS: float = 170.0
 
 @onready var _interactable: Interactable = $Interactable
@@ -20,11 +17,6 @@ var _departed: bool = false
 
 func _ready() -> void:
 	add_to_group("ExitPortals")
-	var glow: WallLight = WallLight.new()
-	glow.set_color(LIGHT_COLOR)
-	glow.scale = Vector2.ONE * LIGHT_SCALE
-	glow.position = LIGHT_OFFSET
-	add_child(glow)
 	_interactable.interacted.connect(_on_interacted)
 	_status.visible = false
 
@@ -77,4 +69,4 @@ func _rpc_set_state(p_ready: int, p_living: int) -> void:
 	# En solo le depart est immediat : le compteur n'aurait rien a dire.
 	_status.visible = living_count > 1
 	_status.text = "Portail ouvert : %d/%d joueurs prêts" % [ready_count, living_count]
-	_interactable.prompt_label.text = _interactable.prompt_text if living_count <= 1 else "E : prêt à partir / annuler"
+	_interactable.prompt_label.text = _interactable.prompt_text if living_count <= 1 else "E / A : prêt à partir / annuler"
