@@ -11,7 +11,7 @@ const RISE_TIME: float = 0.55
 const OPEN_TIME: float = 0.35
 const HALO_PERIOD: float = 2.4
 const HALO_LOW: float = 0.55
-const COVER: Rect2 = Rect2(-100, -190, 200, 190)
+const COVER: Rect2 = Rect2(-80, -200, 160, 200)
 const COVER_ALPHA: float = 0.45
 
 @export var swirl_texture: Texture2D
