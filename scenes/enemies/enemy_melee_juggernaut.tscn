@@ -29,6 +29,8 @@ speed = 65.0
 damage = 16.0
 currency_reward = 14.0
 max_lifepoint = 70.0
+vulnerable_to = 2
+resistant_to = 0
 
 [node name="Sprite2D" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
