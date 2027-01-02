@@ -38,7 +38,7 @@ static func attach(bullet: Bullet, p_signature: MixtureSignature, accents: Array
 	vfx.setup(p_signature)
 	vfx.z_index = 1
 	vfx._bullet = bullet
-	vfx._last_emission = bullet.global_position
+	vfx._last_emission = bullet.drawn_position()
 	for accent in accents:
 		if accent.style != null:
 			var layer := PixelSprites.new()
@@ -48,7 +48,7 @@ static func attach(bullet: Bullet, p_signature: MixtureSignature, accents: Array
 	parent.add_child(vfx)
 	bullet.tree_exiting.connect(vfx._release)
 	var direction: Vector2 = Vector2.from_angle(bullet.rotation)
-	var muzzle: Vector2 = bullet.global_position
+	var muzzle: Vector2 = bullet.drawn_position()
 	if bullet.shooter_id <= 0:
 		muzzle += direction * MUZZLE_DISTANCE
 	MixtureImpactVfx.play_muzzle(parent, muzzle, direction, p_signature)
@@ -90,7 +90,7 @@ func _follow_bounces() -> void:
 	_velocity = _bullet.velocity
 
 func _head_position() -> Vector2:
-	var at: Vector2 = _bullet.global_position
+	var at: Vector2 = _bullet.drawn_position()
 	if signature.main_motif() != Ingredient.Motif.DANSANT:
 		return at
 	return at + Vector2.from_angle(_bullet.rotation).orthogonal() * sin(_age * 17.0) * SWAY

@@ -34,6 +34,8 @@ var _time_since_launch: float = 0.0
 
 const WALL_STRUCTURE_LAYER: int = 8
 
+var _sprite_offset: Vector2 = Vector2.ZERO
+
 var bounces_remaining: int = 0
 
 func _ready() -> void:
@@ -77,12 +79,14 @@ func set_homing_target(target: Node2D, turn_speed: float = 5.0) -> void:
 func launch(from_position: Vector2, aim_direction: Vector2) -> void:
 	if not is_inside_tree():
 		return
-	global_position = _muzzle_position(from_position, aim_direction.normalized()) if shooter_id > 0 else from_position
-	_arc_start_position = global_position
+	global_position = from_position
 	_arc_direction = aim_direction.normalized()
 	_arc_vertical_dir = _arc_bulge_direction(_arc_direction)
 	velocity = _arc_direction * _base_speed
 	rotation = velocity.angle()
+	if shooter_id > 0:
+		_start_at_muzzle(from_position)
+	_arc_start_position = global_position
 	if trajectory == TrajectoryType.HOMING:
 		_acquire_homing_target()
 	if impact_effect != null:
@@ -116,19 +120,38 @@ func _physics_process(delta: float) -> void:
 			_process_arc(delta)
 		TrajectoryType.HOMING:
 			_process_homing(delta)
+	if _sprite_offset != Vector2.ZERO:
+		_apply_sprite_offset()
 
-func _muzzle_position(origin: Vector2, direction: Vector2) -> Vector2:
-	var muzzle: Vector2 = origin + HeroMotion.muzzle_offset(direction)
+# La collision reste sur la ligne de visee ; seule l'image porte la hauteur du canon.
+func _start_at_muzzle(origin: Vector2) -> void:
+	var offset: Vector2 = HeroMotion.muzzle_offset(_arc_direction)
+	var ahead: float = maxf(offset.dot(_arc_direction), 0.0)
+	_sprite_offset = offset - _arc_direction * ahead
 	var collision_shape: CollisionShape2D = $CollisionShape2D
 	var reach: float = (collision_shape.shape as CapsuleShape2D).height * 0.5 + collision_shape.position.x
 	var space_state: PhysicsDirectSpaceState2D = get_world_2d().direct_space_state
-	for segment: Array in [[origin, muzzle], [muzzle, muzzle + direction * reach]]:
-		var query := PhysicsRayQueryParameters2D.create(segment[0], segment[1], WALL_STRUCTURE_LAYER)
-		var hit: Dictionary = space_state.intersect_ray(query)
-		if not hit.is_empty():
+	var ray := PhysicsRayQueryParameters2D.create(origin, origin + _arc_direction * (ahead + reach), WALL_STRUCTURE_LAYER)
+	var hit: Dictionary = space_state.intersect_ray(ray)
+	if hit.is_empty():
+		global_position = origin + _arc_direction * ahead
+		var overlap := PhysicsShapeQueryParameters2D.new()
+		overlap.shape = collision_shape.shape
+		overlap.transform = collision_shape.global_transform
+		overlap.collision_mask = WALL_STRUCTURE_LAYER
+		if space_state.intersect_shape(overlap, 1).is_empty():
 			_time_since_launch = SPAWN_WALL_GRACE_TIME
-			return hit["position"] if segment[0] == origin else muzzle
-	return muzzle
+	else:
+		global_position = hit["position"] - _arc_direction * (reach + 1.0)
+		_time_since_launch = SPAWN_WALL_GRACE_TIME
+	_apply_sprite_offset()
+
+func _apply_sprite_offset() -> void:
+	($Sprite2D as Sprite2D).position = _sprite_offset.rotated(-rotation)
+
+func drawn_position() -> Vector2:
+	var sprite: Node2D = get_node_or_null("Sprite2D")
+	return to_global(sprite.position) if sprite != null else global_position
 
 func _process_linear(delta: float) -> void:
 	global_position += velocity * delta
