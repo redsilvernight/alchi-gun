@@ -8,6 +8,7 @@
 radius = 44.0
 
 [node name="HazardPuddle" type="Node2D"]
+z_index = -5
 script = ExtResource("1_hazard")
 
 [node name="WholeSprite" type="Sprite2D" parent="."]
