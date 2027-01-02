@@ -102,7 +102,7 @@ theme_override_font_sizes/font_size = 20
 text = "Pièces d'arme"
 
 [node name="WeaponPartScroll" type="ScrollContainer" parent="Root/FramePanel/Margin/Content"]
-custom_minimum_size = Vector2(0, 80)
+custom_minimum_size = Vector2(0, 66)
 layout_mode = 2
 horizontal_scroll_mode = 0
 

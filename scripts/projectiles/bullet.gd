@@ -37,6 +37,7 @@ const WALL_STRUCTURE_LAYER: int = 8
 var _sprite_offset: Vector2 = Vector2.ZERO
 
 var bounces_remaining: int = 0
+var _hit_targets: Array[Node] = []
 
 func _ready() -> void:
 	if spark_color.a > 0.0:
@@ -195,6 +196,7 @@ func _on_body_entered(body: Node) -> void:
 	if body.name == "Floor" and _time_since_launch < SPAWN_WALL_GRACE_TIME:
 		return
 	if _try_wall_bounce():
+		_hit_targets.clear()
 		_trigger_impact_effect(self)
 		return
 	_resolve_hit(body)
@@ -205,6 +207,9 @@ func _on_area_entered(area: Area2D) -> void:
 
 
 func _resolve_hit(target: Node) -> void:
+	if target in _hit_targets:
+		return
+	_hit_targets.append(target)
 	var is_damageable: bool = target.has_method("take_damage")
 	_trigger_impact_effect(target)
 	if is_damageable and _try_bounce(target):

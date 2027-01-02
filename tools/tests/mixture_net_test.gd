@@ -79,7 +79,6 @@ func _host() -> void:
 			damage_of[names[0]] = effect.effets.reduce(func(sum: float, sub: ImpactEffect) -> float: return sum + (sub.damage if "damage" in sub else 0.0), 1.0)
 			await get_tree().create_timer(1.0).timeout
 	await get_tree().create_timer(8.0).timeout
-	# Un tir touche deux fois un ennemi (CollisionArea et Hurtbox), comme sur main : on compte les impacts.
 	var expected: float = 1000.0
 	for id in damage_of:
 		expected -= damage_of[id] * _seen.get("impact " + id, 0)
