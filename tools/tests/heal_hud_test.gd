@@ -34,6 +34,7 @@ func _ready() -> void:
 	var mixture: Mixture = AlchemyResolver.resoudre(ingredients)
 	MixturePreview.populate_delta_stats_grid(grid, mixture, mixture)
 	_check(grid.get_child_count() == 15, "grille : %d cellules" % grid.get_child_count())
+	_check(grid.get_child(7) is HBoxContainer and grid.get_child(13) is HBoxContainer, "soin et attraction en barres")
 
 	ingredients = [Ingredient.from_id("bille_rebondissante")]
 	mixture = AlchemyResolver.resoudre(ingredients)

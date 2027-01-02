@@ -70,10 +70,3 @@ static func build_delta_value(current_value: float, combined_value: float, max_v
 	wrap.add_child(delta_label)
 
 	return wrap
-
-
-static func delta_suffix(current_value: float, combined_value: float, format: String) -> String:
-	var delta: float = combined_value - current_value
-	if is_equal_approx(delta, 0.0):
-		return ""
-	return " (%s%s)" % ["+" if delta > 0.0 else "", format % delta]
