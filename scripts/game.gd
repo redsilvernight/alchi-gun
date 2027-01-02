@@ -522,6 +522,7 @@ func _pool_index_for_floor(floor_level: int) -> int:
 
 func _on_peer_connected(peer_id: int) -> void:
 	if multiplayer.is_server():
+		RunManager.send_floor_to(peer_id)
 		player_spawner.spawn(peer_id)
 
 func _hud_instance(hud: Node) -> void:

@@ -64,9 +64,11 @@ func _ready() -> void:
 	motion.ground_line = (GROUND_OFFSET.y - _sprite.position.y) / _sprite.scale.y
 	died.disconnect(motion.die)
 	died.connect(_on_died)
-	if multiplayer.is_server():
-		multiplayer.peer_connected.connect(_send_state)
 	_animate()
+
+# Le boss a sa propre progression (LIFEPOINT_GROWTH_PER_FLOOR).
+func _floor_lifepoint_multiplier() -> float:
+	return 1.0
 
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_reveal() -> void:
@@ -336,7 +338,7 @@ func _rpc_zone(from: Vector2, to: Vector2, radius: float, warning: float, linger
 	_add_zone(from, to, radius, warning, linger, grow, damage)._time = elapsed
 
 func _send_state(peer_id: int) -> void:
-	_update_health.rpc_id(peer_id, max_lifepoint, lifepoint)
+	super(peer_id)
 	for zone in _zones:
 		if is_instance_valid(zone):
 			var from := zone.global_position
