@@ -171,6 +171,9 @@ func restore_player_state(player: Node) -> void:
 	if not mixture_paths.is_empty():
 		player.weapon.mixture_impact_effect = snapshot.get("mixture_impact_effect")
 		player.weapon.set_mixture_ingredients_networked(mixture_paths)
+	# Apres l'equipement : la vie est bornee par le maximum des pieces, jamais completee.
+	if snapshot.has("lifepoint"):
+		player.restore_lifepoint(snapshot["lifepoint"])
 
 
 @rpc("authority", "call_local", "reliable")
