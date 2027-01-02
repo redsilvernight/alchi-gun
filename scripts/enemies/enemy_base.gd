@@ -8,7 +8,7 @@ var active: bool = false
 var carries_ingredient_path: String = ""
 var origin_room: Room = null
 
-# Contre-picks (F.5) : -1 = aucun, sinon Ingredient.TypeAlchimie. Ne touche que les degats de mixture.
+# Contre-picks (F.5) : -1 = aucun, sinon Ingredient.TypeAlchimie. Ne touche que les degats elementaires (mixtures et explosions de hazards).
 @export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Explosif:5") var vulnerable_to: int = -1
 @export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Explosif:5") var resistant_to: int = -1
 const VULNERABLE_MULTIPLIER: float = 1.5

@@ -51,3 +51,41 @@ temp/
 # Pipeline TikTok/Instagram, pas du contenu de jeu
 addons/tiktok_rush_capture/
 tiktok-pipeline-out/
+# BEGIN studio-os generated projections
+/.claude/agents/game-tester.md
+/.claude/agents/graphiste.md
+/.claude/agents/reader.md
+/.claude/agents/reviewer.md
+/.claude/agents/sound-designer.md
+/.claude/agents/technical-artist.md
+/.claude/agents/verifier.md
+/.claude/agents/worker.md
+/.claude/rules/code-minimal.md
+/.claude/rules/core.md
+/.claude/rules/git-flow.md
+/.claude/rules/memory.md
+/.claude/rules/routing.md
+/.codex/agents/game-tester.toml
+/.codex/agents/graphiste.toml
+/.codex/agents/reader.toml
+/.codex/agents/reviewer.toml
+/.codex/agents/sound-designer.toml
+/.codex/agents/technical-artist.toml
+/.codex/agents/verifier.toml
+/.codex/agents/worker.toml
+/.opencode/agents/game-tester.md
+/.opencode/agents/graphiste.md
+/.opencode/agents/reader.md
+/.opencode/agents/reviewer.md
+/.opencode/agents/sound-designer.md
+/.opencode/agents/technical-artist.md
+/.opencode/agents/verifier.md
+/.opencode/agents/worker.md
+/.studio/studio-protocol.md
+# END studio-os generated projections
+
+# Outils locaux des agents (.codex contient un jeton) et sorties audio generees
+/.codex/
+/.agents/
+/tools/audio/wav/
+/tools/audio/.qwen_agent_transcript_*
