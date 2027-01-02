@@ -3,6 +3,7 @@ extends CharacterBody2D
 
 signal health_changed(max_lifepoint: float, lifepoint: float)
 signal healed(max_lifepoint: float, lifepoint: float)
+signal lifepoint_restored(max_lifepoint: float, lifepoint: float)
 signal died
 @export var max_lifepoint: float = 20.0
 var lifepoint: float
@@ -42,7 +43,14 @@ func heal(amount: float) -> void:
 func restore_lifepoint(value: float) -> void:
 	if not multiplayer.is_server():
 		return
-	_update_heal.rpc(minf(value, max_lifepoint))
+	_rpc_restore_lifepoint.rpc(minf(value, max_lifepoint))
+
+@rpc("any_peer", "call_local", "reliable")
+func _rpc_restore_lifepoint(p_lifepoint: float) -> void:
+	if multiplayer.get_remote_sender_id() > 1:
+		return
+	lifepoint = p_lifepoint
+	lifepoint_restored.emit(max_lifepoint, lifepoint)
 
 @rpc("any_peer", "call_local", "reliable")
 func _update_heal(p_lifepoint: float) -> void:

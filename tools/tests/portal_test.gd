@@ -70,6 +70,14 @@ func _hub_ready(players: int) -> void:
 	await _until(func() -> bool: return _in_scene(HUB, players) and not _run_manager.is_loading(), "boutique")
 	await _wait(0.8)
 
+func _bar_matches() -> bool:
+	var bar: Range = current_scene.get_node("HUD").find_child("LifeBar", true, false)
+	return bar.max_value == _me().max_lifepoint and bar.value == _me().lifepoint
+
+func _check_bar(label: String) -> void:
+	var bar: Range = current_scene.get_node("HUD").find_child("LifeBar", true, false)
+	_check(_bar_matches(), "%s : barre %s/%s" % [label, bar.value, bar.max_value])
+
 func _hurt(player: Node, life: float) -> void:
 	player._update_health.rpc(player.max_lifepoint, life)
 
@@ -107,15 +115,19 @@ func _solo() -> void:
 	await _press_interact()
 	await _hub_ready(1)
 	_check(_me().lifepoint == 9.0, "boutique : vie conservee (%s)" % _me().lifepoint)
+	_check_bar("boutique : vie conservee")
 	_run_manager.request_start_run()
 	await _floor_ready(2, 1)
 	_check(_me().lifepoint == 9.0, "etage 2 : vie conservee (%s)" % _me().lifepoint)
+	_check_bar("etage 2 : vie conservee")
 	_run_manager.request_return_to_hub()
 	await _hub_ready(1)
 	_check(_me().lifepoint == _me().max_lifepoint, "nouvelle run, boutique : vie pleine")
+	_check_bar("nouvelle run, boutique")
 	_run_manager.request_start_run()
 	await _floor_ready(1, 1)
 	_check(_me().lifepoint == _me().max_lifepoint, "nouvelle run, etage 1 : vie pleine")
+	_check_bar("nouvelle run, etage 1")
 
 func _host() -> void:
 	var peer := ENetMultiplayerPeer.new()
@@ -139,12 +151,14 @@ func _host() -> void:
 	_check(current_scene.scene_file_path == GAME, "pas de depart tant que le client n'a pas confirme")
 	await _hub_ready(2)
 	_check(_me().lifepoint == 12.0 and _player(other).lifepoint == 7.0, "boutique : vies conservees")
+	_check_bar("boutique : vies conservees")
 	await _wait(1.5)
 	_run_manager.request_start_run()
 	await _floor_ready(2, 2)
 	# Le client doit avoir lu sa vie avant d'etre tue.
 	await _wait(3.0)
 	_check(_me().lifepoint == 12.0 and _player(other).lifepoint == 7.0, "etage 2 : vies conservees")
+	_check_bar("etage 2 : vies conservees")
 	_hurt(_player(other), 0.0)
 	_kill_boss()
 	await _until(func() -> bool: return _portal() != null, "portail 2")
@@ -157,6 +171,7 @@ func _host() -> void:
 	await _wait(1.0)
 	await _hub_ready(2)
 	_check(_me().lifepoint == _me().max_lifepoint and _player(other).lifepoint == _player(other).max_lifepoint, "nouvelle run : vies pleines")
+	_check_bar("nouvelle run : vies pleines")
 	await _wait(2.0)
 
 func _client() -> void:
@@ -175,13 +190,17 @@ func _client() -> void:
 	await _press_interact()
 	await _hub_ready(2)
 	_check(_me().lifepoint == 7.0, "boutique : vie du client conservee (%s)" % _me().lifepoint)
+	_check_bar("boutique : vie du client")
 	await _floor_ready(2, 2)
 	await _wait(0.5)
 	_check(_me().lifepoint == 7.0, "etage 2 : vie du client conservee (%s)" % _me().lifepoint)
+	_check_bar("etage 2 : vie du client")
 	await _until(func() -> bool: return _me().is_dead, "mort du client")
 	await _hub_ready(2)
 	_check(_me().lifepoint == 1.0 and not _me().is_dead, "mort puis boutique : 1 PV (%s)" % _me().lifepoint)
+	_check_bar("mort puis boutique")
 	await _until(func() -> bool: return _run_manager.current_floor == 1, "nouvelle run")
 	await _wait(1.0)
 	await _hub_ready(2)
 	_check(_me().lifepoint == _me().max_lifepoint, "nouvelle run : vie pleine (%s)" % _me().lifepoint)
+	_check_bar("nouvelle run : vie pleine")
