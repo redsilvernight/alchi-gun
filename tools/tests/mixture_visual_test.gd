@@ -276,7 +276,7 @@ func _check_heal_target() -> void:
 		target.free()
 		shooter.free()
 
-# Le tir est dessine au canon du heros puis rejoint sa trajectoire ; la balle elle-meme part du meme point.
+# Le tir est dessine au canon du heros sans glissement ; la collision suit la ligne de visee.
 func _check_muzzle_start() -> void:
 	for direction: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2(1, 1).normalized()]:
 		var bullet: Bullet = (load("res://scenes/projectiles/bullet_mixture.tscn") as PackedScene).instantiate()
@@ -287,13 +287,69 @@ func _check_muzzle_start() -> void:
 		bullet.launch(Vector2.ZERO, direction)
 		var vfx: MixtureProjectileVfx = get_children().filter(func(node: Node) -> bool: return node is MixtureProjectileVfx and node._bullet == bullet)[0]
 		var muzzle: Vector2 = HeroMotion.muzzle_offset(direction)
-		_check(bullet.global_position == Vector2.ZERO, "depart de la balle deplace")
+		_check(bullet.global_position.distance_to(direction * maxf(muzzle.dot(direction), 0.0)) < 1.0, "collision hors de la ligne de visee : %s" % direction)
 		_check(vfx._head_position().distance_to(muzzle) < 1.0, "mixture dessinee hors du canon : %s" % direction)
 		_check(get_children().any(func(node: Node) -> bool: return node is MixtureImpactVfx and node._is_muzzle and node.global_position.distance_to(muzzle) < 4.0), "eclair hors du canon : %s" % direction)
-		await get_tree().create_timer(0.5).timeout
-		_check(vfx._head_position().distance_to(bullet.global_position) < 0.01, "decalage du canon non resorbe")
+		var offset: Vector2 = bullet.drawn_position() - bullet.global_position
+		await get_tree().create_timer(0.2).timeout
+		_check((bullet.drawn_position() - bullet.global_position).distance_to(offset) < 0.01, "image qui glisse apres le depart : %s" % direction)
 		bullet.free()
 		vfx.free()
+	await _check_muzzle_wall()
+
+func _check_muzzle_wall() -> void:
+	var wall := StaticBody2D.new()
+	wall.name = "Floor"
+	wall.collision_layer = Bullet.WALL_STRUCTURE_LAYER
+	var shape := CollisionShape2D.new()
+	shape.shape = RectangleShape2D.new()
+	(shape.shape as RectangleShape2D).size = Vector2(16, 400)
+	wall.add_child(shape)
+	add_child(wall)
+	for direction: Vector2 in [Vector2.RIGHT, Vector2.UP]:
+		wall.rotation = direction.angle()
+		for distance: float in [20.0, 45.0, 60.0, 80.0, 100.0, 120.0, 150.0]:
+			wall.position = direction * (distance + 8.0)
+			for bounces: int in [0, 1]:
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+				var bullet: Bullet = (load("res://scenes/projectiles/bullet_water.tscn") as PackedScene).instantiate()
+				bullet.setup(0.0, 400.0, 5.0)
+				bullet.shooter_id = 1
+				add_child(bullet)
+				bullet.set_bounce(bounces)
+				bullet.launch(Vector2.ZERO, direction)
+				var furthest: float = 0.0
+				for i in 30:
+					await get_tree().physics_frame
+					if not is_instance_valid(bullet) or bullet.is_queued_for_deletion():
+						break
+					furthest = maxf(furthest, bullet.global_position.dot(direction))
+				var label: String = "%s a %d, %d rebond" % [direction, distance, bounces]
+				_check(furthest < distance + 16.0, "balle traverse le mur : %s" % label)
+				if bounces == 0:
+					_check(not is_instance_valid(bullet) or bullet.is_queued_for_deletion(), "balle non arretee par le mur : %s" % label)
+				if is_instance_valid(bullet):
+					bullet.free()
+	# tir en biais vers un mur que la capsule effleure des la naissance
+	wall.rotation = -PI / 2.0
+	wall.position = Vector2(0, -68)
+	for height: float in [56.0, 58.0, 62.0]:
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var bullet: Bullet = (load("res://scenes/projectiles/bullet_water.tscn") as PackedScene).instantiate()
+		bullet.setup(0.0, 400.0, 5.0)
+		bullet.shooter_id = 1
+		add_child(bullet)
+		bullet.launch(Vector2(0, height - 60.0), Vector2.from_angle(-PI / 6.0))
+		for i in 30:
+			await get_tree().physics_frame
+			if not is_instance_valid(bullet) or bullet.is_queued_for_deletion():
+				break
+		_check(not is_instance_valid(bullet) or bullet.is_queued_for_deletion(), "tir en biais qui traverse le mur : %s" % height)
+		if is_instance_valid(bullet):
+			bullet.free()
+	wall.free()
 
 # L'eclair d'impact et ses eclats passent sous la cible et sous les alertes ; seule l'etoile d'une image est devant.
 func _check_impact_covers() -> void:

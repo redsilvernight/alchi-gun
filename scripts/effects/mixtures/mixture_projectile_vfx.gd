@@ -49,7 +49,7 @@ static func attach(bullet: Bullet, p_signature: MixtureSignature, accents: Array
 	bullet.tree_exiting.connect(vfx._release)
 	var direction: Vector2 = Vector2.from_angle(bullet.rotation)
 	var muzzle: Vector2 = bullet.drawn_position()
-	if muzzle == bullet.global_position:
+	if bullet.shooter_id <= 0:
 		muzzle += direction * MUZZLE_DISTANCE
 	MixtureImpactVfx.play_muzzle(parent, muzzle, direction, p_signature)
 
