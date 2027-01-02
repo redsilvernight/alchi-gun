@@ -151,14 +151,19 @@ func _test_network(is_host: bool) -> void:
 		var enemy: Node = spawner.spawn(TARGET)
 		enemy.rpc("_rpc_reveal")
 		await _wait(1.0)
-		_effect(DAMAGE_EFFECT, Ingredient.TypeAlchimie.ELECTRIQUE, 0.0).apply(enemy, Vector2.ZERO)
-		await _wait(0.6)
-		_effect(DAMAGE_EFFECT, Ingredient.TypeAlchimie.POISON, 0.0).apply(enemy, Vector2.ZERO)
+		# Le RPC du mot est « unreliable » : trois essais, au-dela de l'intervalle de 1 s.
+		for attempt in 3:
+			_effect(DAMAGE_EFFECT, Ingredient.TypeAlchimie.ELECTRIQUE, 0.0).apply(enemy, Vector2.ZERO)
+			await _wait(0.6)
+			_effect(DAMAGE_EFFECT, Ingredient.TypeAlchimie.POISON, 0.0).apply(enemy, Vector2.ZERO)
+			await _wait(0.6)
 		await _wait(2.0)
 		return
 	var seen: Dictionary = {}
 	var badge := false
-	for i in 32: # finit avant la deconnexion de l'hote, qui ferait changer de scene
+	for i in 55: # finit avant la deconnexion de l'hote, qui ferait changer de scene
+		if badge and seen.has("FAIBLE !") and seen.has("Résiste"):
+			break
 		await _wait(0.1)
 		for node in enemies.get_children():
 			if node is Label:

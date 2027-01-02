@@ -185,6 +185,11 @@ func _rpc_set_floor(new_floor: int, play_sound: bool = true) -> void:
 		AudioManager.play_sfx("floor_advance")
 
 
+# Joueur arrivant en cours de partie : sans cela il reste a l'etage 1.
+func send_floor_to(peer_id: int) -> void:
+	_rpc_set_floor.rpc_id(peer_id, current_floor, false)
+
+
 func has_used_alchemy(peer_id: int) -> bool:
 	return alchemy_used_by_peer.get(peer_id, false)
 

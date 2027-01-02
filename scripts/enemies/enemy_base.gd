@@ -21,8 +21,8 @@ var _next_affinity_popup_ms: Dictionary[int, int] = {}
 # a partir de RunManager.current_floor (synchronise avant la generation), comme pour les boss.
 const FLAT_FLOORS: int = 2
 const EARLY_LAST_FLOOR: int = 5
-const EARLY_GROWTH_PER_FLOOR: float = 0.55
-const LATE_GROWTH_PER_FLOOR: float = 0.04
+const EARLY_GROWTH_PER_FLOOR: float = 0.7
+const LATE_GROWTH_PER_FLOOR: float = 0.05
 
 static func lifepoint_multiplier_for_floor(floor_level: int) -> float:
 	var early: int = clampi(floor_level - FLAT_FLOORS, 0, EARLY_LAST_FLOOR - FLAT_FLOORS)
@@ -81,6 +81,8 @@ func _ready() -> void:
 			_strike = child
 	_reset_ambient_timer()
 	_setup_shadow()
+	if multiplayer.is_server():
+		multiplayer.peer_connected.connect(_send_state)
 	var animated_sprite := get_node_or_null("Sprite2D") as AnimatedSprite2D
 	if animated_sprite != null:
 		motion = SpriteMotion.new(animated_sprite)
@@ -90,6 +92,10 @@ func _ready() -> void:
 		var badge := ElementBadge.new(vulnerable_to, resistant_to)
 		add_child(badge)
 		died.connect(badge.hide)
+
+# Joueur arrivant en cours de partie : vie et maximum (mis a l'echelle de l'etage) du serveur.
+func _send_state(peer_id: int) -> void:
+	_update_health.rpc_id(peer_id, max_lifepoint, lifepoint)
 
 func affinity_multiplier(type_alchimie: int) -> float:
 	if type_alchimie == vulnerable_to:
