@@ -6,7 +6,7 @@ class_name ImpactDamage
 @export var type_alchimie: Ingredient.TypeAlchimie = Ingredient.TypeAlchimie.FEU
 
 func apply(target: Node, _source_position: Vector2, _shooter_id: int = 0) -> void:
-	_apply_damage_over_time(target, damage, duration)
+	_apply_damage_over_time(target, damage, duration, type_alchimie)
 	_react_hazard(target, type_alchimie)
 
 func get_type_alchimie() -> int:

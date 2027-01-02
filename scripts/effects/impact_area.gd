@@ -19,7 +19,7 @@ func apply(target: Node, source_position: Vector2, _shooter_id: int = 0) -> void
 	if duration <= 0.0:
 		for enemy in tree.get_nodes_in_group("Enemies"):
 			if enemy.global_position.distance_to(source_position) <= radius:
-				_apply_damage_over_time(enemy, damage, duration)
+				_apply_damage_over_time(enemy, damage, duration, type_alchimie)
 				_apply_slow_if_ice(enemy)
 		return
 	_spawn_zone_ticker(tree, source_position)
@@ -48,7 +48,7 @@ func _spawn_zone_ticker(tree: SceneTree, source_position: Vector2) -> void:
 			if not is_instance_valid(enemy) or not enemy.has_method("take_damage"):
 				continue
 			if enemy.global_position.distance_to(source_position) <= radius:
-				enemy.take_damage(damage_per_tick)
+				_deal_damage(enemy, damage_per_tick, type_alchimie)
 				_apply_slow_if_ice(enemy)
 		ticks_left[0] -= 1
 		if ticks_left[0] <= 0:

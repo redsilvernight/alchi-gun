@@ -121,11 +121,17 @@ func _react_hazard(target: Node, type_alchimie: Ingredient.TypeAlchimie) -> void
 	if target.has_method("react_to_alchimie"):
 		target.react_to_alchimie(type_alchimie)
 
-func _apply_damage_over_time(target: Node, total_damage: float, duration: float) -> void:
+func _deal_damage(target: Node, amount: float, type_alchimie: int) -> void:
+	if target.has_method("take_typed_damage"):
+		target.take_typed_damage(amount, type_alchimie)
+	else:
+		target.take_damage(amount)
+
+func _apply_damage_over_time(target: Node, total_damage: float, duration: float, type_alchimie: int) -> void:
 	if not target.has_method("take_damage"):
 		return
 	if duration <= 0.0:
-		target.take_damage(total_damage)
+		_deal_damage(target, total_damage, type_alchimie)
 		return
 	var ticks: int = maxi(1, roundi(duration / DOT_TICK_INTERVAL))
 	var damage_per_tick: float = total_damage / ticks
@@ -138,7 +144,7 @@ func _apply_damage_over_time(target: Node, total_damage: float, duration: float)
 		if not is_instance_valid(target) or not target.has_method("take_damage"):
 			timer.queue_free()
 			return
-		target.take_damage(damage_per_tick)
+		_deal_damage(target, damage_per_tick, type_alchimie)
 		ticks_left[0] -= 1
 		if ticks_left[0] <= 0:
 			timer.queue_free()

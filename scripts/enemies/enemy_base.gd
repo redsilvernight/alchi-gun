@@ -8,6 +8,14 @@ var active: bool = false
 var carries_ingredient_path: String = ""
 var origin_room: Room = null
 
+# Contre-picks (F.5) : -1 = aucun, sinon Ingredient.TypeAlchimie. Ne touche que les degats de mixture.
+@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Soin:4", "Explosif:5") var vulnerable_to: int = -1
+@export_enum("Aucun:-1", "Feu:0", "Givre:1", "Poison:2", "Electrique:3", "Soin:4", "Explosif:5") var resistant_to: int = -1
+const VULNERABLE_MULTIPLIER: float = 1.5
+const RESISTANT_MULTIPLIER: float = 0.6
+const AFFINITY_POPUP_INTERVAL_MS: int = 400
+var _next_affinity_popup_ms: int = 0
+
 const AMBIENT_MIN_INTERVAL: float = 4.0
 const AMBIENT_MAX_INTERVAL: float = 10.0
 const AMBIENT_RANGE: float = 1400.0
@@ -61,6 +69,31 @@ func _ready() -> void:
 		motion = SpriteMotion.new(animated_sprite)
 		add_child(motion)
 		died.connect(motion.die)
+	if vulnerable_to >= 0 or resistant_to >= 0:
+		var badge := ElementBadge.new(vulnerable_to, resistant_to)
+		add_child(badge)
+		died.connect(badge.hide)
+
+func affinity_multiplier(type_alchimie: int) -> float:
+	if type_alchimie == vulnerable_to:
+		return VULNERABLE_MULTIPLIER
+	return RESISTANT_MULTIPLIER if type_alchimie == resistant_to else 1.0
+
+func take_typed_damage(amount: float, type_alchimie: int) -> void:
+	var multiplier: float = affinity_multiplier(type_alchimie)
+	var previous_lifepoint: float = lifepoint
+	take_damage(amount * multiplier)
+	# Rien a signaler si le coup n'a pas porte (parade, invulnerabilite, client).
+	if multiplier != 1.0 and multiplayer.is_server() and lifepoint < previous_lifepoint:
+		_rpc_show_affinity.rpc(type_alchimie, multiplier > 1.0)
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_show_affinity(type_alchimie: int, is_weak: bool) -> void:
+	var now: int = Time.get_ticks_msec()
+	if now < _next_affinity_popup_ms:
+		return
+	_next_affinity_popup_ms = now + AFFINITY_POPUP_INTERVAL_MS
+	ElementBadge.popup(get_parent(), global_position, type_alchimie, is_weak)
 
 const DEFAULT_SHADOW_CAPSULE_RADIUS: float = 32.0
 
