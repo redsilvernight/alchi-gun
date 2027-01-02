@@ -99,6 +99,19 @@ func _press_interact() -> void:
 		await process_frame
 	await _wait(0.3)
 
+func _open(screen: Node) -> void:
+	if screen.has_method("open"):
+		screen.open()
+	else:
+		screen.root.visible = true
+	_check(_me()._is_ui_open(), "%s ouvert" % screen.name)
+
+func _close(screen: Node) -> void:
+	if screen.has_method("close"):
+		screen.close()
+	else:
+		screen.root.visible = false
+
 func _solo() -> void:
 	_run_manager.reset_floor()
 	_run_manager.request_start_run()
@@ -112,6 +125,12 @@ func _solo() -> void:
 	await _wait(1.0)
 	_check(current_scene.scene_file_path == GAME, "marcher sur le portail ne fait pas partir")
 	_hurt(_me(), 9.0)
+	for screen in [_me().inventory_screen, _me().alchemy_crafting_screen, _me().weapon_crafting_screen]:
+		_open(screen)
+		await _press_interact()
+		await _wait(1.0)
+		_check(current_scene.scene_file_path == GAME and _portal().ready_count == 0, "E ignore avec %s ouvert" % screen.name)
+		_close(screen)
 	await _press_interact()
 	await _hub_ready(1)
 	_check(_me().lifepoint == 9.0, "boutique : vie conservee (%s)" % _me().lifepoint)
@@ -147,6 +166,10 @@ func _host() -> void:
 	await _approach_portal()
 	await _press_interact()
 	_check(_portal().ready_count == 1 and _portal().living_count == 2, "1/2 pret apres l'hote seul")
+	await _press_interact()
+	_check(_portal().ready_count == 0, "un second E annule : 0/2")
+	await _press_interact()
+	_check(_portal().ready_count == 1, "un troisieme E reconfirme : 1/2")
 	await _wait(0.5)
 	_check(current_scene.scene_file_path == GAME, "pas de depart tant que le client n'a pas confirme")
 	await _hub_ready(2)
@@ -159,11 +182,13 @@ func _host() -> void:
 	await _wait(3.0)
 	_check(_me().lifepoint == 12.0 and _player(other).lifepoint == 7.0, "etage 2 : vies conservees")
 	_check_bar("etage 2 : vies conservees")
-	_hurt(_player(other), 0.0)
 	_kill_boss()
 	await _until(func() -> bool: return _portal() != null, "portail 2")
 	await _approach_portal()
 	await _press_interact()
+	await _wait(0.5)
+	_check(current_scene.scene_file_path == GAME and _portal().ready_count == 1, "hote pret, on attend l'autre vivant")
+	_hurt(_player(other), 0.0)
 	await _hub_ready(2)
 	_check(_player(other).lifepoint == 1.0 and not _player(other).is_dead, "coequipier mort : revient avec 1 PV")
 	await _wait(1.5)

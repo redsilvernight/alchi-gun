@@ -25,8 +25,14 @@ func _ready() -> void:
 	glow.scale = Vector2.ONE * LIGHT_SCALE
 	glow.position = LIGHT_OFFSET
 	add_child(glow)
-	_interactable.interacted.connect(func(_player: Node2D) -> void: request_toggle_ready.rpc_id(1))
+	_interactable.interacted.connect(_on_interacted)
 	_status.visible = false
+
+
+# E sert aussi dans l'inventaire et les ateliers : il ne doit pas faire partir en laissant le butin.
+func _on_interacted(player: Node2D) -> void:
+	if not player._is_ui_open():
+		request_toggle_ready.rpc_id(1)
 
 
 func _physics_process(_delta: float) -> void:
