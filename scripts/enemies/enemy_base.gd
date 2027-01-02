@@ -17,6 +17,21 @@ const AFFINITY_POPUP_INTERVAL_MS: int = 1000
 # Serveur : type -> prochain instant d'envoi, pour qu'un element n'en masque pas un autre.
 var _next_affinity_popup_ms: Dictionary[int, int] = {}
 
+# Equilibrage (R.4) : PV des ennemis non boss selon l'etage. Calcule localement par chaque pair
+# a partir de RunManager.current_floor (synchronise avant la generation), comme pour les boss.
+const FLAT_FLOORS: int = 2
+const EARLY_LAST_FLOOR: int = 5
+const EARLY_GROWTH_PER_FLOOR: float = 0.55
+const LATE_GROWTH_PER_FLOOR: float = 0.04
+
+static func lifepoint_multiplier_for_floor(floor_level: int) -> float:
+	var early: int = clampi(floor_level - FLAT_FLOORS, 0, EARLY_LAST_FLOOR - FLAT_FLOORS)
+	var late: int = maxi(0, floor_level - EARLY_LAST_FLOOR)
+	return 1.0 + EARLY_GROWTH_PER_FLOOR * early + LATE_GROWTH_PER_FLOOR * late
+
+func _floor_lifepoint_multiplier() -> float:
+	return lifepoint_multiplier_for_floor(RunManager.current_floor)
+
 const AMBIENT_MIN_INTERVAL: float = 4.0
 const AMBIENT_MAX_INTERVAL: float = 10.0
 const AMBIENT_RANGE: float = 1400.0
@@ -51,6 +66,7 @@ func _enter_tree() -> void:
 	synchronizer.replication_config.property_set_replication_mode(VISIBLE_PATH, SceneReplicationConfig.REPLICATION_MODE_NEVER)
 
 func _ready() -> void:
+	max_lifepoint *= _floor_lifepoint_multiplier()
 	super()
 	nav_agent = NavigationAgent2D.new()
 	nav_agent.path_desired_distance = 8.0

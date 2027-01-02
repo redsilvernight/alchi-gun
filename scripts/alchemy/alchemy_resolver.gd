@@ -1,6 +1,14 @@
 class_name AlchemyResolver
 extends RefCounted
 
+# Equilibrage (R.4) : au-dela de FULL_EFFECT_INGREDIENTS charges, degats, duree et zone
+# croissent de moins en moins ; SOIN, REBOND et ATTRACTION ne sont pas touches.
+const FULL_EFFECT_INGREDIENTS: int = 3
+const DECAY_EXPONENT: float = 1.0
+# En unites d'ingredient : 6.0 = 600 px de rayon, soit moins d'une demi-largeur de salle.
+const MAX_ZONE: float = 6.0
+const UNDECAYED_TYPES: Array[Ingredient.TypeAlchimie] = [Ingredient.TypeAlchimie.SOIN, Ingredient.TypeAlchimie.REBOND, Ingredient.TypeAlchimie.ATTRACTION]
+
 static func resoudre(ingredients: Array[Ingredient]) -> Mixture:
 	if ingredients.is_empty():
 		return null
@@ -27,12 +35,17 @@ static func resoudre(ingredients: Array[Ingredient]) -> Mixture:
 			effet.ingredients.append(id)
 
 	var total: int = ingredients.size()
+	var decay: float = minf(1.0, pow(float(FULL_EFFECT_INGREDIENTS) / float(total), DECAY_EXPONENT))
 	for type in effets_par_type.keys():
 		var part: float = float(occurrences[type]) / float(total)
+		if type not in UNDECAYED_TYPES:
+			part *= decay
 		var effet: Mixture.EffetParType = effets_par_type[type]
 		effet.degats *= part
 		effet.duree *= part
 		effet.zone *= part
+		if type not in UNDECAYED_TYPES:
+			effet.zone = minf(effet.zone, MAX_ZONE)
 
 	var type_dominant: Ingredient.TypeAlchimie = _determiner_type_dominant(occurrences)
 

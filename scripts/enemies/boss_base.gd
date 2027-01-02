@@ -68,6 +68,10 @@ func _ready() -> void:
 		multiplayer.peer_connected.connect(_send_state)
 	_animate()
 
+# Le boss a sa propre progression (LIFEPOINT_GROWTH_PER_FLOOR).
+func _floor_lifepoint_multiplier() -> float:
+	return 1.0
+
 @rpc("any_peer", "call_local", "reliable")
 func _rpc_reveal() -> void:
 	visible = true
