@@ -179,7 +179,7 @@ func _generate_dungeon() -> void:
 		if room_data["is_special"] or room_data["is_start"] or room_data["is_boss"] or room_data["is_treasure"]:
 			continue
 		var room: Room = room_nodes[room_data["grid_position"]]
-		var enemy_paths: Array[String] = enemy_table.pick_many(floor_level)
+		var enemy_paths: Array[String] = enemy_table.pick_room(floor_level)
 		for i in extra_enemy_rolls:
 			var extra_path: String = enemy_table.pick_one(floor_level)
 			if extra_path != "":
