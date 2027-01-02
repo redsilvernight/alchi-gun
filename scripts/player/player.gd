@@ -78,7 +78,9 @@ func _ready() -> void:
 		player_camera.enabled = true
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
 		var hud = hud_scene.instantiate()
-		health_changed.connect(hud.get_node("VialPouch/VBoxBar").get_node("LifeBar")._on_heal_changed)
+		var life_bar = hud.get_node("VialPouch/VBoxBar").get_node("LifeBar")
+		health_changed.connect(life_bar._on_heal_changed)
+		healed.connect(life_bar._on_heal_changed)
 		var mixture_bar = hud.get_node("VialPouch/VBoxBar").get_node("MixtureBar")
 		weapon.ammo_changed.connect(mixture_bar._on_ammo_changed)
 		mixture_bar._on_ammo_changed(weapon.mixture_max_capacity, weapon.current_mixture_ammo)
