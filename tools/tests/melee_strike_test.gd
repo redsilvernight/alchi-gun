@@ -4,6 +4,7 @@ extends SceneTree
 
 const BRUTE := "res://scenes/enemies/enemy_melee_brute.tscn"
 const MELEE := "res://scenes/enemies/enemy_melee.tscn"
+const STRIKERS: Array[String] = ["melee", "melee_brute", "melee_juggernaut", "melee_swarm", "erratic", "erratic_bomber", "erratic_phantom", "erratic_swift", "shield", "splitter", "splitter_shard"]
 const ENEMIES: Array[String] = ["melee", "melee_brute", "melee_juggernaut", "melee_swarm", "charger", "erratic", "erratic_bomber", "erratic_phantom", "erratic_swift", "healer", "ranged", "ranged_turret", "shield", "splitter", "splitter_shard"]
 
 var _failures := 0
@@ -23,6 +24,8 @@ func _run() -> void:
 	await _test_target_stays()
 	await _test_melee_reaches()
 	await _test_target_leaves()
+	for enemy_name in STRIKERS:
+		await _test_announced_and_dodgeable(enemy_name)
 	await _test_hit_does_not_interrupt()
 	await _test_pull_cancels()
 	await _test_alert_survives_hit()
@@ -84,6 +87,21 @@ func _test_target_leaves() -> void:
 	await _wait(strike.windup + strike.lunge + 0.15)
 	_check(_player.lifepoint == _player.max_lifepoint, "aucun degat si la cible sort de la zone")
 	brute.free()
+
+func _test_announced_and_dodgeable(enemy_name: String) -> void:
+	for is_dodging: bool in [false, true]:
+		var enemy := _spawn("res://scenes/enemies/enemy_%s.tscn" % enemy_name, Vector2(600, 0))
+		enemy.position = Vector2(enemy.get_node("MeleeStrike").trigger_range - 5.0, 0)
+		var strike := await _start_strike(enemy)
+		while strike._time < strike.windup and _player.lifepoint == _player.max_lifepoint:
+			await physics_frame
+		_check(_player.lifepoint == _player.max_lifepoint, "%s : aucun degat pendant l'elan" % enemy_name)
+		if is_dodging:
+			_player.position = Vector2(0, 300)
+		await _wait(strike.lunge + 0.15)
+		var expected: float = _player.max_lifepoint if is_dodging else _player.max_lifepoint - enemy.damage
+		_check(is_equal_approx(_player.lifepoint, expected), "%s : %s" % [enemy_name, "esquive sans degat" if is_dodging else "degats a la fin du bond"])
+		enemy.free()
 
 func _test_hit_does_not_interrupt() -> void:
 	var brute := _spawn(BRUTE, Vector2(110, 0))
