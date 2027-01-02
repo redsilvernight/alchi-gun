@@ -37,6 +37,7 @@ const TYPE_LABELS: Dictionary = {
 const DAMAGE_BAR_MAX: float = 30.0
 const ZONE_BAR_MAX: float = 10.0
 const DUREE_BAR_MAX: float = 15.0
+const REBOND_BAR_MAX: float = 5.0
 
 @export var item_chip_scene: PackedScene = preload("res://scenes/ui/item_chip.tscn")
 @export var empty_text: String = "Vide."
@@ -178,38 +179,21 @@ static func _add_delta_stat_row(grid_to_fill: GridContainer, type: Ingredient.Ty
 	grid_to_fill.add_child(label)
 
 	if type == Ingredient.TypeAlchimie.SOIN:
-		var heal_label := Label.new()
-		heal_label.add_theme_font_size_override("font_size", 12)
-		heal_label.text = "+%.0f soin" % current_effet.degats + StatBar.delta_suffix(current_effet.degats, combined_effet.degats, "%.0f")
-		grid_to_fill.add_child(heal_label)
+		grid_to_fill.add_child(StatBar.build_delta_value(absf(current_effet.degats), absf(combined_effet.degats), DAMAGE_BAR_MAX, TYPE_COLORS[type], "%.0f"))
 		grid_to_fill.add_child(Control.new())
 		grid_to_fill.add_child(Control.new())
 		return
 
 	if type == Ingredient.TypeAlchimie.REBOND:
-		var bounce_label := Label.new()
-		bounce_label.add_theme_font_size_override("font_size", 12)
-		bounce_label.text = "+%d rebond(s)" % roundi(current_effet.degats) + StatBar.delta_suffix(current_effet.degats, combined_effet.degats, "%.0f")
-		grid_to_fill.add_child(bounce_label)
+		grid_to_fill.add_child(StatBar.build_delta_value(roundi(current_effet.degats), roundi(combined_effet.degats), REBOND_BAR_MAX, TYPE_COLORS[type], "%.0f"))
 		grid_to_fill.add_child(Control.new())
 		grid_to_fill.add_child(Control.new())
 		return
 
 	if type == Ingredient.TypeAlchimie.ATTRACTION:
-		var current_radius: float = current_effet.zone * MixtureToEffect.ZONE_SCALE
-		var combined_radius: float = combined_effet.zone * MixtureToEffect.ZONE_SCALE
-		var pull_label := Label.new()
-		pull_label.add_theme_font_size_override("font_size", 12)
-		pull_label.text = (
-			"Attire sur %.0f" % current_radius + StatBar.delta_suffix(current_radius, combined_radius, "%.0f")
-			+ "px, %.1fs" % current_effet.duree + StatBar.delta_suffix(current_effet.duree, combined_effet.duree, "%.1f")
-		)
-		grid_to_fill.add_child(pull_label)
 		grid_to_fill.add_child(Control.new())
-		grid_to_fill.add_child(Control.new())
-		return
-
-	grid_to_fill.add_child(StatBar.build_delta_value(current_effet.degats, combined_effet.degats, DAMAGE_BAR_MAX, Color(0.9, 0.3, 0.25), "%.0f"))
+	else:
+		grid_to_fill.add_child(StatBar.build_delta_value(current_effet.degats, combined_effet.degats, DAMAGE_BAR_MAX, Color(0.9, 0.3, 0.25), "%.0f"))
 	grid_to_fill.add_child(StatBar.build_delta_value(current_effet.zone, combined_effet.zone, ZONE_BAR_MAX, Color(0.35, 0.85, 0.5), "%.1f"))
 	grid_to_fill.add_child(StatBar.build_delta_value(current_effet.duree, combined_effet.duree, DUREE_BAR_MAX, Color(0.4, 0.65, 0.95), "%.1fs"))
 
