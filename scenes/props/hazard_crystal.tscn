@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/hazard_puddle.gd" id="1_hazard"]
+[ext_resource type="Texture2D" path="res://assets/tiles/props/amas_cristaux.png" id="2_whole"]
+[ext_resource type="Texture2D" path="res://assets/tiles/props/amas_cristaux.png" id="3_triggered"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hazard"]
+radius = 44.0
+
+[node name="HazardCrystal" type="Node2D"]
+z_index = -5
+script = ExtResource("1_hazard")
+trigger_type = 3
+explosion_damage = 5.0
+explosion_radius = 130.0
+blast_type = 3
+marker_color = Color(1, 0.9, 0.2, 1)
+
+[node name="WholeSprite" type="Sprite2D" parent="."]
+modulate = Color(1, 0.9, 0.45, 1)
+texture = ExtResource("2_whole")
+
+[node name="TriggeredSprite" type="Sprite2D" parent="."]
+visible = false
+modulate = Color(0.4, 0.4, 0.45, 1)
+texture = ExtResource("3_triggered")
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 128
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("CircleShape2D_hazard")

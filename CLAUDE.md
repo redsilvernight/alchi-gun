@@ -27,11 +27,9 @@
 
 Detailed GDScript / Godot / Multiplayer conventions live in `.claude/rules/` and load automatically only for the files they apply to — do not duplicate them here.
 
-## Local (qwen) and Kimi delegation — project-specific case
+## Local delegation
 
-The general delegation criteria (what to delegate, what to avoid, how to invoke the scripts) live globally in `~/.claude/CLAUDE.md` — do not duplicate them here.
-
-Project-specific case: generating the markdown sidecars/semantic-extraction content for Graphify's `.gd`/`.tscn`/`.tres` workaround (see the `graphify-gdscript-workaround` memory) — route this through qwen first, Kimi as fallback, per the global rule. This is what makes proactive graph updates viable (see the Graphify section below) — delegation changes *how* an update is paid for (tokens/GPU-idle CPU time instead of Claude's context), which is why *when* it runs can be judgment-based instead of "only on explicit request."
+General delegation criteria (what to delegate, tool selection, size thresholds, prompt-injection protection, verification) live globally: `~/.claude/CLAUDE.md` and the `local-delegation` skill. Do not duplicate them here.
 
 ## Git safety
 
@@ -55,10 +53,15 @@ For non-trivial bugs, use the `debugging` skill instead of repeating that proces
 
 This project uses Graphify for architectural analysis.
 
+- GDScript (`.gd`/`.tscn`/`.tres`) has no native Graphify support here — every update goes through the markdown-sidecar workaround (see `graphify-gdscript-workaround` memory and `~/.claude/references/graphify-sidecar-workaround.md`). Its semantic extraction step is what gets routed through qwen/Kimi under the global delegation rules — this is what makes proactive graph updates viable (delegation changes *how* an update is paid for, which is why *when* it runs can be judgment-based instead of "only on explicit request").
 - If `graphify-out/graph.json` exists, use `graphify query "<question>"` for codebase architecture questions.
 - Use `graphify path "<A>" "<B>"` when tracing relationships between two systems.
 - Use `graphify explain "<concept>"` for focused architectural explanations.
 - Do not rebuild the entire graph when an incremental update is sufficient.
 - **Never pass the raw question to `graphify query`/`path`/`explain`.** Expand it against the graph's own vocabulary first (tokens actually present in `graphify-out/graph.json` node labels, stopwords dropped, and any token that hits an excessive share of nodes — a generic word like "room" matching dozens of unrelated classes — deprioritized in favor of specific ones). See `[[graphify_query_noise_gotcha]]` memory for the confirmed failure case and why this line has to live here rather than only in `.claude/skills/graphify/` — that skill's files get overwritten on every graphify upgrade.
 
-**Proactive updates are mandatory again — automatic after every feature/change, no waiting to be asked.** This policy lives globally (see `~/.claude/CLAUDE.md`'s graphify section) — do not duplicate the general rule here. Mechanics (sidecar workaround, chunking, qwen/Kimi routing) are in the `graphify-gdscript-workaround` memory. Before every update, check `feedback_hardware_thermal_shutdown` and `reference_kimi_review_setup` for standing constraints on this machine/account (local-inference hardware limit, Kimi rate/quota limits, and confirm `max_tokens` is actually set before a multi-call Kimi run) before choosing a delegation target. Updating often keeps each diff small — that's the whole point, and it's what avoids repeating the 228-file catch-up incident.
+**Proactive updates are mandatory again — automatic after every feature/change, no waiting to be asked.** This policy lives globally (see `~/.claude/CLAUDE.md`'s graphify section) — do not duplicate the general rule here. Mechanics (sidecar workaround, chunking, qwen/Kimi routing) are in the `graphify-gdscript-workaround` memory. Before every update, check `reference_kimi_review_setup` for standing constraints on this account (Kimi rate/quota limits, and confirm `max_tokens` is actually set before a multi-call Kimi run) before choosing a delegation target. Updating often keeps each diff small — that's the whole point, and it's what avoids repeating the 228-file catch-up incident.
+
+<!-- BEGIN STUDIO-OS MANAGED -->
+Règles, skills et agents canoniques : Library Studio OS (projections régénérées).
+<!-- END STUDIO-OS MANAGED -->
